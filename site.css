@@ -2826,3 +2826,6 @@ dialog.pf#clbdlg{width:min(460px,calc(100vw - 32px))}
 .clb-c:hover{border-color:color-mix(in srgb,var(--el,var(--line)) 65%,var(--line))}
 .clb-c .ldc-sub{box-shadow:0 0 18px color-mix(in srgb,var(--el,transparent) 55%,transparent)}
 .clb-c h2{text-shadow:0 1px 10px rgba(0,0,0,.35)}
+.clb-c{border-top-color:var(--el,var(--line));background:radial-gradient(130% 100% at 100% 0,color-mix(in srgb,var(--el,transparent) 34%,transparent),transparent 60%),radial-gradient(90% 80% at 0 100%,color-mix(in srgb,var(--el2,transparent) 14%,transparent),transparent 70%),linear-gradient(160deg,color-mix(in srgb,var(--surface) 90%,#fff 10%),var(--surface))}
+.clb-c::before{right:-40px;top:-34px;width:230px;height:230px;opacity:.22}
+.clb-c .ldc-t small{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
