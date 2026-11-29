@@ -2191,7 +2191,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-ldeq
 function ldListHTML() {
   const W = u().w;
   const ok = member && lbAllowed(), T = lw(), mine = ok ? savedList().map((x, i) => ({ x, i })).filter(o => o.x.cid === charId) : [];
-  const site = ok ? `<div class="ld-sec"><h3>${esc(T.onSite)} <small>${mine.length}</small></h3><p>${esc(T.onSiteN)}</p></div><div class="ld-grid">` + mine.map(({ x, i }) => `<div class="ld ldc ld-site"><div class="ldc-top"><div class="ldc-t"><small><span class="ld-tag site">${esc(T.onSite.replace(/^Criados no |^Made on the /, ''))}</span> ${esc(W.savedOn(new Date(x.at).toLocaleDateString(lang === 'en' ? 'en-US' : 'pt-BR', { day: '2-digit', month: '2-digit' })))}</small><h2>${esc(x.title || x.t)}</h2></div></div><div class="ld-acts"><button type="button" class="lbd-btn" data-sv="${i}">${esc(T.see)}</button>${wBtn(`data-svap="${i}"`)}${wBtn(`data-svgame="${i}"`, T.toGame)}<button type="button" class="lbd-btn ld-del${SVDEL === x.k ? ' on' : ''}" data-svdel="${i}" aria-label="${esc(T.del)}">${SVDEL === x.k ? esc(T.delQ) : '✕ ' + esc(T.del)}</button></div>${ldaNotes(ldaSaved(x))}</div>`).filter(h => ldaShow(h)).join('') + '</div>' : '';
+  const site = ok ? `<div class="ld-sec"><h3>${esc(T.onSite)} <small>${mine.length}</small></h3><p>${esc(T.onSiteN)}</p></div><div class="ld-grid">` + mine.map(({ x, i }) => `<div class="ld ldc ld-site"><div class="ldc-top"><div class="ldc-t"><small><span class="ld-tag site">${esc(T.onSite.replace(/^Criados no |^Made on the /, ''))}</span> ${esc(W.savedOn(new Date(x.at).toLocaleDateString(lang === 'en' ? 'en-US' : 'pt-BR', { day: '2-digit', month: '2-digit' })))}</small><h2>${esc(x.title || x.t)}</h2></div></div><div class="ld-acts"><button type="button" class="lbd-btn" data-sv="${i}">${esc(T.see)}</button>${clbBtn(x)}${wBtn(`data-svap="${i}"`)}${wBtn(`data-svgame="${i}"`, T.toGame)}<button type="button" class="lbd-btn ld-del${SVDEL === x.k ? ' on' : ''}" data-svdel="${i}" aria-label="${esc(T.del)}">${SVDEL === x.k ? esc(T.delQ) : '✕ ' + esc(T.del)}</button></div>${ldaNotes(ldaSaved(x))}</div>`).filter(h => ldaShow(h)).join('') + '</div>' : '';
   return `<div class="ld-wrap"><p class="ld-intro">${esc(W.ldNote)}</p>${ldaPills()}${member && lbAllowed() ? `<div class="ld-short"><button type="button" class="lb-run" data-lbopen="man">＋ ${esc(lw().ldShort)}</button><small class="lb-beta">beta</small></div>` : ''}${ok ? `<div class="ld-sec"><h3>${esc(T.inGame)} <small>${LOADOUTS.length}</small></h3></div>` : ''}<div class="ld-grid">` + LOADOUTS.map(l => {
     const C = LDCTX[charId + ':' + l.i + ':' + lang], B = C?.B;
     if (!B) return `<button type="button" class="ld ldc" data-ldo="${l.i}"><div class="ld-head"><h2>${esc(l.name)}</h2></div><p class="ld-idea wait" role="status">${esc(u().loadingDefs)}</p></button>`;
@@ -2202,7 +2202,7 @@ function ldListHTML() {
     const same = buildSig(C) === buildSig(ownCtx());
     return `<div class="ldc-o"><div class="ldc-w">${wOk() ? `<span class="ldc-ed"><button type="button" data-lded="${l.i}">${lang === 'pt' ? 'Editar' : 'Edit'}</button></span>` : ''}${wOk() && !same ? `<button type="button" class="ldc-eq" data-ldeq="${l.i}" title="${esc(lang === 'pt' ? 'Equipar este loadout no personagem' : 'Equip this loadout on the character')}">${esc(lang === 'pt' ? 'Equipar' : 'Equip')}</button>` : ''}<button type="button" class="ld ldc" data-ldo="${l.i}" style="--el:${a1}"><div class="ldc-top">${sub ? ic(sub, 'ldc-sub') : ''}<div class="ldc-t"><small><span class="ld-tag game">${esc(lw().inGame)}</span> ${esc(l.name)}${same ? ` · <b>${esc(W.ldEq)}</b>` : ''}</small><h2>${esc(charTitle(u().classes[C.p.characters.data[C.cid].classType] || '', d(sub?.itemHash).n))}</h2></div><span class="chev" aria-hidden="true"></span></div>
       <div class="ldc-g">${ws.map(i => ic(i)).join('')}${xa ? ic(xa) : ''}<span class="ldc-n">${esc([...ws, xa].filter(Boolean).filter(i => B.en[i.itemHash]?.tt === 6).map(i => d(i.itemHash).n).join(' · '))}</span></div></button></div>${ldaNotes(ldaGame(l.i))}</div>`;
-  }).filter(h => ldaShow(h)).join('') + '</div>' + site + '</div>';
+  }).filter(h => ldaShow(h)).join('') + '</div>' + site + (ok ? clbHTML() : '') + '</div>';
 }
 /* builds salvas: uma cópia do equipamento daquele momento, guardada neste navegador */
 const savedList = () => LS.get('dc-builds', []);
@@ -7059,7 +7059,7 @@ async function lbApplyDim(lo, raw) {
   const P = lang === 'pt', lc = lang === 'pt' ? 'pt' : 'en', ch = lbChar(), ok = [], miss = [], leg = [], sw = []; let exP = null;
   const items = [...(lo.equipped || []), ...(lo.unequipped || [])], hs = items.map(x => x.hash), mods = lo.parameters?.mods || [];
   const ovh = items.flatMap(x => Object.values(x.socketOverrides || {})).map(Number);
-  const nm = await entities('DestinyInventoryItemDefinition', [...hs, ...mods, ...ovh], lc).catch(() => ({}));
+  const nm = await entities('DestinyInventoryItemDefinition', [...hs, ...mods, ...ovh], lc, true).catch(() => ({}));
   for (const h of ovh) if (nm[h] && !LB.en[h]) LB.en[h] = nm[h];
   const isExo = h => nm[h]?.tt === 6;
   for (const it of lo.equipped || []) {
@@ -7082,9 +7082,86 @@ async function lbApplyDim(lo, raw) {
   // exótico de armadura que falta: deixa o otimizador livre
   if (!ok.some(h => LB.pieces.some(p => p.h === h && p.exo)) && miss.some(h => isExo(h))) LB.exo = 'any';
   const cls = lo.classType != null && ch && lo.classType !== 3 && lo.classType !== ch.classType ? (P ? `Essa build é de ${u().classes[lo.classType] || '?'}; troque de personagem acima e importe de novo.` : `This build is for ${u().classes[lo.classType] || '?'}; switch character and import again.`) : '';
-  LB.imp = { u: raw, name: String(lo.name || '').replace(/\+/g, ' '), ok, miss, leg, sw, mods: [...new Set(mods)], nm, cls };
+  LB.imp = { u: raw, name: String(lo.name || '').replace(/\+/g, ' '), ok, miss, leg, sw, mods: [...new Set(mods)].filter(h => !nm[h] || (pArmorMod(nm[h]) && pShow(nm[h]))), nm, cls };
   LB.res = null; LB.mres = null; LB.msaved = false; lbDraw();
 }
+
+/* ---------- builds compartilhadas com o clã (Loadouts › Criados no site › "Compartilhar no clã") ----------
+   Quem compartilha escolhe a build; os outros membros veem e tocam em Montar: abre no Build Editor com as peças de quem está vendo. */
+var CLB;
+function clb() { return CLB || (CLB = { g: '', at: 0, list: null, me: '', admin: false, busy: false, err: '', bz: {} }); }
+async function clbGid() {
+  const C = clb(); if (GD?.clan?.gid) C.g = String(GD.clan.gid); if (C.g) return C.g;
+  const k = 'dc-cgid-' + member.id, o = LS.get(k, null); if (o && Date.now() - o.at < 864e5) return (C.g = o.g || '');
+  try { const r = await bungie(`/GroupV2/User/${member.type}/${member.id}/0/1/`); C.g = String(r.results?.[0]?.group?.groupId || ''); LS.set(k, { g: C.g, at: Date.now() }); } catch {}
+  return C.g;
+}
+async function clbLoad(force) {
+  const C = clb(); if (!member || !APIW || C.busy || (!force && Date.now() - C.at < 120000)) return; C.busy = true; C.at = Date.now();
+  try {
+    const g = await clbGid(); if (!g) { C.list = []; C.none = true; return; }
+    const r = await fetch(`${APIW}/clan/builds?g=${g}`, { headers: { Authorization: 'Bearer ' + await token(), 'X-API-Key': cfg.apiKey } }); const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || r.status); C.list = j.list || []; C.me = j.me || ''; C.admin = !!j.admin; C.err = '';
+    const hs = C.list.flatMap(x => (x.lo?.equipped || []).map(e => e.hash)); if (hs.length) entities('DestinyInventoryItemDefinition', hs, lang === 'pt' ? 'pt' : 'en').then(r => { C.en = { ...(C.en || {}), ...r }; if (tab === 'ld') render(); }).catch(() => {});
+  } catch { C.err = lang === 'pt' ? 'Não deu para ler as builds do clã agora.' : "Couldn't load clan builds right now."; }
+  finally { C.busy = false; if (tab === 'ld') render(); }
+}
+// build salva no site → formato do DIM (o mesmo que a importação lê)
+function svLo(x) {
+  const eq = x.p?.characterEquipment?.data?.[x.cid]?.items || [], sk = x.p?.itemComponents?.sockets?.data || {}, equipped = [], mods = [];
+  for (const it of eq) { const ss = sk[it.itemInstanceId]?.sockets || [], e = { hash: it.itemHash };
+    if (it.bucketHash === SUB_BUCKET || it.bucketHash === ARTIFACT_BUCKET) { const o = {}; ss.forEach((z, k) => { if (z?.plugHash) o[k] = z.plugHash; }); if (Object.keys(o).length) e.socketOverrides = o; }
+    else if (ARMOR_B.includes(it.bucketHash)) ss.forEach(z => { if (z?.plugHash) mods.push(z.plugHash); });
+    equipped.push(e); }
+  return { name: x.title || x.t || '', classType: x.p?.characters?.data?.[x.cid]?.classType ?? 3, equipped, parameters: { mods } };
+}
+const clbId = x => String(x.k || '').replace(/[^\w|:.-]/g, '').slice(0, 40);
+const clbMine = x => clb().list?.find(y => y.mine && y.id.endsWith('|' + clbId(x)));
+function clbBtn(x) {
+  const C = clb(), P = lang === 'pt'; if (!C.list || C.none) return '';
+  const on = clbMine(x), busy = C.bz[clbId(x)];
+  return `<button type="button" class="lbd-btn clb-sh${on ? ' on' : ''}" data-clbsh="${esc(x.k)}"${busy ? ' disabled' : ''} title="${esc(on ? (P ? 'Tirar do clã' : 'Remove from clan') : (P ? 'Os membros do clã vão poder ver e montar esta build' : 'Clan members will be able to see and build this'))}">${esc(on ? (P ? '✓ No clã' : '✓ In clan') : (P ? 'Compartilhar no clã' : 'Share with clan'))}</button>`;
+}
+function clbHTML() {
+  const C = clb(), P = lang === 'pt'; clbLoad();
+  if (C.none) return '';
+  const h = `<div class="ld-sec"><h3>${P ? 'Do clã' : 'From the clan'} <small>${C.list ? C.list.length : ''}</small></h3><p>${P ? 'Builds que membros do clã compartilharam. Montar abre no Build Editor com as suas peças; o que você não tem é trocado ou listado.' : 'Builds clan members shared. Build opens them in the Build Editor with your gear.'}</p></div>`;
+  if (C.err) return h + `<p class="lb-err">${esc(C.err)}</p>`;
+  if (!C.list) return h + `<p class="pf-msg wait">${esc(u().loadingDefs)}</p>`;
+  if (!C.list.length) return h + `<p class="lbd-n clb-empty">${P ? 'Ninguém compartilhou ainda. Em “Criados no site”, toque em “Compartilhar no clã” numa build sua.' : 'Nobody shared yet.'}</p>`;
+  const en = C.en || {}, ic = (hh, cls = '') => { const e = en[hh] || {}; return `<span class="ldc-i ${cls}${e.tt === 6 ? ' ex' : ''}" title="${esc(e.n || '')}">${e.ic ? `<img src="${BNET}${e.ic}" alt="" loading="lazy">` : ''}</span>`; };
+  return h + `<div class="ld-grid">` + C.list.map((x, i) => {
+    const eq = x.lo?.equipped || [], sub = eq.find(e => en[e.hash]?.it === 16), ws = eq.filter(e => en[e.hash]?.it === 3), xa = eq.find(e => en[e.hash]?.it === 2 && en[e.hash]?.tt === 6);
+    const exN = [...ws, xa].filter(e => e && en[e.hash]?.tt === 6).map(e => en[e.hash].n).join(' · ');
+    return `<div class="ld ldc clb-c"><div class="ldc-top">${sub ? ic(sub.hash, 'ldc-sub') : ''}<div class="ldc-t"><small><span class="ld-tag clan">${P ? 'Clã' : 'Clan'}</span> ${esc((x.by || '?') + ' · ' + (u().classes[x.lo?.classType] || ''))}</small><h2>${esc(x.lo?.name || '')}</h2></div></div>
+      <div class="ldc-g">${ws.map(e => ic(e.hash)).join('')}${xa ? ic(xa.hash) : ''}<span class="ldc-n">${esc(exN)}</span></div>
+      <div class="ld-acts"><button type="button" class="lb-run" data-clbm="${i}">${P ? 'Montar' : 'Build'}</button>${x.mine || C.admin ? `<button type="button" class="linkb" data-clbdel="${i}">${esc(x.mine ? (P ? 'tirar' : 'remove') : (P ? 'tirar (admin)' : 'remove (admin)'))}</button>` : ''}</div></div>`;
+  }).join('') + '</div>';
+}
+async function clbShare(k) {
+  const C = clb(), x = savedList().find(y => y.k === k); if (!x || !C.g) return; const id = clbId(x), cur = clbMine(x); C.bz[id] = 1; render();
+  try {
+    const hd = { Authorization: 'Bearer ' + await token(), 'X-API-Key': cfg.apiKey };
+    const r = cur ? await fetch(`${APIW}/clan/builds?g=${C.g}&id=${encodeURIComponent(cur.id)}`, { method: 'DELETE', headers: hd })
+      : await fetch(`${APIW}/clan/builds?g=${C.g}`, { method: 'POST', headers: { ...hd, 'Content-Type': 'application/json' }, body: JSON.stringify({ id, by: String(member?.name || '').replace(/#\d+$/, ''), lo: svLo(x) }) });
+    const j = await r.json().catch(() => ({})); if (j.error === 'limit') alertTip(lang === 'pt' ? `Limite de ${j.max} builds no clã por pessoa.` : `Limit of ${j.max} clan builds per person.`);
+  } catch {}
+  delete C.bz[id]; await clbLoad(true);
+}
+function alertTip(m) { const t = document.createElement('div'); t.className = 'clb-toast'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 3500); }
+async function clbBuild(i) {
+  const x = clb().list?.[i]; if (!x?.lo) return; const ct = x.lo.classType;
+  const cs = profile?.characters?.data || {}, cid = cs[charId]?.classType === ct ? charId : Object.keys(cs).find(k => cs[k].classType === ct) || charId;
+  lbFresh(); LB.cid = cid; LB.imp = null; lbOpen('man');
+  for (let n = 0; n < 80 && LB.st !== 'ready'; n++) await new Promise(r => setTimeout(r, 400));
+  if (LB.st === 'ready') lbApplyDim(x.lo, '');
+}
+document.addEventListener('click', e => {
+  const s = e.target.closest('[data-clbsh]'); if (s) { e.stopPropagation(); clbShare(s.dataset.clbsh); return; }
+  const m = e.target.closest('[data-clbm]'); if (m) { e.stopPropagation(); clbBuild(+m.dataset.clbm); return; }
+  const d = e.target.closest('[data-clbdel]'); if (d) { e.stopPropagation(); const C = clb(), x = C.list?.[+d.dataset.clbdel]; if (!x) return;
+    (async () => { try { await fetch(`${APIW}/clan/builds?g=${C.g}&id=${encodeURIComponent(x.id)}`, { method: 'DELETE', headers: { Authorization: 'Bearer ' + await token(), 'X-API-Key': cfg.apiKey } }); } catch {} clbLoad(true); })(); }
+}, true);
 
 // deslizar para o lado na lista troca de subaba; puxar para baixo no topo atualiza (só toque, só /beta)
 (() => {

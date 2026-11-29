@@ -2768,3 +2768,8 @@ dialog.pf#kbdlg{width:min(460px,calc(100vw - 24px))}
 .lbi-g.ok i{border-color:rgba(127,224,143,.5)}.lbi-g.miss i{border-color:rgba(255,138,122,.55)}
 .lbi-g.sw i{border-color:rgba(242,211,107,.55)}
 .lbd-gobar .lbd-gosv{min-height:40px;padding:0 16px;font-size:14px}
+/* builds do clã */
+.ld-tag.clan{color:#7fe08f;border:1px solid rgba(127,224,143,.55)}
+.clb-sh.on{border-color:rgba(127,224,143,.6);color:#7fe08f}
+.clb-c{display:flex;flex-direction:column;gap:10px}.clb-c .ld-acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.clb-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99;padding:10px 16px;border-radius:10px;background:var(--chip);border:1px solid var(--line);color:var(--fg);font-size:14px}

@@ -89,6 +89,39 @@ async function statInfo(req, env) {
   return json(req, out);
 }
 
+/* ---------- /clan/builds?g=<clã>: builds que os membros escolheram compartilhar com o clã ----------
+   GET lista (só membros) · POST {id, by, lo} compartilha a sua · DELETE ?id= tira (a sua; admin tira qualquer uma) */
+const CLB_MAX = 15;
+function clbClean(lo) {
+  const int = v => Number.isInteger(+v) && +v >= 0 && +v < 2 ** 32 ? +v : null;
+  const eq = (Array.isArray(lo?.equipped) ? lo.equipped : []).slice(0, 20).map(x => { const h = int(x?.hash); if (h == null) return null; const o = {}; for (const [k, v] of Object.entries(x.socketOverrides || {}).slice(0, 24)) { const a = int(k), b = int(v); if (a != null && b != null) o[a] = b; } return Object.keys(o).length ? { hash: h, socketOverrides: o } : { hash: h }; }).filter(Boolean);
+  const mods = (Array.isArray(lo?.parameters?.mods) ? lo.parameters.mods : []).slice(0, 40).map(int).filter(v => v != null);
+  const ct = int(lo?.classType);
+  return eq.length ? { name: String(lo?.name || '').slice(0, 60), classType: ct != null && ct <= 3 ? ct : 3, equipped: eq, parameters: { mods } } : null;
+}
+async function clanBuilds(req, env, url) {
+  const g = url.searchParams.get('g') || ''; if (!/^\d{1,20}$/.test(g)) return json(req, { error: 'bad request' }, 400);
+  const { uid, role } = await clanRole(req, env, g); if (!uid) return json(req, { error: 'login' }, 401); if (!role) return json(req, { error: 'forbidden' }, 403);
+  const ck = 'clanb:' + g;
+  if (req.method === 'GET') {
+    const rows = (await env.DB.prepare('SELECT k, v FROM kv WHERE uid = ? ORDER BY t DESC LIMIT 300').bind(ck).all().catch(() => ({ results: [] }))).results || [];
+    return json(req, { me: uid, admin: role >= 3, list: rows.map(r => { try { return { id: r.k, mine: r.k.startsWith(uid + '|'), ...JSON.parse(r.v) }; } catch { return null; } }).filter(Boolean) });
+  }
+  if (await brake(env)) return json(req, { error: 'brake' }, 503);
+  if (req.method === 'DELETE') {
+    const id = url.searchParams.get('id') || ''; if (!/^\d+\|[\w|:.-]{1,40}$/.test(id)) return json(req, { error: 'bad request' }, 400);
+    if (!id.startsWith(uid + '|') && role < 3) return json(req, { error: 'forbidden' }, 403);
+    await env.DB.prepare('DELETE FROM kv WHERE uid = ? AND k = ?').bind(ck, id).run(); return json(req, { ok: true });
+  }
+  if (req.method !== 'POST') return json(req, { error: 'method' }, 405);
+  const body = await req.json().catch(() => ({})), id = String(body.id || ''); if (!/^[\w|:.-]{1,40}$/.test(id)) return json(req, { error: 'bad request' }, 400);
+  const lo = clbClean(body.lo); if (!lo) return json(req, { error: 'bad build' }, 400);
+  const k = uid + '|' + id, n = (await env.DB.prepare('SELECT count(*) n FROM kv WHERE uid = ? AND k LIKE ? AND k != ?').bind(ck, uid + '|%', k).first())?.n || 0;
+  if (n >= CLB_MAX) return json(req, { error: 'limit', max: CLB_MAX }, 409);
+  await env.DB.prepare('INSERT INTO kv (uid, k, v, t) VALUES (?, ?, ?, ?) ON CONFLICT(uid, k) DO UPDATE SET v = excluded.v, t = excluded.t').bind(ck, k, JSON.stringify({ by: String(body.by || '').slice(0, 40), lo, at: Date.now() }), Date.now()).run();
+  return json(req, { ok: true, id: k });
+}
+
 /* ---------- /dim?id=<código>: lê um link de build do DIM (dim.gg/<código>/...) e devolve o loadout em JSON ---------- */
 async function dimShare(req, url) {
   const id = (url.searchParams.get('id') || '').trim(); if (!/^[a-z0-9]{4,16}$/i.test(id)) return json(req, { error: 'bad id' }, 400);
@@ -557,6 +590,7 @@ export default {
       if (path !== '/stats' && path !== '/whoami' && path !== '/health' && !path.startsWith('/page/') && !path.startsWith('/gpage/') && !(path.startsWith('/pubimg/') && req.method === 'GET') && (await brake(env)) >= 2) return json(req, { error: 'brake' }, 503);
       if (path === '/defs' && req.method === 'POST') return await defs(req, env);
       if (path === '/si' && req.method === 'POST') return await statInfo(req, env);
+      if (path === '/clan/builds') return await clanBuilds(req, env, new URL(req.url));
       if (path === '/dim' && req.method === 'GET') return await dimShare(req, new URL(req.url));
       if (path === '/sync' && (req.method === 'GET' || req.method === 'PUT')) return await sync(req, env);
       if (path === '/clan/notice' || path === '/clan/hours') return await clanRoute(req, env, path, new URL(req.url));
