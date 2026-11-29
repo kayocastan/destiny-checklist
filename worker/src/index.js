@@ -557,7 +557,7 @@ export default {
       if (path !== '/stats' && path !== '/whoami' && path !== '/health' && !path.startsWith('/page/') && !path.startsWith('/gpage/') && !(path.startsWith('/pubimg/') && req.method === 'GET') && (await brake(env)) >= 2) return json(req, { error: 'brake' }, 503);
       if (path === '/defs' && req.method === 'POST') return await defs(req, env);
       if (path === '/si' && req.method === 'POST') return await statInfo(req, env);
-      if (path === '/dim' && req.method === 'GET') return await dimShare(req, url);
+      if (path === '/dim' && req.method === 'GET') return await dimShare(req, new URL(req.url));
       if (path === '/sync' && (req.method === 'GET' || req.method === 'PUT')) return await sync(req, env);
       if (path === '/clan/notice' || path === '/clan/hours') return await clanRoute(req, env, path, new URL(req.url));
       if (path === '/clan/social' && req.method === 'GET') return await socialRoute(req, env, new URL(req.url));
