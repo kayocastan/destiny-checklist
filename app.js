@@ -7056,7 +7056,7 @@ async function lbImport() {
   lbApplyDim(lo, raw);
 }
 async function lbApplyDim(lo, raw) {
-  const P = lang === 'pt', lc = lang === 'pt' ? 'pt-br' : 'en', ch = lbChar(), ok = [], miss = [], leg = [];
+  const P = lang === 'pt', lc = lang === 'pt' ? 'pt' : 'en', ch = lbChar(), ok = [], miss = [], leg = [];
   const items = [...(lo.equipped || []), ...(lo.unequipped || [])], hs = items.map(x => x.hash), mods = lo.parameters?.mods || [];
   const nm = await entities('DestinyInventoryItemDefinition', [...hs, ...mods], lc).catch(() => ({}));
   const isExo = h => nm[h]?.tt === 6;
