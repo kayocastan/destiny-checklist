@@ -7056,7 +7056,7 @@ async function lbImport() {
   lbApplyDim(lo, raw);
 }
 async function lbApplyDim(lo, raw) {
-  const P = lang === 'pt', lc = lang === 'pt' ? 'pt' : 'en', ch = lbChar(), ok = [], miss = [], leg = [], sw = [];
+  const P = lang === 'pt', lc = lang === 'pt' ? 'pt' : 'en', ch = lbChar(), ok = [], miss = [], leg = [], sw = []; let exP = null;
   const items = [...(lo.equipped || []), ...(lo.unequipped || [])], hs = items.map(x => x.hash), mods = lo.parameters?.mods || [];
   const ovh = items.flatMap(x => Object.values(x.socketOverrides || {})).map(Number);
   const nm = await entities('DestinyInventoryItemDefinition', [...hs, ...mods, ...ovh], lc).catch(() => ({}));
@@ -7071,12 +7071,12 @@ async function lbApplyDim(lo, raw) {
     if (nm[h]?.it === 3) { const st = nm[h].st, alt = LB.wpns.filter(x => LB.en[x.h]?.st === st && LB.en[x.h]?.b === nm[h].b && !x.exo).sort((a, b) => (b.pw || 0) - (a.pw || 0))[0]; if (alt) { (LB.w = LB.w || {})[alt.slot] = alt.id; sw.push([h, alt.n || LB.en[alt.h]?.n || '…']); continue; } }
     const sameAp = p => p.h === h || (nm[h] && ((nm[h].ic && p.ic === nm[h].ic) || p.n === nm[h].n || LB.en[p.h]?.n === nm[h].n));
     const ap = LB.pieces.filter(p => p.k === ch?.classType && sameAp(p)).sort((a, b) => (p => p.h === h ? 1 : 0)(b) - (p => p.h === h ? 1 : 0)(a) || (b.pw || 0) - (a.pw || 0))[0];
-    if (ap) { if (ap.exo) LB.exo = ap.n; if (LB.a) LB.a[ap.slot] = ap.id; ok.push(h); continue; }
+    if (ap) { if (ap.exo) { LB.exo = ap.n; exP = ap; } if (LB.a) LB.a[ap.slot] = ap.id; ok.push(h); continue; }
     if (!isExo(h) && nm[h]?.it === 2) { leg.push(h); continue; }
     miss.push(h);
   }
   // com o exótico da build aplicado, outro exótico de armadura nas outras peças sai: entra a lendária com mais atributos no total
-  const exA = LB.a && LB.pieces.find(p => ok.includes(p.h) && p.exo && LB.a[p.slot] === p.id);
+  const exA = LB.a && exP;
   if (exA) for (let sl = 0; sl < 5; sl++) { if (sl === exA.slot) continue; const cur = LB.pieces.find(p => p.id === LB.a[sl]) || LB.pieces.find(p => p.slot === sl && p.eqc === LB.cid && p.k === ch?.classType); if (!cur || !cur.exo) continue;
     const tot = p => (p.st || []).reduce((t, v) => t + v, 0), best = LB.pieces.filter(p => p.k === ch?.classType && p.slot === sl && !p.exo).sort((a, b) => tot(b) - tot(a) || (b.pw || 0) - (a.pw || 0))[0]; if (best) LB.a[sl] = best.id; }
   // exótico de armadura que falta: deixa o otimizador livre
