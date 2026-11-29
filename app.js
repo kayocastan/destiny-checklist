@@ -7075,6 +7075,10 @@ async function lbApplyDim(lo, raw) {
     if (!isExo(h) && nm[h]?.it === 2) { leg.push(h); continue; }
     miss.push(h);
   }
+  // com o exótico da build aplicado, outro exótico de armadura nas outras peças sai: entra a lendária com mais atributos no total
+  const exA = LB.a && LB.pieces.find(p => ok.includes(p.h) && p.exo && LB.a[p.slot] === p.id);
+  if (exA) for (let sl = 0; sl < 5; sl++) { if (sl === exA.slot) continue; const cur = LB.pieces.find(p => p.id === LB.a[sl]); if (cur && !cur.exo) continue;
+    const tot = p => (p.st || []).reduce((t, v) => t + v, 0), best = LB.pieces.filter(p => p.k === ch?.classType && p.slot === sl && !p.exo).sort((a, b) => tot(b) - tot(a) || (b.pw || 0) - (a.pw || 0))[0]; if (best) LB.a[sl] = best.id; }
   // exótico de armadura que falta: deixa o otimizador livre
   if (!ok.some(h => LB.pieces.some(p => p.h === h && p.exo)) && miss.some(h => isExo(h))) LB.exo = 'any';
   const cls = lo.classType != null && ch && lo.classType !== 3 && lo.classType !== ch.classType ? (P ? `Essa build é de ${u().classes[lo.classType] || '?'}; troque de personagem acima e importe de novo.` : `This build is for ${u().classes[lo.classType] || '?'}; switch character and import again.`) : '';
