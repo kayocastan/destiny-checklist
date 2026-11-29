@@ -162,7 +162,7 @@ const SCREENS = [
   { id: 'raid', g: 'act', k: 'acts', r: 'incursoes', part: 'a', ov: 1 }, { id: 'dg', g: 'act', k: 'acts', r: 'masmorras', part: 'a', ov: 1 }, { id: 'camp', g: 'act', k: 'acts', r: 'campanhas', part: 'q', ov: 1 }, { id: 'xm', g: 'act', k: 'acts', r: 'missoes-exoticas', part: 'a', ov: 1 }, { id: 'tit', g: 'act', k: 'tt', r: 'titulos', part: 'b', ov: 1 }, { id: 'tri', g: 'act', k: 'tt', r: 'triunfos', part: 'b' }, { id: 'colx', g: 'act', r: 'colecionaveis', part: 'a' },
   { id: 'inv', g: 'drops', k: 'invp', r: 'personagens', part: 'c' }, { id: 'vlt', g: 'drops', k: 'invp', r: 'cofre', part: 'c' }, { id: 'exo', g: 'drops', k: 'coll', r: 'exoticos', part: 'a', ov: 1 }, { id: 'cat', g: 'drops', k: 'coll', r: 'catalisadores', part: 'b', ov: 1 }, { id: 'pat', g: 'drops', r: 'padroes', part: 'b' }, { id: 'vend', g: 'drops', r: 'vendedores', part: 'a' },
   { id: 'gd', g: 'gd', r: 'builds', part: 'a', gdArea: 1 }, { id: 'ld', g: 'gd', r: 'loadouts', part: 'c', ov: 1 }, { id: 'grep', g: 'gd', r: 'relatorios', gdArea: 1 }, { id: 'gst', g: 'gd', r: 'estatisticas', gdArea: 1 },
-  { id: 'gcl', g: 'clan', r: 'membros', gdArea: 1 }, { id: 'gclg', g: 'clan', r: 'grupos', gdArea: 1 }, { id: 'gclbd', g: 'clan', r: 'builds-do-cla', gdArea: 1 }, { id: 'gcla', g: 'clan', r: 'administracao', who: 'admin', gdArea: 1 }, { id: 'gcld', g: 'clan', r: 'discord', who: 'admin', gdArea: 1 },
+  { id: 'gcl', g: 'clan', r: 'membros', gdArea: 1 }, { id: 'gclg', g: 'clan', r: 'grupos', gdArea: 1 }, { id: 'gclbd', g: 'clan', r: 'builds-do-cla', part: 'c', gdArea: 1 }, { id: 'gcla', g: 'clan', r: 'administracao', who: 'admin', gdArea: 1 }, { id: 'gcld', g: 'clan', r: 'discord', who: 'admin', gdArea: 1 },
   // fora das abas (layout de 25/11): abrem pelo endereço e por "Mais telas" no menu
   { id: 'cal', g: null, r: 'calendario' }, { id: 'gar', g: null, r: 'armaduras', who: 'beta' }, { id: 'gclb', g: null, r: 'placar', gdArea: 1 },
   { id: 'gclo', g: null, r: 'grade' } // Grade do Orla Bot: aba sem grupo (botão Grade no topo), visual próprio
@@ -1755,7 +1755,7 @@ function renderInner() {
   const many = Object.keys(profile.characters.data).length > 1;
   $('chars').innerHTML = (many ? Object.values(profile.characters.data).map(c => `<button class="char" type="button" data-char="${c.characterId}" aria-pressed="${c.characterId === charId}">${esc(U.classes[c.classType])}<span class="pw">${c.light}</span></button>`).join('') : '') + `<button class="char findbtn" type="button" id="findbtn" title="${esc(U.w.find)}" aria-label="${esc(U.w.find)}">${FIND_ICON}<span>${esc(U.w.findShort)}</span></button>${farmTgl()}`;
   $('chars').hidden = false;
-  $('tabs').innerHTML = GROUPS.map(g => `<button class="tab" type="button" data-group="${g.id}" aria-current="${groupOf(tab)?.id === g.id}">${esc(U.tabs[g.id])}</button>`).join('');
+  $('tabs').innerHTML = GROUPS.map(g => `<button class="tab${g.id === 'clan' && typeof CLBDOT !== 'undefined' && CLBDOT ? ' clb-dot' : ''}" type="button" data-group="${g.id}" aria-current="${groupOf(tab)?.id === g.id}">${esc(U.tabs[g.id])}</button>`).join('');
   botNav();
   // atalho do Orla Bot no topo (só membros da Orla): confere o clã uma vez por dia, mesmo sem abrir a aba Clã
   { const vb = $('vidbtn'); if (vb) vb.hidden = !member || !isOwner(); } // atalho da página /guias: só o dono do site
@@ -1768,7 +1768,7 @@ function renderInner() {
   if (SCR[tab] && !canSee(tab, admTab && !GD?.clan)) tab = SCR[tab].g === 'clan' ? 'gcl' : 'obj'; // tela que a pessoa não pode ver: volta para uma que pode
   if (tab !== 'gclo' && !groupOf(tab) && SCR[tab]?.g !== null) { tab = 'obj'; LS.set('dc-tab', 'obj'); } // (gclo = página /grade, fora das abas) aba guardada que não existe mais (ou de outra versão): volta para Hoje
   const g = groupOf(tab), st = $('subtabs'), pa = parentOf(tab), kids = KIDS[pa];
-  if (g && (g.subs.length > 1 || kids)) { st.hidden = false; st.innerHTML = `${g.subs.length > 1 ? `<div class="subs-row">${g.subs.map(id => `<button class="sub" type="button" data-sub="${id}" aria-pressed="${id === pa}">${esc(U.subs[id])}</button>`).join('')}</div>` : ''}${kids ? `<div class="kids-row" role="group" aria-label="${esc(U.subs[pa])}"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M6 10h8M8.5 15h3"/></svg>${kids.map(k => `<button type="button" class="kid" data-kid="${k}" aria-pressed="${k === tab}">${esc(U.subs[k])}</button>`).join('')}</div>` : ''}`; }
+  if (g && (g.subs.length > 1 || kids)) { st.hidden = false; st.innerHTML = `${g.subs.length > 1 ? `<div class="subs-row">${g.subs.map(id => `<button class="sub${id === 'gclbd' && typeof CLBDOT !== 'undefined' && CLBDOT ? ' clb-dot' : ''}" type="button" data-sub="${id}" aria-pressed="${id === pa}">${esc(U.subs[id])}</button>`).join('')}</div>` : ''}${kids ? `<div class="kids-row" role="group" aria-label="${esc(U.subs[pa])}"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M6 10h8M8.5 15h3"/></svg>${kids.map(k => `<button type="button" class="kid" data-kid="${k}" aria-pressed="${k === tab}">${esc(U.subs[k])}</button>`).join('')}</div>` : ''}`; }
   else { st.hidden = true; st.innerHTML = ''; }
   $('ldbtn').setAttribute('aria-pressed', tab === 'ld'); $('ldbtn').textContent = tab === 'ld' ? U.checklist : U.loadouts;
   document.body.classList.toggle('on-ld', tab === 'ld'); document.body.classList.toggle('no-clears', !OPTS.clears);
@@ -1802,7 +1802,7 @@ function renderInner() {
   if (tab === 'obj' && have.a && member && LIVE.checked && !LIVE.on) loadSession();
   if ((tab === 'raid' || tab === 'dg' || tab === 'xm') && have.a && member) loadActHist();
   if (tab === 'xm') loadXmRec();
-  $('list').innerHTML = `<div class="panel">${tab === 'obj' ? newsHTML() + sessHTML() + todoHTML() + hjExtraHTML() : ''}${tab === 'prog' ? chalHTML() + (BETA || FX ? qpHTML() : '') : ''}${tab === 'cal' ? calHTML() : ''}${tab === 'pat' ? patHTML() : ''}${wkBar}${tsBar}${!secs.length && SCR[tab]?.ov ? `<p class="empty-msg">${lang === 'pt' ? 'Nada para mostrar aqui ainda. Os dados da Bungie desta parte não vieram ou ainda estão carregando; toque em Atualizar.' : 'Nothing to show here yet. Bungie did not send this part or it is still loading; tap Refresh.'}</p>` : ''}${secs.map(sec => {
+  $('list').innerHTML = `<div class="panel">${tab === 'obj' ? clbNoticeHTML() + newsHTML() + sessHTML() + todoHTML() + hjExtraHTML() : ''}${tab === 'prog' ? chalHTML() + (BETA || FX ? qpHTML() : '') : ''}${tab === 'cal' ? calHTML() : ''}${tab === 'pat' ? patHTML() : ''}${wkBar}${tsBar}${!secs.length && SCR[tab]?.ov ? `<p class="empty-msg">${lang === 'pt' ? 'Nada para mostrar aqui ainda. Os dados da Bungie desta parte não vieram ou ainda estão carregando; toque em Atualizar.' : 'Nothing to show here yet. Bungie did not send this part or it is still loading; tap Refresh.'}</p>` : ''}${secs.map(sec => {
     if (sec.html) return sec.id === 'vendors' ? vendorsHTML() : sec.id === 'goals' ? goalsHTML() : sec.id === 'post' ? postHTML() : sec.id === 'wishobj' ? wishObjHTML() : sec.id === 'focus' ? focusHTML() : sec.id === 'grank' ? grObjHTML() : '';
     if (FX && sec.id === 'week' && sec.items.length) return weekHTML(sec);
     if (sec.empty) return `<p class="empty-msg${/…$/.test(sec.note || '') ? ' wait' : ''}">${esc(sec.note)}</p>`;
@@ -3370,6 +3370,7 @@ function orlaHTML() {
       </div>
       <div class="ob-start"><h3>${esc(T.start)}</h3>${obWhenHTML(f, T)}</div>
       <label class="ob-l"><span>${esc(T.desc)}</span><textarea id="obdesc" class="search" rows="3" maxlength="250" placeholder="${esc(T.descPh)}">${esc(f.desc)}</textarea></label>
+      ${obBlFormHTML(f)}
       <div class="ob-act"><button type="button" class="lb-run" data-obsend${OB.busy ? ' disabled' : ''}>${esc(OB.busy ? T.sending : f.edit ? T.save : T.send)}</button>${f.edit ? `<button type="button" class="lbd-btn" data-obcancel>${esc(T.cancelEd)}</button>` : `<small class="lbd-n">${esc(T.where)}</small>`}</div></section>${obAgHTML(T)}`;
 }
 // Membros (aba Clã): a mesma Agenda do clã do /grade; precisa saber se a pessoa registrou o Discord (botões Entrar/Reserva/Sair)
@@ -3431,7 +3432,7 @@ function obAgHTML(T) { // ilha "Agenda do clã": grades marcadas, por dia
   const groups = []; for (const g of OB.ag || []) { const d = D(g.s); if (isNaN(d)) continue; const k = obLoc(d).slice(0, 10); let x = groups.find(y => y.k === k); if (!x) groups.push(x = { k, l: dayLbl(d), list: [] }); x.list.push(g); }
   const card = g => { const tit = g.p.filter(p => p.c === 'titular'), res = g.p.length - tit.length, t = D(g.s).toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' });
     const ac = obActOf(g), extra = ac ? actYt(ac.kind, ac.a.k) : '';
-    return `<div class="ob-gc${ac?.a.img ? ' ob-img' : ''}"${ac?.a.img ? ` style="--ob-img:url('${BNET}${esc(ac.a.img)}')"` : ''}><span class="ob-gt">${esc(t)}</span><div class="ob-gb"><b>${esc(g.name)}</b><small class="lbd-n">${g.by ? esc(T.agBy(String(g.by).replace(/#\d+$/, ''))) : ''}</small>${g.desc ? obDesc(g.desc) : ''}${extra ? `<div class="sec-meta ob-guide">${extra}</div>` : ''}<div class="dp-chips">${tit.map(p => `<span class="dp-chip${p.r ? ' rk' : ''}">${esc(p.n)}</span>`).join('')}${res ? `<small class="lbd-n">${esc(T.agRes(res))}</small>` : ''}</div></div>
+    return `<div class="ob-gc${ac?.a.img ? ' ob-img' : ''}"${ac?.a.img ? ` style="--ob-img:url('${BNET}${esc(ac.a.img)}')"` : ''}><span class="ob-gt">${esc(t)}</span><div class="ob-gb"><b>${esc(g.name)}</b><small class="lbd-n">${g.by ? esc(T.agBy(String(g.by).replace(/#\d+$/, ''))) : ''}</small>${g.desc ? obDesc(g.desc) : ''}${extra ? `<div class="sec-meta ob-guide">${extra}</div>` : ''}${obBlCardHTML(g)}<div class="dp-chips">${tit.map(p => `<span class="dp-chip${p.r ? ' rk' : ''}">${esc(p.n)}</span>`).join('')}${res ? `<small class="lbd-n">${esc(T.agRes(res))}</small>` : ''}</div></div>
       <div class="ob-gr"><b class="m${tit.length >= g.cap ? ' full' : ''}">${tit.length}/${g.cap}</b>${tit.length >= g.cap ? `<small>${esc(T.agFull)}</small>` : ''}${g.url ? `<a class="lbd-btn" href="${esc(g.url)}" target="_blank" rel="noopener">${esc(T.agOpen)}</a>` : ''}</div>
       <div class="ob-sg">${g.mine ? `<span class="ob-you ${esc(g.mine)}">${esc(T.you[g.mine] || g.mine)}</span>` : ''}${OB.sgBusy === g.id ? `<small class="lbd-n wait">${esc(T.loading)}</small>` : [['join', '＋', T.sgJoin, g.mine === 'titular'], ['reserve', '?', T.sgRes, g.mine === 'reserva'], ['leave', '−', T.sgLeave, !g.mine]].map(([k, ic, l, off]) => `<button type="button" class="lbd-btn ob-sgb ${k}" data-obsg="${g.id}:${k}"${off ? ' disabled' : ''}><b>${ic}</b> ${esc(l)}</button>`).join('')}${g.mine ? obCalBtns(g) : ''}${g.creator ? `<button type="button" class="lbd-btn ob-edb" data-obedit="${g.id}">✏️ ${esc(T.editB)}</button>` : ''}${OB.sgMsg?.id === g.id ? `<small class="ob-sgm${OB.sgMsg.bad ? ' bad' : ''}">${esc(OB.sgMsg.t)}</small>` : ''}</div></div>${g.mine && ac && (ac.kind === 'raid' || ac.kind === 'dg' || ac.kind === 'xm') ? lsHTML(ac, g.id) : ''}`; };
   return `<section class="ad-s ad-wide ob-ag"><h2>${esc(T.agT)}</h2><small class="lbd-n">${esc(T.agN)}</small>${pushBox('grade')}${OB.ag === null ? `<p class="iv-msg bad">${esc(OB.agErr?.status === 403 ? (lang === 'pt' ? 'A Bungie não confirmou que esta conta é do clã. Se você é membro, saia e entre de novo no site.' : 'Bungie did not confirm this account is in the clan. If you are a member, sign out and in again.') : OB.agErr?.message === 'auth' || OB.agErr?.status === 401 ? (lang === 'pt' ? 'Seu login expirou. Entre de novo no site para ver a agenda.' : 'Your login expired. Sign in again to see the schedule.') : T.down)} <button type="button" class="linkb" data-obagr>${lang === 'pt' ? 'Tentar de novo' : 'Try again'}</button></p>` : groups.length ? groups.map(x => `<h3 class="ob-agd">${esc(x.l)}</h3>${x.list.map(card).join('')}`).join('') : `<p class="lbd-n">${esc(T.agNone)}</p>`}</section>`;
@@ -3522,7 +3523,7 @@ async function obSend() {
   OB.res = null; if (err) { OB.msg = { bad: true, t: err }; render(); return; }
   OB.busy = true; OB.msg = null; render();
   try {
-    const body = JSON.stringify({ atividade: f.act.trim(), curatedId: f.cur, integrantes: cap, novatos: rk, inicio: f.edit && f.start === f.start0 ? f.iso0 : new Date(f.start).toISOString(), descricao: f.desc.trim() });
+    const body = JSON.stringify({ atividade: f.act.trim(), curatedId: f.cur, integrantes: cap, novatos: rk, inicio: f.edit && f.start === f.start0 ? f.iso0 : new Date(f.start).toISOString(), descricao: f.desc.trim(), builds: f.bl || [] });
     if (f.edit) { const r = await obApi(`/grades/${f.edit}`, { method: 'PUT', body }); OB.msg = { t: (r.changed ? T.saved(r.notified) : T.noChange) + (r.warning ? ' ' + r.warning : ''), bad: !!r.warning }; }
     else { const r = await obApi('/grades', { method: 'POST', body }); OB.msg = { t: (r.published ? T.done : T.doneNoMsg) + (r.warning ? ' ' + r.warning : ''), bad: !r.published, cal: { id: r.activityId, name: f.act.trim(), s: new Date(f.start).toISOString() } }; }
     OB.f = null; obAgLoad(true);
@@ -3544,7 +3545,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-obx]')) { $('obdlg')?.close(); return; }
   if (e.target.closest('[data-obgo]')) { obGo(); return; }
   if (e.target.closest('[data-obsend]')) { obSend(); return; }
-  const ed = e.target.closest('[data-obedit]'); if (ed) { const g = (OB.ag || []).find(x => x.id === +ed.dataset.obedit); if (g) { const st = obLoc(new Date(String(g.s).replace(' ', 'T'))); OB.f = { edit: g.id, act: g.name, cur: g.ci, cap: g.cap, rk: g.rk ?? '', start: st, start0: st, iso0: g.s, desc: g.desc || '' }; OB.msg = null; OB.cal = null; const top = () => $('obform')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); if (GRADE) { render(); top(); } else { go('gclo'); setTimeout(top, 350); } /* fora da /grade (agenda em Membros): abre a edição na /grade */ } return; }
+  const ed = e.target.closest('[data-obedit]'); if (ed) { const g = (OB.ag || []).find(x => x.id === +ed.dataset.obedit); if (g) { const st = obLoc(new Date(String(g.s).replace(' ', 'T'))); OB.f = { edit: g.id, act: g.name, cur: g.ci, cap: g.cap, rk: g.rk ?? '', start: st, start0: st, iso0: g.s, desc: g.desc || '', bl: [...(g.bl || [])] }; OB.msg = null; OB.cal = null; const top = () => $('obform')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); if (GRADE) { render(); top(); } else { go('gclo'); setTimeout(top, 350); } /* fora da /grade (agenda em Membros): abre a edição na /grade */ } return; }
   if (e.target.closest('[data-obfirst]')) { OB.firstOpen = !OB.firstOpen; render(); return; }
   if (e.target.closest('[data-obcancel]')) { OB.f = null; OB.msg = null; render(); return; }
   const sg = e.target.closest('[data-obsg]'); if (sg) { obSignup(...sg.dataset.obsg.split(':')); return; }
@@ -6348,7 +6349,7 @@ addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLower
     const logged = !$('menubtn').hidden, U = u();
     const pw = $('pwv')?.textContent || '', nm = $('title').dataset.short || $('title').textContent || 'DPI';
     const em = getComputedStyle($('ghband')).backgroundImage;
-    const grp = GROUPS.map(g => `<button type="button" class="ghm-t" data-ghtab="${g.id}" aria-current="${groupOf(tab)?.id === g.id}">${esc(U.tabs[g.id])}</button>`).join('');
+    const grp = GROUPS.map(g => `<button type="button" class="ghm-t${g.id === 'clan' && typeof CLBDOT !== 'undefined' && CLBDOT ? ' clb-dot' : ''}" data-ghtab="${g.id}" aria-current="${groupOf(tab)?.id === g.id}">${esc(U.tabs[g.id])}</button>`).join('');
     bar.innerHTML = `${logged ? `<button type="button" class="ghm-b" data-ghp="menubtn" aria-label="Menu">${ico('<path d="M3 5h14M3 10h14M3 15h14"/>')}</button>` : ''}
       <button type="button" class="ghm-id" data-ghtop aria-label="Topo"><span class="ghm-em"${em && em !== 'none' ? ` style="background-image:${em.replace(/"/g, "'")}"` : ''}></span><span class="ghm-n">${esc(nm)}</span>${pw ? `<b class="ghm-pw">✦ ${esc(pw)}</b>` : ''}</button>
       ${logged ? `<nav class="ghm-tabs">${grp}</nav>` : ''}<span class="ghm-sp"></span>
@@ -7055,7 +7056,7 @@ async function lbImport() {
   if (!lo || !Array.isArray(lo.equipped)) { LB.imp = { u: raw, err: P ? 'Não consegui ler essa build. Confira o link (dim.gg/… ou o link do app do DIM).' : "Couldn't read that build. Check the link." }; lbDraw(); return; }
   lbApplyDim(lo, raw);
 }
-async function lbApplyDim(lo, raw) {
+async function lbApplyDim(lo, raw, opt = {}) {
   const P = lang === 'pt', lc = lang === 'pt' ? 'pt' : 'en', ch = lbChar(), ok = [], miss = [], leg = [], sw = []; let exP = null;
   const items = [...(lo.equipped || []), ...(lo.unequipped || [])], hs = items.map(x => x.hash), mods = lo.parameters?.mods || [];
   const ovh = items.flatMap(x => Object.values(x.socketOverrides || {})).map(Number);
@@ -7079,6 +7080,8 @@ async function lbApplyDim(lo, raw) {
   const exA = LB.a && exP;
   if (exA) for (let sl = 0; sl < 5; sl++) { if (sl === exA.slot) continue; const cur = LB.pieces.find(p => p.id === LB.a[sl]) || LB.pieces.find(p => p.slot === sl && p.eqc === LB.cid && p.k === ch?.classType); if (!cur || !cur.exo) continue;
     const tot = p => (p.st || []).reduce((t, v) => t + v, 0), best = LB.pieces.filter(p => p.k === ch?.classType && p.slot === sl && !p.exo).sort((a, b) => tot(b) - tot(a) || (b.pw || 0) - (a.pw || 0))[0]; if (best) LB.a[sl] = best.id; }
+  // build do clã com "o conjunto importa": em cada espaço, a peça do conjunto (o mesmo ou o parecido) com mais atributos
+  if (opt.arm && LB.a) for (const [sl, S] of Object.entries(opt.arm)) { const tot = p => (p.st || []).reduce((t, v) => t + v, 0), b = LB.pieces.filter(p => p.k === ch?.classType && p.slot === +sl && p.set === S && !p.exo).sort((a, c) => tot(c) - tot(a))[0]; if (b) LB.a[sl] = b.id; }
   // exótico de armadura que falta: deixa o otimizador livre
   if (!ok.some(h => LB.pieces.some(p => p.h === h && p.exo)) && miss.some(h => isExo(h))) LB.exo = 'any';
   const cls = lo.classType != null && ch && lo.classType !== 3 && lo.classType !== ch.classType ? (P ? `Essa build é de ${u().classes[lo.classType] || '?'}; troque de personagem acima e importe de novo.` : `This build is for ${u().classes[lo.classType] || '?'}; switch character and import again.`) : '';
@@ -7102,9 +7105,9 @@ async function clbLoad(force) {
     const g = await clbGid(); if (!g) { C.list = []; C.none = true; return; }
     const r = await fetch(`${APIW}/clan/builds?g=${g}`, { headers: { Authorization: 'Bearer ' + await token(), 'X-API-Key': cfg.apiKey } }); const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || r.status); C.list = j.list || []; C.me = j.me || ''; C.admin = !!j.admin; C.err = '';
-    const hs = C.list.flatMap(x => (x.lo?.equipped || []).map(e => e.hash)); if (hs.length) entities('DestinyInventoryItemDefinition', hs, lang === 'pt' ? 'pt' : 'en').then(r => { C.en = { ...(C.en || {}), ...r }; if (tab === 'ld' || tab === 'gclbd') render(); }).catch(() => {});
+    const hs = C.list.flatMap(x => (x.lo?.equipped || []).map(e => e.hash)); if (hs.length) entities('DestinyInventoryItemDefinition', hs, lang === 'pt' ? 'pt' : 'en').then(r => { C.en = { ...(C.en || {}), ...r }; if (['ld', 'gclbd', 'obj', 'gclo', 'gcl'].includes(tab)) render(); }).catch(() => {});
   } catch { C.err = lang === 'pt' ? 'Não deu para ler as builds do clã agora.' : "Couldn't load clan builds right now."; }
-  finally { C.busy = false; if (tab === 'ld' || tab === 'gclbd') render(); }
+  finally { C.busy = false; if (['ld', 'gclbd', 'obj', 'gclo', 'gcl'].includes(tab)) render(); clbDot(); }
 }
 // build salva no site → formato do DIM (o mesmo que a importação lê)
 function svLo(x) {
@@ -7125,7 +7128,7 @@ function clbBtn(x) {
 function clbLink() { clbLoad(); return ''; } // a lista fica em Clã › Builds; aqui só carrega para o ↗ Clã saber o que já está compartilhado
 const CLB_EL = { pt: { arc: 'Arco', solar: 'Solar', void: 'Vácuo', stasis: 'Estase', strand: 'Filamento', prismatic: 'Prismático' }, en: { arc: 'Arc', solar: 'Solar', void: 'Void', stasis: 'Stasis', strand: 'Strand', prismatic: 'Prismatic' } };
 function clbPage() {
-  const C = clb(), P = lang === 'pt', F = C.f || (C.f = { cls: '', el: '', q: '', sort: 'top', mine: false, tag: '' }); clbLoad();
+  const C = clb(), P = lang === 'pt', F = C.f || (C.f = { cls: '', el: '', q: '', sort: 'top', mine: false, tag: '', can: '' }); clbLoad(); clbSeen();
   const intro = `<div class="clb-hd"><div><h2>${P ? 'Builds do clã' : 'Clan builds'}</h2><p class="lbd-n">${P ? 'Builds e loadouts que os membros compartilharam. Vote nas boas, comente e toque em Montar para abrir no Build Editor com as suas peças. Para compartilhar uma sua: Guardião › Loadouts, botão ↗ Clã.' : 'Builds members shared. Vote, comment and tap Build to open with your gear. To share yours: Guardian › Loadouts, ↗ Clan.'}</p></div></div>`;
   if (C.none) return intro + `<p class="lbd-n">${P ? 'Você não está em um clã.' : "You're not in a clan."}</p>`;
   if (C.err) return intro + `<p class="lb-err">${esc(C.err)}</p>`;
@@ -7133,16 +7136,17 @@ function clbPage() {
   const en = C.en || {}, EL = CLB_EL[P ? 'pt' : 'en'], subOf = x => (x.lo?.equipped || []).find(e => en[e.hash]?.it === 16), elOf = x => ELEMENTS[en[subOf(x)?.hash]?.dt] || '';
   const exoOf = x => (x.lo?.equipped || []).filter(e => en[e.hash]?.tt === 6 && en[e.hash]?.it !== 16).map(e => en[e.hash].n);
   const q = F.q.trim().toLowerCase().replace(/^#/, '');
-  let L = C.list.map((x, i) => ({ x, i })).filter(({ x }) => (!F.cls || String(x.lo?.classType) === F.cls) && (!F.el || elOf(x) === F.el) && (!F.mine || x.mine) && (!F.tag || (x.tags || []).includes(F.tag))
+  let L = C.list.map((x, i) => ({ x, i })).filter(({ x }) => (!F.cls || String(x.lo?.classType) === F.cls) && (!F.el || elOf(x) === F.el) && (!F.mine || x.mine) && (!F.tag || (x.tags || []).includes(F.tag)) && (!F.can || (h => h && !h.pend && (F.can === 'g' ? h.lv === 'g' : h.lv !== 'r'))(clbHave(x)))
     && (!q || [x.lo?.name, x.by, x.note, en[subOf(x)?.hash]?.n, ...exoOf(x), ...(x.tags || []), ...(x.lo?.equipped || []).map(e => en[e.hash]?.n)].some(t => String(t || '').toLowerCase().includes(q))));
   L.sort((a, b) => F.sort === 'new' ? b.x.at - a.x.at : F.sort === 'cm' ? (b.x.cm?.length || 0) - (a.x.cm?.length || 0) || b.x.n - a.x.n : b.x.n - a.x.n || b.x.at - a.x.at);
   const chip = (k, v, t) => `<button type="button" class="lbd-chip${F[k] === v ? ' on' : ''}" data-clbf="${k}" data-v="${esc(v)}">${esc(t)}</button>`;
   const tops = clbTopTags();
   const sel = (k, label, opts) => `<label class="clb-dd"><span>${esc(label)}</span><select data-clbsel="${k}">${opts.map(([v, t]) => `<option value="${esc(v)}"${F[k] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
-  const any = F.cls || F.el || F.tag || F.mine || F.q.trim();
+  const any = F.cls || F.el || F.tag || F.mine || F.can || F.q.trim();
   const bar = `<div class="clb-bar"><div class="clb-srch"><span aria-hidden="true">⌕</span><input id="clbq" type="search" placeholder="${P ? 'Buscar por #tag, exótico, arma, subclasse ou pessoa' : 'Search #tag, exotic, weapon, subclass or person'}" value="${esc(F.q)}" autocomplete="off"></div>
     <div class="clb-dds">${sel('cls', P ? 'Classe' : 'Class', [['', P ? 'Todas' : 'All'], ...[0, 1, 2].map(c => [String(c), u().classes[c] || ''])])}
     ${sel('el', P ? 'Subclasse' : 'Subclass', [['', P ? 'Todas' : 'All'], ...['arc', 'solar', 'void', 'stasis', 'strand', 'prismatic'].map(e => [e, EL[e]])])}
+    ${clbIdx() ? sel('can', P ? 'Posso montar?' : 'Can I build it?', [['', P ? 'Todas' : 'All'], ['gy', P ? 'Igual ou com trocas' : 'As is or with swaps'], ['g', P ? 'Só igual' : 'Only as is']]) : ''}
     ${sel('sort', P ? 'Ordenar por' : 'Order by', [['top', P ? '▲ Mais votadas' : '▲ Top'], ['new', P ? 'Mais recentes' : 'Newest'], ['cm', P ? 'Mais comentadas' : 'Most discussed']])}
     <button type="button" class="clb-mine${F.mine ? ' on' : ''}" data-clbmine aria-pressed="${!!F.mine}">${P ? 'Só as minhas' : 'Only mine'}</button></div>
     ${tops.length ? `<div class="clb-tagrow"><span>${P ? 'Tags' : 'Tags'}</span><div>${tops.map(t => `<button type="button" class="clb-t${F.tag === t ? ' on' : ''}" data-clbf="tag" data-v="${esc(t)}">#${esc(t)}</button>`).join('')}</div></div>` : ''}</div>`;
@@ -7153,18 +7157,22 @@ function clbPage() {
     const eq = x.lo?.equipped || [], sub = subOf(x), ws = eq.filter(e => en[e.hash]?.it === 3), xa = eq.find(e => en[e.hash]?.it === 2 && en[e.hash]?.tt === 6), el = elOf(x), open = C.open === x.id;
     const cms = x.cm || [];
     const sic = en[sub?.hash]?.ic;
-    return `<article class="clb-c${open ? ' open' : ''}" style="--el:${(ELEMENT_ACC[el] || ['var(--line)'])[0]};--el2:${(ELEMENT_ACC[el] || ['', 'var(--line)'])[1]}${sic ? `;--sic:url('${BNET}${sic}')` : ''}">
+    return `<article class="clb-c${open ? ' open' : ''}" data-clbid="${esc(x.id)}" style="--el:${(ELEMENT_ACC[el] || ['var(--line)'])[0]};--el2:${(ELEMENT_ACC[el] || ['', 'var(--line)'])[1]}${sic ? `;--sic:url('${BNET}${sic}')` : ''}">
       <div class="clb-top"><button type="button" class="clb-up${x.voted ? ' on' : ''}" data-clbup="${i}"${x.mine ? ` disabled title="${P ? 'Sua build' : 'Your build'}"` : ` title="${esc(x.voted ? (P ? 'Tirar voto' : 'Remove vote') : (P ? 'Votar' : 'Upvote'))}"`}><span>▲</span><b>${x.n || 0}</b></button>
-        ${sub ? ic(sub.hash, 'ldc-sub') : ''}<div class="ldc-t"><small><span class="ld-tag clan">${esc(u().classes[x.lo?.classType] || '')}${el ? ' · ' + esc(EL[el] || '') : ''}</span> ${esc((x.by || '?') + ' · ' + dt(x.at))}</small><h2>${esc(x.lo?.name || '')}</h2></div></div>
+        ${sub ? ic(sub.hash, 'ldc-sub') : ''}<div class="ldc-t"><small>${x.pin ? `<span class="clb-pin">📌 ${P ? 'FIXADA' : 'PINNED'}</span>` : ''}<span class="ld-tag clan">${esc(u().classes[x.lo?.classType] || '')}${el ? ' · ' + esc(EL[el] || '') : ''}</span> ${esc((x.by || '?') + ' · ' + dt(x.at))}</small><h2>${esc(x.lo?.name || '')}</h2></div></div>
+      ${x.pin?.t ? `<p class="clb-pint">“${esc(x.pin.t)}”${x.pin.by ? ` <small>· ${esc(x.pin.by)}</small>` : ''}</p>` : ''}
       ${x.note ? `<p class="clb-note">${esc(x.note)}</p>` : ''}
       <div class="ldc-g">${ws.map(e => ic(e.hash)).join('')}${xa ? ic(xa.hash) : ''}<span class="ldc-n">${esc(exoOf(x).join(' · '))}</span></div>
       ${(x.tags || []).length || x.mine ? `<div class="clb-tg">${(x.tags || []).map(t => `<button type="button" class="clb-t${F.tag === t ? ' on' : ''}" data-clbf="tag" data-v="${esc(t)}">#${esc(t)}</button>`).join('')}${x.mine || C.admin ? `<button type="button" class="linkb clb-te" data-clbtags="${i}">${P ? 'editar' : 'edit'}</button>` : ''}</div>` : ''}
-      <div class="clb-a"><button type="button" class="lb-run" data-clbm="${i}">${P ? 'Montar' : 'Build'}</button><button type="button" class="linkb" data-clbcm="${esc(x.id)}">💬 ${cms.length ? cms.length + ' ' : ''}${P ? (cms.length === 1 ? 'comentário' : 'comentários') : 'comments'}</button>${x.mine || C.admin ? `<button type="button" class="linkb clb-del" data-clbdel="${i}">${esc(x.mine ? (P ? 'tirar do clã' : 'remove') : (P ? 'tirar (admin)' : 'remove (admin)'))}</button>` : ''}</div>
+      ${clbHaveHTML(x, i)}${C.det === x.id ? clbDetHTML(x) : ''}
+      <div class="clb-a"><button type="button" class="lb-run" data-clbm="${i}">${P ? 'Montar' : 'Build'}</button><button type="button" class="linkb" data-clbcm="${esc(x.id)}">💬 ${cms.length ? cms.length + ' ' : ''}${P ? (cms.length === 1 ? 'comentário' : 'comentários') : 'comments'}</button>${C.admin ? `<button type="button" class="linkb clb-pinb" data-clbpin="${i}">${x.pin ? (P ? 'desafixar' : 'unpin') : (P ? '📌 fixar' : '📌 pin')}</button>` : ''}${x.mine || C.admin ? `<button type="button" class="linkb clb-del" data-clbdel="${i}">${esc(x.mine ? (P ? 'tirar do clã' : 'remove') : (P ? 'tirar (admin)' : 'remove (admin)'))}</button>` : ''}</div>
       ${open ? `<div class="clb-cm">${cms.map(c => `<p><b>${esc(c.by || '?')}</b> <small>${dt(c.at)}</small>${c.mine || C.admin ? ` <button type="button" class="linkb" data-clbcmdel="${i}" data-at="${c.at}" aria-label="${P ? 'Apagar' : 'Delete'}">✕</button>` : ''}<br>${esc(c.t)}</p>`).join('') || `<p class="lbd-n">${P ? 'Sem comentários ainda.' : 'No comments yet.'}</p>`}
         <div class="clb-cmf"><input id="clbcmt" type="text" maxlength="280" placeholder="${P ? 'Comentar (dica, variação, onde usar…)' : 'Comment'}" autocomplete="off"><button type="button" class="lbd-btn" data-clbcmok="${i}">${P ? 'Enviar' : 'Send'}</button></div></div>` : ''}
     </article>`;
   }).join('');
-  return intro + bar + `<div class="clb-cnt"><span>${P ? `${L.length} de ${C.list.length} builds` : `${L.length} of ${C.list.length} builds`}</span>${any ? `<button type="button" class="linkb" data-clbclr>${P ? 'Limpar filtros' : 'Clear filters'}</button>` : ''}</div><div class="clb-grid">${cards || `<p class="lbd-n">${P ? 'Nada com esses filtros.' : 'Nothing matches.'}</p>`}</div>`;
+  const pins = C.list.map((x, i) => ({ x, i })).filter(o => o.x.pin), pinH = pins.length && !any ? `<section class="clb-pins"><h3>📌 ${P ? 'Fixadas pelos admins' : 'Pinned by admins'}</h3><div class="clb-pgrid">${pins.map(({ x, i }) => { const el = elOf(x), sub = subOf(x), sic = en[sub?.hash]?.ic;
+    return `<button type="button" class="clb-pc" data-clbgo1="${esc(x.id)}" style="--el:${(ELEMENT_ACC[el] || ['var(--line)'])[0]}${sic ? `;--sic:url('${BNET}${sic}')` : ''}">${sub ? ic(sub.hash, 'ldc-sub') : ''}<span><small>${esc(u().classes[x.lo?.classType] || '')}${el ? ' · ' + esc(EL[el] || '') : ''} · ▲${x.n || 0}</small><b>${esc(x.lo?.name || '')}</b>${x.pin.t ? `<em>“${esc(x.pin.t)}”</em>` : ''}</span>${clbHaveHTML(x, i, true)}</button>`; }).join('')}</div></section>` : '';
+  return intro + clbDmHTML() + pinH + bar + `<div class="clb-cnt"><span>${P ? `${L.length} de ${C.list.length} builds` : `${L.length} of ${C.list.length} builds`}</span>${any ? `<button type="button" class="linkb" data-clbclr>${P ? 'Limpar filtros' : 'Clear filters'}</button>` : ''}</div><div class="clb-grid">${cards || `<p class="lbd-n">${P ? 'Nada com esses filtros.' : 'Nothing matches.'}</p>`}</div>`;
 }
 async function clbAct(i, act, body) {
   const C = clb(), x = C.list?.[i]; if (!x) return;
@@ -7177,19 +7185,19 @@ function clbBtnG(l) { const C = clb(), x = clbGame('g:' + charId + ':' + l.i), P
   return `<button type="button" class="clb-mini${on ? ' on' : ''}" data-clbsh="${esc(x.k)}"${C.bz[clbId(x)] ? ' disabled' : ''} title="${esc(on ? (P ? 'Compartilhada com o clã · toque para tirar' : 'Shared with clan · tap to remove') : (P ? 'Compartilhar com o clã' : 'Share with clan'))}">${on ? '✓ ' : '↗ '}${P ? 'Clã' : 'Clan'}</button>`; }
 async function clbShare(k, tags, meta) {
   const C = clb(), x = savedList().find(y => y.k === k) || clbGame(k); if (!x || !C.g) return; const id = clbId(x), cur = clbMine(x);
-  if (!cur && tags === undefined) { clbTagDlg({ k, name: x.title || x.t || '' }); return; }
+  if (!cur && tags === undefined) { clbTagDlg({ k, name: x.title || x.t || '', lo: svLo(x) }); return; }
   C.bz[id] = 1; render();
   try {
     const hd = { Authorization: 'Bearer ' + await token(), 'X-API-Key': cfg.apiKey };
     const r = cur ? await fetch(`${APIW}/clan/builds?g=${C.g}&id=${encodeURIComponent(cur.id)}`, { method: 'DELETE', headers: hd })
-      : await fetch(`${APIW}/clan/builds?g=${C.g}`, { method: 'POST', headers: { ...hd, 'Content-Type': 'application/json' }, body: JSON.stringify({ id, by: String(member?.name || '').replace(/#\d+$/, ''), lo: svLo(x), tags: tags || [], name: meta?.name || '', note: meta?.note || '' }) });
+      : await fetch(`${APIW}/clan/builds?g=${C.g}`, { method: 'POST', headers: { ...hd, 'Content-Type': 'application/json' }, body: JSON.stringify({ id, by: String(member?.name || '').replace(/#\d+$/, ''), lo: svLo(x), tags: tags || [], name: meta?.name || '', note: meta?.note || '', am: meta?.am || 'exo' }) });
     const j = await r.json().catch(() => ({})); if (j.error === 'limit') alertTip(lang === 'pt' ? `Limite de ${j.max} builds no clã por pessoa.` : `Limit of ${j.max} clan builds per person.`);
   } catch {}
   delete C.bz[id]; await clbLoad(true);
 }
 function clbSendCm(i) { const f = $('clbcmt'), t = (f?.value || '').trim(); if (!t) return; f.value = ''; clbAct(i, 'cm', { t, by: String(member?.name || '').replace(/#\d+$/, '') }); }
 document.addEventListener('keydown', e => { if (e.target.id === 'clbcmt' && e.key === 'Enter') { e.preventDefault(); const b = document.querySelector('[data-clbcmok]'); if (b) clbSendCm(+b.dataset.clbcmok); } });
-document.addEventListener('change', e => { const k = e.target.dataset?.clbsel; if (!k) return; clb().f[k] = e.target.value; render(); });
+document.addEventListener('change', e => { if (e.target.matches?.('[data-clbdm]')) { clbDmSet(e.target.checked); return; } const k = e.target.dataset?.clbsel; if (!k) return; clb().f[k] = e.target.value; render(); });
 document.addEventListener('input', e => { if (e.target.id !== 'clbq') return; clb().f.q = e.target.value; clearTimeout(clbSendCm.t); clbSendCm.t = setTimeout(() => { const pos = e.target.selectionStart; render(); const n = $('clbq'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch {} } }, 250); });
 const CLB_SUG = { pt: ['pve', 'pvp', 'boss', 'raid', 'masmorra', 'gm', 'solo', 'dps', 'suporte', 'sobrevivencia', 'ad', 'iniciante'], en: ['pve', 'pvp', 'boss', 'raid', 'dungeon', 'gm', 'solo', 'dps', 'support', 'survival', 'adclear', 'beginner'] };
 const clbNorm = t => String(t || '').toLowerCase().normalize('NFC').replace(/^#+/, '').replace(/[^\p{L}\p{N}-]/gu, '').slice(0, 20);
@@ -7199,10 +7207,11 @@ function clbTagDlg(o) {
   let d = $('clbdlg'); if (!d) { d = document.createElement('dialog'); d.id = 'clbdlg'; d.className = 'pf'; document.body.append(d);
     d.addEventListener('click', e => { const q = s => e.target.closest(s);
       if (e.target === d || q('.pf-x') || q('[data-clbtx]')) { d.close(); return; }
+      const amb = q('[data-clbam]'); if (amb) { CLBT.am = amb.dataset.clbam; clbTagDraw(); return; }
       const t = q('[data-clbtt]'); if (t) { const v = t.dataset.clbtt; CLBT.sel.has(v) ? CLBT.sel.delete(v) : CLBT.sel.size < 8 && CLBT.sel.add(v); clbTagDraw(); return; }
       if (q('[data-clbtok]')) clbTagOk(); });
     d.addEventListener('keydown', e => { if (e.target.id === 'clbtin' && (e.key === 'Enter' || e.key === ' ' || e.key === ',')) { e.preventDefault(); const had = !!e.target.value.trim(); clbTagAdd(); if (e.key === 'Enter' && !had) clbTagOk(); } }); }
-  CLBT = { o, sel: new Set(o.tags || []) }; d.innerHTML = ''; clbTagDraw(); if (!d.open) d.showModal(); setTimeout(() => $('clbtin')?.focus({ preventScroll: true }), 50);
+  CLBT = { o, sel: new Set(o.tags || []), am: o.am || (o.lo ? clbAmGuess(o.lo) : 'exo') }; if (o.lo) clbNeed((o.lo.equipped || []).map(e => e.hash)); d.innerHTML = ''; clbTagDraw(); if (!d.open) d.showModal(); setTimeout(() => $('clbtin')?.focus({ preventScroll: true }), 50);
 }
 function clbTagAdd() { const f = $('clbtin'); if (!f) return; for (const t of f.value.split(/[\s,]+/).map(clbNorm).filter(Boolean)) if (CLBT.sel.size < 8) CLBT.sel.add(t); f.value = ''; clbTagDraw(); $('clbtin')?.focus(); }
 function clbTagDraw() {
@@ -7212,35 +7221,177 @@ function clbTagDraw() {
     <h2>${esc(o.k ? (P ? 'Compartilhar com o clã' : 'Share with clan') : (P ? 'Editar build do clã' : 'Edit clan build'))}</h2>
     <label class="clbt-f"><small>${P ? 'Nome' : 'Name'}</small><input id="clbtnm" type="text" maxlength="60" value="${esc(CLBT.nm ?? o.name)}" autocomplete="off"></label>
     <label class="clbt-f"><small>${P ? 'Sobre a build (opcional)' : 'About this build (optional)'}</small><textarea id="clbtnote" maxlength="500" rows="3" placeholder="${P ? 'Como jogar, onde usa, o que trocar se não tiver o exótico…' : 'How to play it, where to use it…'}">${esc(CLBT.note ?? o.note ?? '')}</textarea></label>
+    <div class="clbt-f"><small>${P ? 'Armadura' : 'Armor'}</small><div class="clbt-seg" role="group">${[['exo', P ? 'Só o exótico importa' : 'Only the exotic matters'], ['set', P ? 'O conjunto importa' : 'The set matters'], ['exact', P ? 'Peças exatas' : 'Exact pieces']].map(([k, l]) => `<button type="button" data-clbam="${k}" aria-pressed="${CLBT.am === k}">${esc(l)}</button>`).join('')}</div>
+      <span class="clbt-hint">${esc({ exo: P ? 'Quem não tiver as peças lendárias usa qualquer armadura (o DPI escolhe pelos atributos).' : 'Anyone can use any legendary armor.', set: P ? 'Quem não tiver o conjunto recebe um parecido da tier list de armaduras.' : 'Without the set, a similar one from the armor tier list is used.', exact: P ? 'Sem a peça exata, conta como falta.' : 'Missing pieces count as missing.' }[CLBT.am])}</span></div>
     <small class="lbd-n">${P ? 'Tags (até 8) para o clã achar na busca, ex.: #pvp, #boss, #crota' : 'Tags (up to 8) so the clan can find it'}</small>
     <div class="clbt-l">${all.map(t => `<button type="button" class="clb-t${CLBT.sel.has(t) ? ' on' : ''}" data-clbtt="${esc(t)}">#${esc(t)}</button>`).join('')}</div>
     <div class="clb-cmf"><input id="clbtin" type="text" maxlength="60" placeholder="${P ? 'Outra tag (ex.: crota, salvacao) e Enter' : 'Another tag and Enter'}" autocomplete="off"></div>
     <div class="clbt-a"><button type="button" class="lb-run" data-clbtok>${esc(o.k ? (P ? 'Compartilhar' : 'Share') : (P ? 'Salvar' : 'Save'))}${CLBT.sel.size ? ` · ${CLBT.sel.size}` : ''}</button><button type="button" class="linkb" data-clbtx>${P ? 'Cancelar' : 'Cancel'}</button></div></div>`;
 }
-function clbTagOk() { clbTagAdd(); const o = CLBT.o, tags = [...CLBT.sel], name = ($('clbtnm')?.value || '').trim() || o.name, note = ($('clbtnote')?.value || '').trim(); $('clbdlg').close(); if (o.k) clbShare(o.k, tags, { name, note }); else clbAct(o.i, 'tags', { tags, name, note }); }
+function clbTagOk() { clbTagAdd(); const o = CLBT.o, tags = [...CLBT.sel], name = ($('clbtnm')?.value || '').trim() || o.name, note = ($('clbtnote')?.value || '').trim(), am = CLBT.am; $('clbdlg').close(); if (o.k) clbShare(o.k, tags, { name, note, am }); else clbAct(o.i, 'tags', { tags, name, note, am }); }
+
+/* avisos de votos e comentários nas suas builds do clã: no Hoje, ponto na aba Clã e (opcional) DM do Orla */
+const clbSeenGet = () => LS.get('dc-clb-seen', {});
+function clbNews() { const C = clb(), S = clbSeenGet(); if (!C.list) return []; const out = []; let init = false;
+  for (const x of C.list.filter(y => y.mine)) { const s0 = S[x.id], c = (x.cm || []).length; if (!s0) { S[x.id] = { n: x.n || 0, c }; init = true; continue; }
+    const dn = (x.n || 0) - s0.n, dc = c - s0.c; if (dn > 0 || dc > 0) out.push({ x, dn: Math.max(0, dn), dc: Math.max(0, dc) }); }
+  if (init) try { LS.set('dc-clb-seen', S); } catch {} return out; }
+function clbSeen() { const C = clb(); if (!C.list || tab !== 'gclbd') return; const S = clbSeenGet(); let ch = false;
+  for (const x of C.list.filter(y => y.mine)) { const v = { n: x.n || 0, c: (x.cm || []).length }; if (!S[x.id] || S[x.id].n !== v.n || S[x.id].c !== v.c) { S[x.id] = v; ch = true; } }
+  if (ch) { try { LS.set('dc-clb-seen', S); } catch {} setTimeout(clbDot, 0); } }
+var CLBDOT = false;
+function clbDot() { CLBDOT = !!(member && clbNews().length); document.querySelectorAll('[data-group="clan"],[data-ghtab="clan"],[data-sub="gclbd"]').forEach(b => b.classList.toggle('clb-dot', CLBDOT)); }
+function clbNoticeHTML() {
+  if (!member) return ''; const C = clb(); if (!C.list || Date.now() - C.at > 600000) clbLoad(); const N = clbNews(); if (!N.length) return ''; const P = lang === 'pt';
+  const txt = o => { const a = [o.dn ? (P ? `${o.dn} ${o.dn === 1 ? 'voto' : 'votos'}` : `${o.dn} vote${o.dn === 1 ? '' : 's'}`) : '', o.dc ? (P ? `${o.dc} ${o.dc === 1 ? 'comentário' : 'comentários'}` : `${o.dc} comment${o.dc === 1 ? '' : 's'}`) : ''].filter(Boolean).join(P ? ' e ' : ' and '); return `<b>${esc(o.x.lo?.name || '')}</b> ${P ? 'recebeu' : 'got'} ${a}`; };
+  const last = N.map(o => (o.x.cm || []).slice(-1)[0]).find(c => c && !c.mine);
+  return `<button type="button" class="clb-news" data-clbgo><span class="dot"></span><span>${N.slice(0, 3).map(txt).join('<br>')}${last ? `<br><small>“${esc(String(last.t).slice(0, 120))}” · ${esc(last.by || '')}</small>` : ''}</span><span class="lk">${P ? 'ver' : 'see'}</span></button>`;
+}
+// DM do Orla quando a sua build recebe voto/comentário (só quem registrou o Discord no Orla)
+function clbDmHTML() { const C = clb(), P = lang === 'pt'; if (typeof orlaOK !== 'function' || !orlaOK()) return '';
+  if (C.dm === undefined) { C.dm = null; obApiSafe('/builds/dm').then(j => { C.dm = j ? !!j.on : false; if (tab === 'gclbd') render(); }); }
+  if (C.dm === null) return '';
+  return `<label class="clb-dm"><input type="checkbox" data-clbdm${C.dm ? ' checked' : ''}${C.dmBusy ? ' disabled' : ''}><span class="sw" aria-hidden="true"></span><span>${P ? 'Avisar no Discord (DM do Orla) quando minha build receber voto ou comentário' : 'Notify me on Discord (Orla DM) when my build gets votes or comments'}${C.dmErr ? ` <small class="bad">${esc(C.dmErr)}</small>` : ''}</span></label>`; }
+async function clbDmSet(on) { const C = clb(), P = lang === 'pt'; C.dmBusy = true; C.dmErr = ''; render();
+  try { const j = await obApi('/builds/dm', { method: 'PUT', body: JSON.stringify({ on }) }); C.dm = !!j.on; }
+  catch (e) { C.dmErr = e.message === 'not_registered' ? (P ? 'Registre o Discord no Orla Bot (aba Grade) primeiro.' : 'Link Discord in Orla Bot first.') : (P ? 'Não deu agora.' : 'Failed.'); }
+  C.dmBusy = false; render(); }
+// fixar (admin): recado curto que aparece no topo de Clã › Builds
+function clbPinDlg(i) { const x = clb().list?.[i]; if (!x) return; const P = lang === 'pt';
+  if (x.pin) { clbAct(i, 'pin', { on: false }); return; }
+  let d = $('clbpdlg'); if (!d) { d = document.createElement('dialog'); d.id = 'clbpdlg'; d.className = 'pf'; document.body.append(d);
+    d.addEventListener('click', e => { if (e.target === d || e.target.closest('.pf-x') || e.target.closest('[data-clbpx]')) { d.close(); return; } const ok = e.target.closest('[data-clbpok]'); if (ok) { d.close(); clbAct(+ok.dataset.clbpok, 'pin', { on: true, t: $('clbpt')?.value || '', by: String(member?.name || '').replace(/#\d+$/, '') }); } }); }
+  d.innerHTML = `<div class="pf-box clbt-box"><button type="button" class="pf-x" aria-label="${esc(u().giClose)}">✕</button><h2>📌 ${P ? 'Fixar no topo' : 'Pin to top'}</h2><p class="lbd-n">${esc(x.lo?.name || '')}</p>
+    <label class="clbt-f"><small>${P ? 'Recado (opcional)' : 'Note (optional)'}</small><input id="clbpt" type="text" maxlength="140" placeholder="${P ? 'Ex.: padrão do clã para o Crota de sábado' : 'E.g. clan standard for Saturday raid'}" autocomplete="off"></label>
+    <div class="clbt-a"><button type="button" class="lb-run" data-clbpok="${i}">${P ? 'Fixar' : 'Pin'}</button><button type="button" class="linkb" data-clbpx>${P ? 'Cancelar' : 'Cancel'}</button></div></div>`;
+  d.showModal(); setTimeout(() => $('clbpt')?.focus(), 40); }
+
+/* Grade do Orla: builds do clã anexadas (até 3). Sugere pelas tags que batem com o nome da atividade (#crota numa grade de Crota). */
+const clbNormTxt = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+function clbSuggest(act) { const C = clb(), w = new Set(clbNormTxt(act).split(/[^a-z0-9]+/).filter(x => x.length >= 3)); if (!C.list || !w.size) return [];
+  return C.list.map(x => ({ x, s: (x.tags || []).filter(t => w.has(clbNormTxt(t))).length * 10 + (x.n || 0) + (x.pin ? 5 : 0) })).filter(o => o.s >= 10).sort((a, b) => b.s - a.s).map(o => o.x); }
+function obBlFormHTML(f) {
+  if (!member) return ''; const C = clb(), P = lang === 'pt'; clbLoad(); f.bl ||= [];
+  if (C.none) return '';
+  const nm = id => C.list?.find(x => x.id === id)?.lo?.name || (P ? 'build removida' : 'removed build');
+  const sug = clbSuggest(f.act).filter(x => !f.bl.includes(x.id)).slice(0, 4), rest = (C.list || []).filter(x => !f.bl.includes(x.id));
+  return `<div class="ob-l ob-bl"><span>${P ? 'Builds do clã (opcional, até 3)' : 'Clan builds (optional, up to 3)'}</span>
+    <div class="ob-blc">${f.bl.map(id => `<button type="button" class="chip g" data-obbl="-${esc(id)}">✓ ${esc(nm(id))} ✕</button>`).join('')}
+    ${f.bl.length < 3 ? sug.map(x => `<button type="button" class="chip" data-obbl="+${esc(x.id)}">＋ ${esc(x.lo?.name || '')} <small>${(x.tags || []).map(t => '#' + esc(t)).join(' ')}</small></button>`).join('') : ''}</div>
+    ${f.bl.length < 3 && rest.length ? `<select class="search" data-obblsel><option value="">${P ? '+ Escolher outra build do clã' : '+ Pick another clan build'}</option>${rest.map(x => `<option value="${esc(x.id)}">${esc((x.lo?.name || '') + ' · ' + (u().classes[x.lo?.classType] || '') + ' · ▲' + (x.n || 0))}</option>`).join('')}</select>` : ''}
+    ${!C.list ? `<small class="lbd-n wait">${esc(u().loadingDefs)}</small>` : !C.list.length ? `<small class="lbd-n">${P ? 'O clã ainda não compartilhou builds (Guardião › Loadouts › ↗ Clã).' : 'No clan builds yet.'}</small>` : sug.length ? `<small class="lbd-n">${P ? 'Sugeridas pelas tags que batem com a atividade.' : 'Suggested by tags matching the activity.'}</small>` : ''}</div>`;
+}
+function obBlCardHTML(g) {
+  if (!g.bl?.length || !member) return ''; const C = clb(), P = lang === 'pt'; clbLoad(); if (!C.list) return '';
+  const en = C.en || {}, L = g.bl.map(id => ({ x: C.list.find(y => y.id === id), i: C.list.findIndex(y => y.id === id) })).filter(o => o.x); if (!L.length) return '';
+  return `<div class="ob-blk"><small class="k">${P ? 'Builds sugeridas para esta grade' : 'Suggested builds for this roster'}</small>${L.map(({ x, i }) => { const sub = (x.lo.equipped || []).find(e => en[e.hash]?.it === 16), el = ELEMENTS[en[sub?.hash]?.dt] || '', si = en[sub?.hash]?.ic;
+    return `<div class="ob-blm" style="--el:${(ELEMENT_ACC[el] || ['var(--line)'])[0]}">${si ? `<img src="${BNET}${si}" alt="">` : '<span></span>'}<span><b>${esc(x.lo.name || '')}</b><small>${esc((u().classes[x.lo.classType] || '') + ' · ▲' + (x.n || 0) + (x.tags?.length ? ' · ' + x.tags.map(t => '#' + t).join(' ') : ''))}</small></span>${clbHaveHTML(x, i, true)}<button type="button" class="lbd-btn" data-clbm="${i}">${P ? 'Montar' : 'Build'}</button></div>`; }).join('')}</div>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-obbl]'); if (!b || !OB.f) return; e.stopPropagation(); const v = b.dataset.obbl, id = v.slice(1), f = OB.f; f.bl ||= [];
+  if (v[0] === '-') f.bl = f.bl.filter(x => x !== id); else if (f.bl.length < 3 && !f.bl.includes(id)) f.bl.push(id); render(); }, true);
+document.addEventListener('change', e => { if (!e.target.matches?.('[data-obblsel]') || !OB.f) return; const id = e.target.value; OB.f.bl ||= []; if (id && OB.f.bl.length < 3 && !OB.f.bl.includes(id)) OB.f.bl.push(id); render(); });
 function alertTip(m) { const t = document.createElement('div'); t.className = 'clb-toast'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 3500); }
 async function clbBuild(i) {
   const x = clb().list?.[i]; if (!x?.lo) return; const ct = x.lo.classType;
   const cs = profile?.characters?.data || {}, cid = cs[charId]?.classType === ct ? charId : Object.keys(cs).find(k => cs[k].classType === ct) || charId;
   lbFresh(); LB.cid = cid; LB.imp = null; lbOpen('man');
   for (let n = 0; n < 80 && LB.st !== 'ready'; n++) await new Promise(r => setTimeout(r, 400));
-  if (LB.st === 'ready') lbApplyDim(x.lo, '');
+  if (LB.st !== 'ready') return;
+  const H = clbHave(x), arm = {}; for (const r of H?.rows || []) if (r.k === 'a' && !r.exo && r.set && r.sl >= 0) arm[r.sl] = r.set; // conjunto (o mesmo ou o parecido) por espaço
+  lbApplyDim(x.lo, '', { arm, am: x.am || 'exo' });
 }
 document.addEventListener('click', e => {
   const s = e.target.closest('[data-clbsh]'); if (s) { e.stopPropagation(); clbShare(s.dataset.clbsh); return; }
   const m = e.target.closest('[data-clbm]'); if (m) { e.stopPropagation(); clbBuild(+m.dataset.clbm); return; }
   if (e.target.closest('[data-clbgo]')) { e.stopPropagation(); go('gclbd'); scrollTo({ top: 0 }); return; }
   const fb = e.target.closest('[data-clbf]'); if (fb) { e.stopPropagation(); const F = clb().f || (clb().f = { cls: '', el: '', q: '', sort: 'top', mine: false, tag: '' }), k = fb.dataset.clbf; F[k] = k === 'tag' && F.tag === fb.dataset.v ? '' : fb.dataset.v; render(); return; }
-  if (e.target.closest('[data-clbclr]')) { e.stopPropagation(); Object.assign(clb().f, { cls: '', el: '', q: '', mine: false, tag: '' }); render(); return; }
+  const det = e.target.closest('[data-clbdet]'); if (det) { e.stopPropagation(); const C = clb(), x = C.list?.[+det.dataset.clbdet]; if (x) { C.det = C.det === x.id ? null : x.id; render(); } return; }
+  const pn = e.target.closest('[data-clbpin]'); if (pn) { e.stopPropagation(); clbPinDlg(+pn.dataset.clbpin); return; }
+  const g1 = e.target.closest('[data-clbgo1]'); if (g1) { e.stopPropagation(); const el = document.querySelector(`[data-clbid="${CSS.escape(g1.dataset.clbgo1)}"]`); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1400); } return; }
+  if (e.target.closest('[data-clbclr]')) { e.stopPropagation(); Object.assign(clb().f, { cls: '', el: '', q: '', mine: false, tag: '', can: '' }); render(); return; }
   if (e.target.closest('[data-clbmine]')) { e.stopPropagation(); clb().f.mine = !clb().f.mine; render(); return; }
   const up = e.target.closest('[data-clbup]'); if (up) { e.stopPropagation(); const C = clb(), x = C.list?.[+up.dataset.clbup]; if (!x || x.mine) return; x.voted = !x.voted; x.n += x.voted ? 1 : -1; render(); clbAct(+up.dataset.clbup, 'up'); return; }
-  const tg = e.target.closest('[data-clbtags]'); if (tg) { e.stopPropagation(); const x = clb().list?.[+tg.dataset.clbtags]; if (x) clbTagDlg({ i: +tg.dataset.clbtags, name: x.lo?.name || '', tags: x.tags || [], note: x.note || '' }); return; }
+  const tg = e.target.closest('[data-clbtags]'); if (tg) { e.stopPropagation(); const x = clb().list?.[+tg.dataset.clbtags]; if (x) clbTagDlg({ i: +tg.dataset.clbtags, name: x.lo?.name || '', tags: x.tags || [], note: x.note || '', am: x.am || 'exo' }); return; }
   const cm = e.target.closest('[data-clbcm]'); if (cm) { e.stopPropagation(); const C = clb(); C.open = C.open === cm.dataset.clbcm ? null : cm.dataset.clbcm; render(); if (C.open) setTimeout(() => $('clbcmt')?.focus({ preventScroll: true }), 50); return; }
   const ok = e.target.closest('[data-clbcmok]'); if (ok) { e.stopPropagation(); clbSendCm(+ok.dataset.clbcmok); return; }
   const cd = e.target.closest('[data-clbcmdel]'); if (cd) { e.stopPropagation(); clbAct(+cd.dataset.clbcmdel, 'cmdel', { at: +cd.dataset.at }); return; }
   const d = e.target.closest('[data-clbdel]'); if (d) { e.stopPropagation(); const C = clb(), x = C.list?.[+d.dataset.clbdel]; if (!x) return;
     (async () => { try { await fetch(`${APIW}/clan/builds?g=${C.g}&id=${encodeURIComponent(x.id)}`, { method: 'DELETE', headers: { Authorization: 'Bearer ' + await token(), 'X-API-Key': cfg.apiKey } }); } catch {} clbLoad(true); })(); }
 }, true);
+
+/* ---------- Builds do clã: "Você tem X de Y" (compara a build com a sua conta) ----------
+   Arma: a mesma (✓) ou uma sua do mesmo tipo (≈). Exótico: o mesmo ou a versão relançada (✕ se faltar).
+   Armadura lendária conforme quem compartilhou: só o exótico importa (qualquer peça) · o conjunto importa (o mesmo conjunto, ou um parecido pela tier list) · peças exatas. */
+var CLBH = null, CLBQ = null;
+function clbIdx() {
+  if (!profile?.profileInventory?.data) return null;
+  const nd = Object.keys(INVD).length; if (CLBH && CLBH.p === profile && CLBH.nd === nd) return CLBH;
+  const all = invAll(), by = {}; for (const x of all) (by[x.h] ||= []).push(x);
+  return (CLBH = { p: profile, nd, all, by, memo: {} });
+}
+// definições que faltam (conjunto de cada peça de armadura): busca aos poucos e redesenha
+function clbNeed(hs) { const q = CLBQ || (CLBQ = { s: new Set(), t: null }); let add = false; for (const h of hs) if (!IDEF[h] && !q.s.has(h)) { q.s.add(h); add = true; }
+  if (add && !q.t) q.t = setTimeout(async () => { const l = [...q.s].slice(0, 40); await Promise.all(l.map(h => idef(h).catch(() => null))); l.forEach(h => q.s.delete(h)); q.t = null; if (CLBH) CLBH.memo = {}; if (tab === 'gclbd' || tab === 'gclo' || tab === 'gcl') render(); if (q.s.size) clbNeed([]); }, 60); }
+const clbSetName = (s, lc) => SETDEF[s + ':' + lc]?.n || '';
+function clbSetRank(s, need) { // nota do bônus de conjunto na tier list (menor = melhor); sem nota = 99
+  armLoad(); const n = clbSetName(s, 'en'); if (!n) { setDef(s, 'en').then(() => { if (CLBH) CLBH.memo = {}; }).catch(() => {}); return 99; }
+  const r = (ARMD?.sets || []).find(x => x.set.toLowerCase() === n.toLowerCase()); return r ? armRank((need >= 4 ? r.b4 : r.b2)?.rating) : 98; }
+function clbHave(x) {
+  const I = clbIdx(), C = clb(), en = C.en || {}; if (!I || !x?.lo) return null;
+  const key = x.id + ':' + (x.am || 'exo') + ':' + Object.keys(en).length + ':' + Object.keys(IDEF).length + ':' + (ARMD ? 1 : 0); if (I.memo[key]) return I.memo[key];
+  const ct = x.lo.classType, am = x.am || 'exo', rows = [], mineA = I.all.filter(y => y.slot >= 3 && (y.cls === ct || y.cls === 3)); let pend = false;
+  const best = l => l.sort((a, b) => (b.pw || 0) - (a.pw || 0))[0];
+  for (const e of x.lo.equipped || []) {
+    const h = e.hash, d = en[h]; if (!d) { pend = true; continue; }
+    if (d.it === 16) { rows.push({ h, k: 'sub', st: 'ok' }); continue; }
+    if (d.it === 3) { if (I.by[h]) { rows.push({ h, k: 'w', st: 'ok' }); continue; }
+      if (d.tt === 6) { rows.push({ h, k: 'w', st: 'miss', crit: true }); continue; }
+      const alt = best(I.all.filter(y => y.slot <= 2 && INVD[y.h] && INVD[y.h].tt !== 6 && INVD[y.h].st === d.st && INVD[y.h].b === d.b));
+      rows.push(alt ? { h, k: 'w', st: 'sim', alt: INVD[alt.h].n, why: 'type' } : { h, k: 'w', st: 'miss' }); continue; }
+    if (d.it !== 2) continue;
+    const sl = ARMOR_B.indexOf(d.b);
+    if (d.tt === 6) { const own = mineA.find(y => y.h === h) || mineA.find(y => INVD[y.h]?.tt === 6 && (INVD[y.h].n === d.n || (d.ic && INVD[y.h].ic === d.ic)));
+      rows.push({ h, k: 'a', sl, st: own ? 'ok' : 'miss', crit: !own, exo: true }); continue; }
+    if (am === 'exact') { rows.push({ h, k: 'a', sl, st: mineA.some(y => y.h === h) ? 'ok' : 'miss' }); continue; }
+    rows.push({ h, k: 'a', sl, st: am === 'set' ? 'set' : 'any' });
+  }
+  if (am === 'set') { // conjunto: o mesmo, senão o melhor parecido da tier list
+    const legs = rows.filter(r => r.st === 'set'); clbNeed(legs.map(r => r.h)); const sets = {};
+    for (const r of legs) { const s = IDEF[r.h]?.s; if (s === undefined) { pend = true; continue; } if (s) (sets[s] ||= []).push(r); else r.st = 'any'; }
+    clbNeed(mineA.map(y => y.h)); const have = {}; // conjuntos da conta: quantos espaços diferentes de cada um
+    for (const y of mineA) { const s = IDEF[y.h]?.s; if (s === undefined) { pend = true; continue; } if (s && INVD[y.h]?.tt !== 6) (have[s] ||= new Set()).add(y.slot); }
+    const used = new Set();
+    for (const [s, rs] of Object.entries(sets)) { const need = rs.length >= 4 ? 4 : rs.length >= 2 ? 2 : 0;
+      if (!need) { rs.forEach(r => { r.st = 'any'; }); continue; }
+      if ((have[s]?.size || 0) >= need) { rs.forEach(r => { r.st = 'ok'; r.set = +s; }); used.add(s); continue; }
+      const alt = Object.entries(have).filter(([o, v]) => o !== s && !used.has(o) && v.size >= need).map(([o]) => [o, clbSetRank(o, need)]).sort((a, b) => a[1] - b[1])[0];
+      if (alt && alt[1] <= Math.max(clbSetRank(s, need), 12)) { used.add(alt[0]); rs.forEach(r => { r.st = 'sim'; r.set = +alt[0]; r.alt = clbSetName(alt[0], lang === 'pt' ? 'pt-br' : 'en') || '…'; r.why = 'set'; r.from = clbSetName(s, lang === 'pt' ? 'pt-br' : 'en'); }); setDef(alt[0], lang === 'pt' ? 'pt-br' : 'en').catch(() => {}); }
+      else rs.forEach(r => { r.st = 'miss'; r.from = clbSetName(s, lang === 'pt' ? 'pt-br' : 'en'); });
+      setDef(s, lang === 'pt' ? 'pt-br' : 'en').catch(() => {}); }
+  }
+  const ok = rows.filter(r => r.st === 'ok' || r.st === 'any').length, sim = rows.filter(r => r.st === 'sim').length, miss = rows.filter(r => r.st === 'miss'), crit = miss.filter(r => r.crit);
+  const out = { rows, ok, sim, miss: miss.length, n: rows.length, lv: crit.length ? 'r' : sim || miss.length ? 'y' : 'g', crit: crit.map(r => en[r.h]?.n || '…'), pend };
+  if (!pend) I.memo[key] = out; return out;
+}
+function clbHaveHTML(x, i, small) {
+  const P = lang === 'pt', H = clbHave(x); if (!H) return '';
+  if (H.pend && !H.n) return `<div class="clb-have p">${P ? 'Conferindo com a sua conta…' : 'Checking your gear…'}</div>`;
+  const t = H.lv === 'g' ? [`✓ ${H.n} de ${H.n}`, P ? 'Você monta igual' : 'You can build it as is'] : H.lv === 'r' ? [P ? '✕ Falta o exótico' : '✕ Missing exotic', H.crit.join(' · ')]
+    : [`≈ ${H.ok} de ${H.n}`, [H.sim ? (P ? `+ ${H.sim} ${H.sim === 1 ? 'troca' : 'trocas'}` : `+ ${H.sim} swaps`) : '', H.miss ? (P ? `${H.miss} ${H.miss === 1 ? 'peça falta' : 'peças faltam'}` : `${H.miss} missing`) : ''].filter(Boolean).join(' · ')];
+  if (small) return `<span class="chip clb-hv ${H.lv}">${esc(t[0])}</span>`;
+  return `<button type="button" class="clb-have ${H.lv}" data-clbdet="${i}" aria-expanded="${clb().det === x.id}"><b>${esc(t[0])}</b><small>${esc(t[1])}</small><span class="clb-hvm">${P ? (clb().det === x.id ? 'fechar' : 'ver o que muda') : (clb().det === x.id ? 'close' : 'what changes')}</span></button>`;
+}
+function clbDetHTML(x) {
+  const P = lang === 'pt', H = clbHave(x), en = clb().en || {}; if (!H) return '';
+  const lbl = { ok: [P ? 'você tem' : 'you have it', 'g'], any: [P ? 'qualquer peça' : 'any piece', 'g'], sim: [P ? 'troca' : 'swap', 'y'], miss: [P ? 'falta' : 'missing', 'r'] };
+  const nm = r => r.k === 'sub' ? (P ? 'Subclasse, aspectos e fragmentos' : 'Subclass, aspects and fragments') : esc(en[r.h]?.n || '…');
+  const ex = r => r.st === 'sim' ? ` → <b>${esc(r.alt)}</b> <small>${r.why === 'set' ? (P ? `· conjunto parecido${r.from ? ' a ' + esc(r.from) : ''}` : '· similar set') : (P ? '· mesmo tipo de arma' : '· same weapon type')}</small>`
+    : r.st === 'miss' && r.from ? ` <small>· ${P ? 'conjunto' : 'set'} ${esc(r.from)}</small>` : r.st === 'any' ? ` <small>· ${P ? 'a armadura não importa nesta build' : "armor doesn't matter here"}</small>` : r.exo ? ` <small>· ${P ? 'exótico' : 'exotic'}</small>` : '';
+  return `<div class="clb-det">${H.rows.map(r => `<div class="clb-dl"><i class="${lbl[r.st]?.[1] || ''}">${r.st === 'ok' || r.st === 'any' ? '✓' : r.st === 'sim' ? '≈' : r.st === 'miss' ? '✕' : '…'}</i><span>${nm(r)}${ex(r)}</span><span class="chip ${lbl[r.st]?.[1] || ''}">${esc(lbl[r.st]?.[0] || '…')}</span></div>`).join('')}
+    <p class="lbd-n">${esc({ exo: P ? 'Armadura: só o exótico importa.' : 'Armor: only the exotic matters.', set: P ? 'Armadura: o conjunto importa (sem ele, o DPI procura um parecido na tier list).' : 'Armor: the set matters.', exact: P ? 'Armadura: peças exatas.' : 'Armor: exact pieces.' }[x.am || 'exo'])}</p></div>`;
+}
+// modo de armadura sugerido ao compartilhar: 2+ peças do mesmo conjunto → "o conjunto importa"
+function clbAmGuess(lo) { const c = {}; for (const e of lo.equipped || []) { const s = IDEF[e.hash]?.s; if (s) c[s] = (c[s] || 0) + 1; } return Object.values(c).some(n => n >= 2) ? 'set' : 'exo'; }
 
 // deslizar para o lado na lista troca de subaba; puxar para baixo no topo atualiza (só toque, só /beta)
 (() => {
