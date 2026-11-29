@@ -25,7 +25,6 @@ async function call(env, method, path, body, { bot = true } = {}) {
 
 export const postMessage = (env, channelId, msg) => call(env, 'POST', `/channels/${channelId}/messages`, msg);
 export const editMessage = (env, channelId, messageId, msg) => call(env, 'PATCH', `/channels/${channelId}/messages/${messageId}`, msg);
-export const openDm = (env, userId) => call(env, 'POST', '/users/@me/channels', { recipient_id: String(userId) });
 export const deleteMessage = (env, channelId, messageId) => call(env, 'DELETE', `/channels/${channelId}/messages/${messageId}`);
 
 // respostas posteriores a uma interação (token válido por 15 min)

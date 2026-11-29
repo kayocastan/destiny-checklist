@@ -7172,7 +7172,7 @@ function clbPage() {
   }).join('');
   const pins = C.list.map((x, i) => ({ x, i })).filter(o => o.x.pin), pinH = pins.length && !any ? `<section class="clb-pins"><h3>📌 ${P ? 'Fixadas pelos admins' : 'Pinned by admins'}</h3><div class="clb-pgrid">${pins.map(({ x, i }) => { const el = elOf(x), sub = subOf(x), sic = en[sub?.hash]?.ic;
     return `<button type="button" class="clb-pc" data-clbgo1="${esc(x.id)}" style="--el:${(ELEMENT_ACC[el] || ['var(--line)'])[0]}${sic ? `;--sic:url('${BNET}${sic}')` : ''}">${sub ? ic(sub.hash, 'ldc-sub') : ''}<span><small>${esc(u().classes[x.lo?.classType] || '')}${el ? ' · ' + esc(EL[el] || '') : ''} · ▲${x.n || 0}</small><b>${esc(x.lo?.name || '')}</b>${x.pin.t ? `<em>“${esc(x.pin.t)}”</em>` : ''}</span>${clbHaveHTML(x, i, true)}</button>`; }).join('')}</div></section>` : '';
-  return intro + clbDmHTML() + pinH + bar + `<div class="clb-cnt"><span>${P ? `${L.length} de ${C.list.length} builds` : `${L.length} of ${C.list.length} builds`}</span>${any ? `<button type="button" class="linkb" data-clbclr>${P ? 'Limpar filtros' : 'Clear filters'}</button>` : ''}</div><div class="clb-grid">${cards || `<p class="lbd-n">${P ? 'Nada com esses filtros.' : 'Nothing matches.'}</p>`}</div>`;
+  return intro + pinH + bar + `<div class="clb-cnt"><span>${P ? `${L.length} de ${C.list.length} builds` : `${L.length} of ${C.list.length} builds`}</span>${any ? `<button type="button" class="linkb" data-clbclr>${P ? 'Limpar filtros' : 'Clear filters'}</button>` : ''}</div><div class="clb-grid">${cards || `<p class="lbd-n">${P ? 'Nada com esses filtros.' : 'Nothing matches.'}</p>`}</div>`;
 }
 async function clbAct(i, act, body) {
   const C = clb(), x = C.list?.[i]; if (!x) return;
@@ -7197,7 +7197,7 @@ async function clbShare(k, tags, meta) {
 }
 function clbSendCm(i) { const f = $('clbcmt'), t = (f?.value || '').trim(); if (!t) return; f.value = ''; clbAct(i, 'cm', { t, by: String(member?.name || '').replace(/#\d+$/, '') }); }
 document.addEventListener('keydown', e => { if (e.target.id === 'clbcmt' && e.key === 'Enter') { e.preventDefault(); const b = document.querySelector('[data-clbcmok]'); if (b) clbSendCm(+b.dataset.clbcmok); } });
-document.addEventListener('change', e => { if (e.target.matches?.('[data-clbdm]')) { clbDmSet(e.target.checked); return; } const k = e.target.dataset?.clbsel; if (!k) return; clb().f[k] = e.target.value; render(); });
+document.addEventListener('change', e => { const k = e.target.dataset?.clbsel; if (!k) return; clb().f[k] = e.target.value; render(); });
 document.addEventListener('input', e => { if (e.target.id !== 'clbq') return; clb().f.q = e.target.value; clearTimeout(clbSendCm.t); clbSendCm.t = setTimeout(() => { const pos = e.target.selectionStart; render(); const n = $('clbq'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch {} } }, 250); });
 const CLB_SUG = { pt: ['pve', 'pvp', 'boss', 'raid', 'masmorra', 'gm', 'solo', 'dps', 'suporte', 'sobrevivencia', 'ad', 'iniciante'], en: ['pve', 'pvp', 'boss', 'raid', 'dungeon', 'gm', 'solo', 'dps', 'support', 'survival', 'adclear', 'beginner'] };
 const clbNorm = t => String(t || '').toLowerCase().normalize('NFC').replace(/^#+/, '').replace(/[^\p{L}\p{N}-]/gu, '').slice(0, 20);
@@ -7230,7 +7230,7 @@ function clbTagDraw() {
 }
 function clbTagOk() { clbTagAdd(); const o = CLBT.o, tags = [...CLBT.sel], name = ($('clbtnm')?.value || '').trim() || o.name, note = ($('clbtnote')?.value || '').trim(), am = CLBT.am; $('clbdlg').close(); if (o.k) clbShare(o.k, tags, { name, note, am }); else clbAct(o.i, 'tags', { tags, name, note, am }); }
 
-/* avisos de votos e comentários nas suas builds do clã: no Hoje, ponto na aba Clã e (opcional) DM do Orla */
+/* avisos de votos e comentários nas suas builds do clã: no Hoje e ponto na aba Clã */
 const clbSeenGet = () => LS.get('dc-clb-seen', {});
 function clbNews() { const C = clb(), S = clbSeenGet(); if (!C.list) return []; const out = []; let init = false;
   for (const x of C.list.filter(y => y.mine)) { const s0 = S[x.id], c = (x.cm || []).length; if (!s0) { S[x.id] = { n: x.n || 0, c }; init = true; continue; }
@@ -7248,20 +7248,6 @@ function clbNoticeHTML() {
   return `<button type="button" class="clb-news" data-clbgo><span class="dot"></span><span>${N.slice(0, 3).map(txt).join('<br>')}${last ? `<br><small>“${esc(String(last.t).slice(0, 120))}” · ${esc(last.by || '')}</small>` : ''}</span><span class="lk">${P ? 'ver' : 'see'}</span></button>`;
 }
 // DM do Orla quando a sua build recebe voto/comentário (só quem registrou o Discord no Orla)
-// dono do site: na primeira visita, grava a mesma chave aleatória no servidor do DPI e no Orla (avisos por DM)
-async function clbKeySync() { if (clbKeySync.done) return; clbKeySync.done = true;
-  try { const hd = { Authorization: 'Bearer ' + await token(), 'X-API-Key': cfg.apiKey }, a = await fetch(`${APIW}/clan/builds/key`, { headers: hd }).then(r => r.json()); if (!a.owner) return;
-    const b = await obApiSafe('/builds/key'); if (!b) return; if (a.has && b.has && a.fp && a.fp === b.fp) return;
-    const k = [...crypto.getRandomValues(new Uint8Array(32))].map(x => x.toString(16).padStart(2, '0')).join('');
-    await fetch(`${APIW}/clan/builds/key`, { method: 'PUT', headers: { ...hd, 'Content-Type': 'application/json' }, body: JSON.stringify({ k }) }); await obApi('/builds/key', { method: 'PUT', body: JSON.stringify({ k }) }); } catch {} }
-function clbDmHTML() { const C = clb(), P = lang === 'pt'; if (typeof orlaOK !== 'function' || !orlaOK()) return ''; clbKeySync();
-  if (C.dm === undefined) { C.dm = null; obApiSafe('/builds/dm').then(j => { C.dm = j ? !!j.on : false; if (tab === 'gclbd') render(); }); }
-  if (C.dm === null) return '';
-  return `<label class="clb-dm"><input type="checkbox" data-clbdm${C.dm ? ' checked' : ''}${C.dmBusy ? ' disabled' : ''}><span class="sw" aria-hidden="true"></span><span>${P ? 'Avisar no Discord (DM do Orla) quando minha build receber voto ou comentário' : 'Notify me on Discord (Orla DM) when my build gets votes or comments'}${C.dmErr ? ` <small class="bad">${esc(C.dmErr)}</small>` : ''}</span></label>`; }
-async function clbDmSet(on) { const C = clb(), P = lang === 'pt'; C.dmBusy = true; C.dmErr = ''; render();
-  try { const j = await obApi('/builds/dm', { method: 'PUT', body: JSON.stringify({ on }) }); C.dm = !!j.on; }
-  catch (e) { C.dmErr = e.message === 'not_registered' ? (P ? 'Registre o Discord no Orla Bot (aba Grade) primeiro.' : 'Link Discord in Orla Bot first.') : (P ? 'Não deu agora.' : 'Failed.'); }
-  C.dmBusy = false; render(); }
 // fixar (admin): recado curto que aparece no topo de Clã › Builds
 function clbPinDlg(i) { const x = clb().list?.[i]; if (!x) return; const P = lang === 'pt';
   if (x.pin) { clbAct(i, 'pin', { on: false }); return; }

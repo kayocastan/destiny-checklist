@@ -4,7 +4,7 @@
    /clan/panel  – painel "Discord do clã" do DPI (só admins).
    Cron (1 min): apaga grades que começaram há mais de 1 hora. */
 import { handleInteraction } from './interactions.js';
-import { verifySignature, oauthUser, deleteMessage, DiscordError, postMessage, openDm } from './discord.js';
+import { verifySignature, oauthUser, deleteMessage, DiscordError } from './discord.js';
 import { BungieApiError, currentUser, upsertUser, userGroups, playedBetween } from './bungie.js';
 import { ActivityInputError } from './rules.js';
 import { createGrade, CATALOG_PREFIX, applySignup, editGrade } from './grades.js';
@@ -148,19 +148,6 @@ async function api(req, env, url) {
     const d = [30, 90, 365].includes(Number(url.searchParams.get('days'))) ? Number(url.searchParams.get('days')) : 30;
     return json(req, await clanPanel(env, d));
   }
-  if (path === '/builds/key') { // dono do site: grava a chave combinada com o servidor do DPI (assina o resumo das builds)
-    if (!(env.OWNER && me.uid === String(env.OWNER))) return json(req, { owner: false });
-    if (req.method === 'PUT') { const { k } = await req.json().catch(() => ({})); if (!/^[a-f0-9]{64}$/.test(k || '')) return json(req, { error: 'bad request' }, 400); await env.DB.prepare("INSERT OR REPLACE INTO push_keys (k, v) VALUES ('clbkey', ?)").bind(k).run(); }
-    const k0 = await clbKey(env); return json(req, { owner: true, has: !!k0, fp: k0 ? [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k0)))].slice(0, 4).map(b => b.toString(16).padStart(2, '0')).join('') : '' });
-  }
-  if (path === '/builds/dm' && (req.method === 'GET' || req.method === 'PUT')) { // aviso no Discord quando a build do clã recebe voto/comentário
-    if (req.method === 'GET') return json(req, { on: !!(await env.DB.prepare('SELECT 1 FROM clb_dm WHERE uid = ?').bind(me.uid).first()) });
-    const { on } = await req.json().catch(() => ({})), row = await registered(env, me.ids);
-    if (on && !row) return json(req, { error: 'not_registered' }, 409);
-    if (on) await env.DB.prepare('INSERT OR REPLACE INTO clb_dm (uid, discord_user_id, at) VALUES (?, ?, ?)').bind(me.uid, row.discord_user_id, new Date().toISOString()).run();
-    else await env.DB.prepare('DELETE FROM clb_dm WHERE uid = ?').bind(me.uid).run();
-    return json(req, { on: !!on });
-  }
   if (path === '/me' && req.method === 'GET') {
     const row = await registered(env, me.ids);
     return json(req, { bungieName: me.membership.bungieName, linked: !!row, discord: row ? { id: row.discord_user_id, name: row.discord_member_name } : null });
@@ -257,31 +244,6 @@ async function presence(env) {
   await done();
 }
 
-/* Avisos das builds do clã: a cada 15 min lê o resumo no servidor do DPI e manda uma DM a quem pediu, com o que mudou. */
-const DNI_API = 'https://dni-api.dni-site.workers.dev';
-const clbKey = env => env.DB.prepare("SELECT v FROM push_keys WHERE k = 'clbkey'").first().then(r => r?.v || '').catch(() => '');
-async function clbSig(env, g, t, key) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('clb:' + key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  return [...new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(g + ':' + t)))].map(b => b.toString(16).padStart(2, '0')).join(''); }
-export async function buildDigest(env, now = Date.now()) {
-  if (!env.CLAN_ID || Math.floor(now / 60000) % 15 !== 0) return; const key = await clbKey(env); if (!key) return;
-  const subs = (await env.DB.prepare('SELECT uid, discord_user_id d FROM clb_dm').all()).results; if (!subs.length) return;
-  const g = String(env.CLAN_ID), t = now, r = await fetch(`${DNI_API}/clan/builds?g=${g}&digest=1&t=${t}&sig=${await clbSig(env, g, t, key)}`); if (!r.ok) return;
-  const list = (await r.json()).list || [], seen = Object.fromEntries((await env.DB.prepare('SELECT id, n, c FROM clb_seen').all()).results.map(x => [x.id, x]));
-  const by = Object.fromEntries(subs.map(s => [s.uid, s.d])), msgs = {}, up = [];
-  for (const b of list) {
-    const s0 = seen[b.id]; up.push(env.DB.prepare('INSERT OR REPLACE INTO clb_seen (id, n, c) VALUES (?, ?, ?)').bind(b.id, b.n, b.c));
-    if (!s0 || !by[b.o]) continue; // primeira vez que vê: só guarda
-    const dn = b.n - s0.n, dc = b.c - s0.c; if (dn <= 0 && dc <= 0) continue;
-    const parts = [dn > 0 ? `${dn} ${dn === 1 ? 'voto' : 'votos'}` : '', dc > 0 ? `${dc} ${dc === 1 ? 'comentário' : 'comentários'}` : ''].filter(Boolean).join(' e ');
-    (msgs[b.o] ||= []).push(`📈 **${b.name || 'Sua build'}** recebeu ${parts}.` + (dc > 0 && b.last ? `\n> ${String(b.last.t).slice(0, 180)} · ${b.last.by || ''}` : ''));
-  }
-  if (up.length) await env.DB.batch(up);
-  for (const [uid, lines] of Object.entries(msgs)) {
-    try { const ch = await openDm(env, by[uid]); await postMessage(env, ch.id, { content: lines.join('\n') + `\n${env.SITE_URL || ''}/builds-do-cla`, allowed_mentions: { parse: [] } }); }
-    catch (e) { console.error('dm build', uid, e?.message || e); }
-  }
-}
-
 async function cleanup(env) {
   const cutoff = new Date(Date.now() - 3600_000).toISOString();
   const rows = (await env.DB.prepare(`SELECT id, discord_channel_id c, discord_message_id m FROM activities WHERE replace(starts_at, ' ', 'T') <= ?`).bind(cutoff).all()).results;
@@ -319,5 +281,5 @@ export default {
       return json(req, { error: 'erro interno' }, 502);
     }
   },
-  async scheduled(_ev, env, ctx) { ctx.waitUntil(gradeReminders(env).catch(e => console.error('push grade', e?.stack || e)).then(() => buildDigest(env).catch(e => console.error('dm builds', e?.stack || e))).then(() => cleanup(env)).then(() => presence(env)).then(() => xurAlerts(env).catch(e => console.error('push xur', e?.stack || e))).then(() => new Date().getUTCMinutes() === 7 ? pushCleanup(env) : null).catch(e => console.error('cron', e?.stack || e))); },
+  async scheduled(_ev, env, ctx) { ctx.waitUntil(gradeReminders(env).catch(e => console.error('push grade', e?.stack || e)).then(() => cleanup(env)).then(() => presence(env)).then(() => xurAlerts(env).catch(e => console.error('push xur', e?.stack || e))).then(() => new Date().getUTCMinutes() === 7 ? pushCleanup(env) : null).catch(e => console.error('cron', e?.stack || e))); },
 };
