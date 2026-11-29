@@ -3866,7 +3866,7 @@ function lbSnap(r) {
   return { k: 'lb|' + Date.now(), name: String(member?.name || '').replace(/#\d+$/, ''), t, at: Date.now(), cid: LB.cid, p: { characters: { data: { [LB.cid]: c } }, characterEquipment: { data: { [LB.cid]: { items } } }, itemComponents: { sockets: { data: so }, instances: { data: io } } } };
 }
 // salvar com nome: o botão vira um campo com o nome sugerido
-const lbNameForm = (key, r) => LB.nm === key ? `<span class="lbd-nm"><input id="lbnm" type="text" maxlength="40" value="${esc(lbSnap(r).t)}" aria-label="${esc(lw().nmPh)}" placeholder="${esc(lw().nmPh)}"><button type="button" class="lbd-btn on" data-lbnameok>${esc(lw().nmOk)}</button><button type="button" class="lbd-btn" data-lbnamex aria-label="${esc(lw().nmX)}">✕</button></span>` : '';
+const lbNameForm = (key, r) => LB.nm === key ? `<span class="lbd-nm"><input id="lbnm" type="text" maxlength="40" value="${esc((key === 'm' && LB.imp?.name) || lbSnap(r).t)}" aria-label="${esc(lw().nmPh)}" placeholder="${esc(lw().nmPh)}"><button type="button" class="lbd-btn on" data-lbnameok>${esc(lw().nmOk)}</button><button type="button" class="lbd-btn" data-lbnamex aria-label="${esc(lw().nmX)}">✕</button></span>` : '';
 function lbSaveNamed() {
   const key = LB.nm, r = key === 'm' ? LB.mres : LB.res?.[+key]; if (!r) return;
   const x = lbSnap(r), n = ($('lbnm')?.value || '').trim(); x.title = n || x.t;
@@ -4002,7 +4002,7 @@ function lbDraw() {
       <div class="lb-st">${STAT_ORDER.map((h, k) => { const v = mt[k], dd = v - cur[k]; return `<span${v >= 100 ? ' class="hi"' : ''} title="${esc(stN(h))}">${D[h]?.ic ? `<img src="${BNET}${D[h].ic}" alt="">` : ''}<b>${v}</b><small class="${dd > 0 ? 'up' : dd < 0 ? 'dn' : ''}">${dd ? (dd > 0 ? '+' : '') + dd : '='}</small></span>`; }).join('')}</div>
       ${perks.length ? `<ul class="lbd-perks">${perks.map(pk => `<li class="${pk.on ? 'on' : ''}">${pk.ic ? `<img src="${BNET}${pk.ic}" alt="">` : ''}<span><b>${esc(pk.n)}</b> <small>${esc(pk.c + '/5 · ' + (pk.on ? T.setOn : T.setOff(pk.c)))}</small>${pk.d ? `<em>${esc(pk.d)}</em>` : ''}</span></li>`).join('')}</ul>` : ''}</article>`;
     LB.mres = mr;
-    d.innerHTML = `<div class="pf-box lbd-box">${close}${head}${imp}<div class="lbd-cols"><aside class="lbd-ctl">${s1}${[0, 1, 2, 3, 4].map(aSec).join('')}${s5}${s6}${s7}<div class="lbd-gobar"><button type="button" class="lb-run lbd-go" data-lbmode="opt">${esc(T.toOpt)}</button><button type="button" class="linkb" data-lb="load">${esc(W.lbReload)}</button></div></aside>
+    d.innerHTML = `<div class="pf-box lbd-box">${close}${head}${imp}<div class="lbd-cols"><aside class="lbd-ctl">${s1}${[0, 1, 2, 3, 4].map(aSec).join('')}${s5}${s6}${s7}<div class="lbd-gobar"><button type="button" class="lbd-btn lbd-gosv" data-lbname="m"${LB.msaved ? ' disabled' : ''}>${esc(LB.msaved ? T.saved : (lang === 'pt' ? 'Salvar build' : 'Save build'))}</button><button type="button" class="lb-run lbd-go" data-lbmode="opt">${esc(T.toOpt)}</button><button type="button" class="linkb" data-lb="load">${esc(W.lbReload)}</button></div></aside>
       <section class="lbd-res"><div class="lbd-rh"><h2>${esc(T.sumT)}</h2></div>${curRow}${summary}<p class="lbd-n">${esc(T.restNote)}</p><p class="lbd-n lb-clan">${esc(T.clan)}</p></section></div></div>`;
   } else d.innerHTML = `<div class="pf-box lbd-box">${close}${head}${imp}<div class="lbd-cols"><aside class="lbd-ctl">${s1}${s2}${s3}${s4}${s5}${s6}${s7}<div class="lbd-gobar">${go}</div></aside>
     <section class="lbd-res"><div class="lbd-rh"><h2>${esc(T.res)}</h2>${meta}</div>${curRow}${res}<p class="lbd-n">${esc(T.restNote)}</p><p class="lbd-n">${esc(T.foot)}</p><p class="lbd-n lb-clan">${esc(T.clan)}</p></section></div></div>`;
@@ -4049,7 +4049,7 @@ $('lbdlg').addEventListener('click', e => {
   if (q('[data-lbmapply]')) { if (LB.mres) wOpen(lbPlan(LB.mres)); return; }
   if (q('[data-lbmgame]')) { const r = LB.mres; if (r) { const pl = lbPlan(r); wSlotPick(0, { title: pl.name, t: pl.name, cid: LB.cid, mk: () => lbPlan(r) }); } return; }
   const lg = q('[data-lbgame]'); if (lg) { const r = LB.res?.[+lg.dataset.lbgame]; if (r) { const pl = lbPlan(r); wSlotPick(0, { title: pl.name, t: pl.name, cid: LB.cid, mk: () => lbPlan(r) }); } return; }
-  const nm = q('[data-lbname]'); if (nm) { LB.nm = nm.dataset.lbname; lbDraw(); const f = $('lbnm'); if (f) { f.focus(); f.select(); } return; }
+  const nm = q('[data-lbname]'); if (nm) { LB.nm = nm.dataset.lbname; lbDraw(); const f = $('lbnm'); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); f.select(); } return; }
   if (q('[data-lbnameok]')) { lbSaveNamed(); return; }
   if (q('[data-lbnamex]')) { LB.nm = null; lbDraw(); return; }
   if (q('[data-lbmsave]')) { if (!LB.mres) return; const l = savedList(); l.unshift(lbSnap(LB.mres)); try { LS.set('dc-builds', l.slice(0, 30)); } catch {} LB.msaved = true; lbDraw(); if (isGd()) render(); return; }

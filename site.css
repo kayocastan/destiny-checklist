@@ -2767,3 +2767,4 @@ dialog.pf#kbdlg{width:min(460px,calc(100vw - 24px))}
 .lbi-g i{font-style:normal;font-size:12.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line)}
 .lbi-g.ok i{border-color:rgba(127,224,143,.5)}.lbi-g.miss i{border-color:rgba(255,138,122,.55)}
 .lbi-g.sw i{border-color:rgba(242,211,107,.55)}
+.lbd-gobar .lbd-gosv{min-height:40px;padding:0 16px;font-size:14px}
