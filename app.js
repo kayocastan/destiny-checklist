@@ -7058,7 +7058,9 @@ async function lbImport() {
 async function lbApplyDim(lo, raw) {
   const P = lang === 'pt', lc = lang === 'pt' ? 'pt' : 'en', ch = lbChar(), ok = [], miss = [], leg = [];
   const items = [...(lo.equipped || []), ...(lo.unequipped || [])], hs = items.map(x => x.hash), mods = lo.parameters?.mods || [];
-  const nm = await entities('DestinyInventoryItemDefinition', [...hs, ...mods], lc).catch(() => ({}));
+  const ovh = items.flatMap(x => Object.values(x.socketOverrides || {})).map(Number);
+  const nm = await entities('DestinyInventoryItemDefinition', [...hs, ...mods, ...ovh], lc).catch(() => ({}));
+  for (const h of ovh) if (nm[h] && !LB.en[h]) LB.en[h] = nm[h];
   const isExo = h => nm[h]?.tt === 6;
   for (const it of lo.equipped || []) {
     const h = it.hash, sub = (LB.subs[LB.cid] || []).find(x => x.itemHash === h), art = (LB.arts[LB.cid] || []).find(x => x.itemHash === h);
