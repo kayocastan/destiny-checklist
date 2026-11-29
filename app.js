@@ -7248,7 +7248,13 @@ function clbNoticeHTML() {
   return `<button type="button" class="clb-news" data-clbgo><span class="dot"></span><span>${N.slice(0, 3).map(txt).join('<br>')}${last ? `<br><small>“${esc(String(last.t).slice(0, 120))}” · ${esc(last.by || '')}</small>` : ''}</span><span class="lk">${P ? 'ver' : 'see'}</span></button>`;
 }
 // DM do Orla quando a sua build recebe voto/comentário (só quem registrou o Discord no Orla)
-function clbDmHTML() { const C = clb(), P = lang === 'pt'; if (typeof orlaOK !== 'function' || !orlaOK()) return '';
+// dono do site: na primeira visita, grava a mesma chave aleatória no servidor do DPI e no Orla (avisos por DM)
+async function clbKeySync() { if (clbKeySync.done) return; clbKeySync.done = true;
+  try { const hd = { Authorization: 'Bearer ' + await token(), 'X-API-Key': cfg.apiKey }, a = await fetch(`${APIW}/clan/builds/key`, { headers: hd }).then(r => r.json()); if (!a.owner) return;
+    const b = await obApiSafe('/builds/key'); if (a.has && b?.has) return;
+    const k = [...crypto.getRandomValues(new Uint8Array(32))].map(x => x.toString(16).padStart(2, '0')).join('');
+    await fetch(`${APIW}/clan/builds/key`, { method: 'PUT', headers: { ...hd, 'Content-Type': 'application/json' }, body: JSON.stringify({ k }) }); await obApi('/builds/key', { method: 'PUT', body: JSON.stringify({ k }) }); } catch {} }
+function clbDmHTML() { const C = clb(), P = lang === 'pt'; if (typeof orlaOK !== 'function' || !orlaOK()) return ''; clbKeySync();
   if (C.dm === undefined) { C.dm = null; obApiSafe('/builds/dm').then(j => { C.dm = j ? !!j.on : false; if (tab === 'gclbd') render(); }); }
   if (C.dm === null) return '';
   return `<label class="clb-dm"><input type="checkbox" data-clbdm${C.dm ? ' checked' : ''}${C.dmBusy ? ' disabled' : ''}><span class="sw" aria-hidden="true"></span><span>${P ? 'Avisar no Discord (DM do Orla) quando minha build receber voto ou comentário' : 'Notify me on Discord (Orla DM) when my build gets votes or comments'}${C.dmErr ? ` <small class="bad">${esc(C.dmErr)}</small>` : ''}</span></label>`; }

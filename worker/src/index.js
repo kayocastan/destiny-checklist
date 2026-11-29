@@ -102,12 +102,14 @@ function clbClean(lo) {
   return eq.length ? { name: String(lo?.name || '').slice(0, 60), classType: ct != null && ct <= 3 ? ct : 3, equipped: eq, parameters: { mods } } : null;
 }
 // resumo para o Orla Bot avisar no Discord (votos e comentários por build); só com a assinatura do bot (chave da Bungie dos dois servidores)
-async function clbSig(env, g, t) { if (!env.BUNGIE_API_KEY) return ''; const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('clb:' + env.BUNGIE_API_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+// chave combinada entre este servidor e o Orla Bot; o dono do site grava a mesma nos dois (uma vez, pelo próprio site)
+const clbKey = env => env.DB.prepare("SELECT v FROM meta WHERE k = 'clbkey'").first().then(r => r?.v || '').catch(() => '');
+async function clbSig(env, g, t) { const key = await clbKey(env); if (!key) return ''; const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('clb:' + key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return [...new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(g + ':' + t)))].map(b => b.toString(16).padStart(2, '0')).join(''); }
 async function clanBuilds(req, env, url) {
   const g = url.searchParams.get('g') || ''; if (!/^\d{1,20}$/.test(g)) return json(req, { error: 'bad request' }, 400);
   if (url.searchParams.get('digest')) { const t = Number(url.searchParams.get('t')), sig = url.searchParams.get('sig') || '';
-    if (!env.BUNGIE_API_KEY || !(Math.abs(Date.now() - t) < 300000) || sig !== await clbSig(env, g, t)) return json(req, { error: 'forbidden' }, 403);
+    const want = await clbSig(env, g, t); if (!want || !(Math.abs(Date.now() - t) < 300000) || sig !== want) return json(req, { error: 'forbidden' }, 403);
     const rows = (await env.DB.prepare('SELECT k, v FROM kv WHERE uid = ?').bind('clanb:' + g).all().catch(() => ({ results: [] }))).results || [];
     return json(req, { list: rows.map(r => { try { const v = JSON.parse(r.v); return { id: r.k, o: r.k.split('|')[0], name: v.lo?.name || '', n: (v.up || []).length, c: (v.cm || []).length, last: (v.cm || []).slice(-1)[0] ? { by: v.cm.slice(-1)[0].by, t: v.cm.slice(-1)[0].t } : null }; } catch { return null; } }).filter(Boolean) }); }
   const { uid, role } = await clanRole(req, env, g); if (!uid) return json(req, { error: 'login' }, 401); if (!role) return json(req, { error: 'forbidden' }, 403);
@@ -616,6 +618,9 @@ export default {
       if (path !== '/stats' && path !== '/whoami' && path !== '/health' && !path.startsWith('/page/') && !path.startsWith('/gpage/') && !(path.startsWith('/pubimg/') && req.method === 'GET') && (await brake(env)) >= 2) return json(req, { error: 'brake' }, 503);
       if (path === '/defs' && req.method === 'POST') return await defs(req, env);
       if (path === '/si' && req.method === 'POST') return await statInfo(req, env);
+      if (path === '/clan/builds/key') { const uid = await who(req, env); if (!uid || uid !== String(env.OWNER)) return json(req, { owner: false });
+        if (req.method === 'PUT') { const { k } = await req.json().catch(() => ({})); if (!/^[a-f0-9]{64}$/.test(k || '')) return json(req, { error: 'bad request' }, 400); await env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('clbkey', ?)").bind(k).run(); }
+        return json(req, { owner: true, has: !!(await clbKey(env)) }); }
       if (path === '/clan/builds') return await clanBuilds(req, env, new URL(req.url));
       if (path === '/dim' && req.method === 'GET') return await dimShare(req, new URL(req.url));
       if (path === '/sync' && (req.method === 'GET' || req.method === 'PUT')) return await sync(req, env);
