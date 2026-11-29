@@ -673,7 +673,7 @@ function build() {
   // catalisadores quase prontos
   const recOK = have.b;
   const nearCats = !recOK ? [] : defs.cats.map(c => ({ c, r: recState(c.h) })).filter(x => x.r && !recDone(x.r) && pct(x.r) >= 0.5).sort((a, b) => pct(b.r) - pct(a.r));
-  if (nearCats.length) out.push(S('obj', 'nearcats', s.nearCats, s.nearCatsNote, nearCats.map(x => I('c-' + x.c.h, L(x.c.n), L(x.c.d), [progText(x.r) || Math.round(pct(x.r) * 100) + '%'], false))));
+  if (nearCats.length) out.push(S('obj', 'nearcats', s.nearCats, s.nearCatsNote, nearCats.map(x => I('c-' + x.c.h, L(x.c.n), L(x.c.d), [progAny(x.r) || Math.round(pct(x.r) * 100) + '%'], false))));
   // títulos quase prontos
   const sealStats = !recOK ? [] : defs.seals.map(se => ({ se, dead: sealDead(se) })).map(({ se, dead }) => { const recs = se.r.filter(r => { const st = recState(r[0]); return !st || !(st.state & 16); }); const done = recs.filter(r => recDone(recState(r[0]))).length; return { se, recs, done, total: recs.length, dead }; }).filter(x => x.total);
   const near = sealStats.filter(x => x.done < x.total && x.done / x.total >= 0.7 && x.se.tier < 5).sort((a, b) => b.done / b.total - a.done / a.total).slice(0, 5);
@@ -706,7 +706,7 @@ function build() {
       const e = exoticByName(n); if (!e) return; const has = colAcquired(e.h);
       items.push(I(`xm-${m.k}-w${i}`, L(e.n), L(e.s), [U.chip['Exótico']], has, { isEx: true }));
       const c = defs.cats.find(x => x.n[0] === n + ' Catalyst'), cs = c && recState(c.h);
-      if (has && c && recOK) items.push(I(`xm-${m.k}-c${i}`, L(c.n), L(c.d), [progText(cs) || (cs ? Math.round(pct(cs) * 100) + '%' : '')].filter(Boolean), recDone(cs), { isCat: true }));
+      if (has && c && recOK) items.push(I(`xm-${m.k}-c${i}`, L(c.n), L(c.d), [(cs && progAny(cs)) || (cs ? Math.round(pct(cs) * 100) + '%' : '')].filter(Boolean), recDone(cs), { isCat: true }));
     });
     if (m.steps) items.push(I(`xm-${m.k}-how`, s.xmHow, m.steps.map(x => L(x[0])).join(' '), [s.xmSteps(m.steps.length)], false, { tl: m.steps.map(([n, dd]) => ({ ok: false, n: L(n), d: L(dd) })) }));
     if (m.next) items.push(I(`xm-${m.k}-next`, s.xmNext, m.next.map(x => L(x[0])).join(' '), [s.xmSteps(m.next.length)], false, { tl: m.next.map(([n, dd]) => ({ ok: false, n: L(n), d: L(dd) })) }));
@@ -756,7 +756,7 @@ function build() {
   const catSrc = c => { const k = c.n[0].replace(/ Catalyst$/, ''); if (defs.catsrc[k]) return defs.catsrc[k][lang === 'pt' ? 0 : 1]; const e = catWeapon(k); return e ? u().w.weaponFrom + ' ' + L(e.s).replace(/^(Fonte|Source):\s*/, '') : ''; };
   const prog = catRows.filter(x => !recDone(x.r) && pct(x.r) > 0).sort((a, b) => pct(b.r) - pct(a.r));
   const fresh = catRows.filter(x => !recDone(x.r) && pct(x.r) === 0);
-  if (prog.length) out.push(S('cat', 'cat-prog', s.catProg, s.catProgNote, prog.map(x => I('c-' + x.c.h, L(x.c.n), L(x.c.d), [progText(x.r) || Math.round(pct(x.r) * 100) + '%'], false))));
+  if (prog.length) out.push(S('cat', 'cat-prog', s.catProg, s.catProgNote, prog.map(x => I('c-' + x.c.h, L(x.c.n), L(x.c.d), [progAny(x.r) || Math.round(pct(x.r) * 100) + '%'], false))));
   if (fresh.length) out.push(S('cat', 'cat-new', s.catNew, s.catNewNote, fresh.map(x => I('c-' + x.c.h, L(x.c.n), [catSrc(x.c), L(x.c.d)].filter(Boolean).join(' '), [], false))));
   if (FX) {
     for (const x of out) if (x.tab === 'obj' && /^(contracts|quests|nearcats|neartitles)/.test(x.id)) x.tab = 'prog';
