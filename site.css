@@ -2787,3 +2787,12 @@ dialog.pf#kbdlg{width:min(460px,calc(100vw - 24px))}
 .clb-cm{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:8px}.clb-cm p{margin:0;font-size:14px;overflow-wrap:anywhere}.clb-cm small{color:var(--muted)}
 .clb-cmf{display:flex;gap:6px}.clb-cmf input{flex:1 1 0;width:0;min-width:0;font:inherit;font-size:14px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
 .clb-go{align-self:start}
+/* tags das builds do clã */
+.clb-tg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.clb-t{font:inherit;font-size:12.5px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--acc);cursor:pointer}
+.clb-t.on{background:color-mix(in srgb,var(--acc) 18%,transparent);border-color:var(--acc)}
+.clb-te{font-size:12.5px;color:var(--muted)}
+dialog.pf#clbdlg{width:min(460px,calc(100vw - 32px))}
+.clbt-box{display:flex;flex-direction:column;gap:12px}.clbt-box h2{margin:0;overflow-wrap:anywhere}
+.clbt-l{display:flex;flex-wrap:wrap;gap:6px}.clbt-l .clb-t{font-size:14px;padding:5px 12px}
+.clbt-a{display:flex;gap:14px;align-items:center}
