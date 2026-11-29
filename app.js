@@ -7289,6 +7289,7 @@ function obBlCardHTML(g) {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-obbl]'); if (!b || !OB.f) return; e.stopPropagation(); const v = b.dataset.obbl, id = v.slice(1), f = OB.f; f.bl ||= [];
   if (v[0] === '-') f.bl = f.bl.filter(x => x !== id); else if (f.bl.length < 3 && !f.bl.includes(id)) f.bl.push(id); render(); }, true);
+document.addEventListener('input', e => { if (e.target.id !== 'obact' || !OB.f) return; clearTimeout(obBlFormHTML.t); obBlFormHTML.t = setTimeout(() => { const el = document.querySelector('.ob-bl'); if (el && OB.f) el.outerHTML = obBlFormHTML(OB.f); }, 250); });
 document.addEventListener('change', e => { if (!e.target.matches?.('[data-obblsel]') || !OB.f) return; const id = e.target.value; OB.f.bl ||= []; if (id && OB.f.bl.length < 3 && !OB.f.bl.includes(id)) OB.f.bl.push(id); render(); });
 function alertTip(m) { const t = document.createElement('div'); t.className = 'clb-toast'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 3500); }
 async function clbBuild(i) {
