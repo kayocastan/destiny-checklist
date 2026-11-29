@@ -175,6 +175,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/builds-do-cla",
+      "destination": "/index.html"
+    },
+    {
       "source": "/administracao",
       "destination": "/index.html"
     },

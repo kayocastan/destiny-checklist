@@ -2774,3 +2774,16 @@ dialog.pf#kbdlg{width:min(460px,calc(100vw - 24px))}
 .clb-c{display:flex;flex-direction:column;gap:10px}.clb-c .ld-acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .clb-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99;padding:10px 16px;border-radius:10px;background:var(--chip);border:1px solid var(--line);color:var(--fg);font-size:14px}
 .ldc-ed{display:flex;gap:6px}.ldc-ed .clb-mini{color:var(--muted)}.ldc-ed .clb-mini.on{color:#7fe08f;border-color:rgba(127,224,143,.55)}
+/* Clã › Builds */
+.clbp{display:flex;flex-direction:column;gap:12px}
+.clb-hd h2{margin:0 0 4px}
+.clb-f{display:flex;flex-direction:column;gap:8px}.clb-f input{font:inherit;font-size:14px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%;max-width:520px}
+.clb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;align-items:start}
+.clb-c{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:12px 14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.clb-top{display:flex;gap:10px;align-items:center;min-width:0}.clb-top .ldc-t{min-width:0}.clb-top h2{margin:0;font-size:18px;overflow-wrap:anywhere}
+.clb-up{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:44px;height:48px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--muted);font:inherit;cursor:pointer;flex:none;line-height:1}
+.clb-up b{font-size:15px;color:var(--fg);margin-top:3px}.clb-up.on{border-color:var(--acc);color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}.clb-up:disabled{cursor:default;opacity:.7}
+.clb-a{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.clb-a .lb-run{padding:6px 18px}.clb-del{margin-left:auto;color:var(--muted)}
+.clb-cm{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:8px}.clb-cm p{margin:0;font-size:14px;overflow-wrap:anywhere}.clb-cm small{color:var(--muted)}
+.clb-cmf{display:flex;gap:6px}.clb-cmf input{flex:1 1 0;width:0;min-width:0;font:inherit;font-size:14px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.clb-go{align-self:start}

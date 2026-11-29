@@ -90,7 +90,7 @@ async function statInfo(req, env) {
 }
 
 /* ---------- /clan/builds?g=<clã>: builds que os membros escolheram compartilhar com o clã ----------
-   GET lista (só membros) · POST {id, by, lo} compartilha a sua · DELETE ?id= tira (a sua; admin tira qualquer uma) */
+   GET lista (só membros) · POST {id, by, lo} compartilha a sua · POST ?act=up|cm|cmdel&id= voto e comentários · DELETE ?id= tira (a sua; admin tira qualquer uma) */
 const CLB_MAX = 15;
 function clbClean(lo) {
   const int = v => Number.isInteger(+v) && +v >= 0 && +v < 2 ** 32 ? +v : null;
@@ -105,7 +105,8 @@ async function clanBuilds(req, env, url) {
   const ck = 'clanb:' + g;
   if (req.method === 'GET') {
     const rows = (await env.DB.prepare('SELECT k, v FROM kv WHERE uid = ? ORDER BY t DESC LIMIT 300').bind(ck).all().catch(() => ({ results: [] }))).results || [];
-    return json(req, { me: uid, admin: role >= 3, list: rows.map(r => { try { return { id: r.k, mine: r.k.startsWith(uid + '|'), ...JSON.parse(r.v) }; } catch { return null; } }).filter(Boolean) });
+    return json(req, { admin: role >= 3, list: rows.map(r => { try { const v = JSON.parse(r.v), up = v.up || [];
+      return { id: r.k, mine: r.k.startsWith(uid + '|'), by: v.by, lo: v.lo, at: v.at, n: up.length, voted: up.includes(uid), cm: (v.cm || []).map(c => ({ by: c.by, t: c.t, at: c.at, mine: c.u === uid })) }; } catch { return null; } }).filter(Boolean) });
   }
   if (await brake(env)) return json(req, { error: 'brake' }, 503);
   if (req.method === 'DELETE') {
@@ -114,11 +115,23 @@ async function clanBuilds(req, env, url) {
     await env.DB.prepare('DELETE FROM kv WHERE uid = ? AND k = ?').bind(ck, id).run(); return json(req, { ok: true });
   }
   if (req.method !== 'POST') return json(req, { error: 'method' }, 405);
+  const act = url.searchParams.get('act') || '';
+  if (act) { // voto (liga/desliga) e comentários numa build compartilhada
+    const bid = url.searchParams.get('id') || ''; if (!/^\d+\|[\w|:.-]{1,40}$/.test(bid)) return json(req, { error: 'bad request' }, 400);
+    const row = await env.DB.prepare('SELECT v FROM kv WHERE uid = ? AND k = ?').bind(ck, bid).first(); if (!row) return json(req, { error: 'not found' }, 404);
+    const v = JSON.parse(row.v), b = await req.json().catch(() => ({}));
+    if (act === 'up') { if (bid.startsWith(uid + '|')) return json(req, { error: 'own' }, 400); const up = new Set(v.up || []); up.has(uid) ? up.delete(uid) : up.add(uid); v.up = [...up]; }
+    else if (act === 'cm') { const t = String(b.t || '').replace(/\s+/g, ' ').trim().slice(0, 280); if (!t) return json(req, { error: 'empty' }, 400); v.cm = [...(v.cm || []), { u: uid, by: String(b.by || '').slice(0, 40), t, at: Date.now() }].slice(-60); }
+    else if (act === 'cmdel') { const at = Number(b.at); v.cm = (v.cm || []).filter(c => !(c.at === at && (c.u === uid || role >= 3))); }
+    else return json(req, { error: 'bad request' }, 400);
+    await env.DB.prepare('UPDATE kv SET v = ? WHERE uid = ? AND k = ?').bind(JSON.stringify(v), ck, bid).run(); return json(req, { ok: true });
+  }
   const body = await req.json().catch(() => ({})), id = String(body.id || ''); if (!/^[\w|:.-]{1,40}$/.test(id)) return json(req, { error: 'bad request' }, 400);
   const lo = clbClean(body.lo); if (!lo) return json(req, { error: 'bad build' }, 400);
   const k = uid + '|' + id, n = (await env.DB.prepare('SELECT count(*) n FROM kv WHERE uid = ? AND k LIKE ? AND k != ?').bind(ck, uid + '|%', k).first())?.n || 0;
   if (n >= CLB_MAX) return json(req, { error: 'limit', max: CLB_MAX }, 409);
-  await env.DB.prepare('INSERT INTO kv (uid, k, v, t) VALUES (?, ?, ?, ?) ON CONFLICT(uid, k) DO UPDATE SET v = excluded.v, t = excluded.t').bind(ck, k, JSON.stringify({ by: String(body.by || '').slice(0, 40), lo, at: Date.now() }), Date.now()).run();
+  const old = await env.DB.prepare('SELECT v FROM kv WHERE uid = ? AND k = ?').bind(ck, k).first().then(r => r ? JSON.parse(r.v) : {}).catch(() => ({}));
+  await env.DB.prepare('INSERT INTO kv (uid, k, v, t) VALUES (?, ?, ?, ?) ON CONFLICT(uid, k) DO UPDATE SET v = excluded.v, t = excluded.t').bind(ck, k, JSON.stringify({ by: String(body.by || '').slice(0, 40), lo, at: Date.now(), up: old.up || [], cm: old.cm || [] }), Date.now()).run();
   return json(req, { ok: true, id: k });
 }
 
