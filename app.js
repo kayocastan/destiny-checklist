@@ -7040,9 +7040,9 @@ function lbImpHTML() {
   if (!I || I.busy) return bar;
   if (I.err) return bar + `<p class="lb-err lbi-r">${esc(I.err)}</p>`;
   const li = (t, a, cls) => a.length ? `<div class="lbi-g ${cls}"><small>${esc(t)}</small><span>${a.map(h => `<i>${nm(h)}</i>`).join('')}</span></div>` : '';
-  return bar + `<div class="lbi-r"><div class="lbi-h"><b>${esc(I.name || 'DIM')}</b><span class="lbd-n">${esc(P ? `${I.ok.length} aplicados · ${I.miss.length} faltando` : `${I.ok.length} applied · ${I.miss.length} missing`)}</span><button type="button" class="linkb" data-lbimpx>${P ? 'fechar' : 'close'}</button></div>
+  return bar + `<div class="lbi-r"><div class="lbi-h"><b>${esc(I.name || 'DIM')}</b><span class="lbd-n">${esc(P ? `${I.ok.length} aplicados · ${I.sw?.length || 0} trocados · ${I.miss.length} faltando` : `${I.ok.length} applied · ${I.sw?.length || 0} swapped · ${I.miss.length} missing`)}</span><button type="button" class="linkb" data-lbimpx>${P ? 'fechar' : 'close'}</button></div>
     ${I.cls ? `<p class="lb-err">${esc(I.cls)}</p>` : ''}
-    ${li(P ? 'Aplicado' : 'Applied', I.ok, 'ok')}${li(P ? 'Você não tem (troque por outro)' : "You don't have (pick another)", I.miss, 'miss')}${li(P ? 'Armaduras lendárias da build (o DPI escolhe pelas estatísticas)' : 'Build legendary armor (DPI picks by stats)', I.leg, '')}${li(P ? 'Mods para pôr no jogo' : 'Mods to slot in game', I.mods, '')}</div>`;
+    ${li(P ? 'Aplicado' : 'Applied', I.ok, 'ok')}${I.sw?.length ? `<div class="lbi-g sw"><small>${esc(P ? 'Trocado pelo que você tem (mesmo tipo)' : 'Swapped for what you own (same type)')}</small><span>${I.sw.map(([h, n]) => `<i>${nm(h)} → ${esc(n)}</i>`).join('')}</span></div>` : ''}${li(P ? 'Você não tem (troque por outro)' : "You don't have (pick another)", I.miss, 'miss')}${li(P ? 'Armaduras lendárias da build (o DPI escolhe pelas estatísticas)' : 'Build legendary armor (DPI picks by stats)', I.leg, '')}${li(P ? 'Mods para pôr no jogo' : 'Mods to slot in game', I.mods, '')}</div>`;
 }
 async function lbImport() {
   const P = lang === 'pt', raw = ($('lbimpu')?.value || '').trim(); let lo = null;
@@ -7056,7 +7056,7 @@ async function lbImport() {
   lbApplyDim(lo, raw);
 }
 async function lbApplyDim(lo, raw) {
-  const P = lang === 'pt', lc = lang === 'pt' ? 'pt' : 'en', ch = lbChar(), ok = [], miss = [], leg = [];
+  const P = lang === 'pt', lc = lang === 'pt' ? 'pt' : 'en', ch = lbChar(), ok = [], miss = [], leg = [], sw = [];
   const items = [...(lo.equipped || []), ...(lo.unequipped || [])], hs = items.map(x => x.hash), mods = lo.parameters?.mods || [];
   const ovh = items.flatMap(x => Object.values(x.socketOverrides || {})).map(Number);
   const nm = await entities('DestinyInventoryItemDefinition', [...hs, ...mods, ...ovh], lc).catch(() => ({}));
@@ -7068,7 +7068,9 @@ async function lbApplyDim(lo, raw) {
     if (art) { LB.artSel = art.itemInstanceId; if (it.socketOverrides) LB.ao[art.itemInstanceId] = { ...it.socketOverrides }; LB.art = true; ok.push(h); continue; }
     const w = LB.wpns.filter(x => x.h === h).sort((a, b) => (b.pw || 0) - (a.pw || 0))[0];
     if (w) { (LB.w = LB.w || {})[w.slot] = w.id; ok.push(h); continue; }
-    const ap = LB.pieces.filter(p => p.h === h && p.k === ch?.classType).sort((a, b) => (b.pw || 0) - (a.pw || 0))[0];
+    if (nm[h]?.it === 3) { const st = nm[h].st, alt = LB.wpns.filter(x => LB.en[x.h]?.st === st && LB.en[x.h]?.b === nm[h].b && !x.exo).sort((a, b) => (b.pw || 0) - (a.pw || 0))[0]; if (alt) { (LB.w = LB.w || {})[alt.slot] = alt.id; sw.push([h, alt.n || LB.en[alt.h]?.n || '…']); continue; } }
+    const sameAp = p => p.h === h || (nm[h] && ((nm[h].ic && p.ic === nm[h].ic) || p.n === nm[h].n || LB.en[p.h]?.n === nm[h].n));
+    const ap = LB.pieces.filter(p => p.k === ch?.classType && sameAp(p)).sort((a, b) => (p => p.h === h ? 1 : 0)(b) - (p => p.h === h ? 1 : 0)(a) || (b.pw || 0) - (a.pw || 0))[0];
     if (ap) { if (ap.exo) LB.exo = ap.n; if (LB.a) LB.a[ap.slot] = ap.id; ok.push(h); continue; }
     if (!isExo(h) && nm[h]?.it === 2) { leg.push(h); continue; }
     miss.push(h);
@@ -7076,7 +7078,7 @@ async function lbApplyDim(lo, raw) {
   // exótico de armadura que falta: deixa o otimizador livre
   if (!ok.some(h => LB.pieces.some(p => p.h === h && p.exo)) && miss.some(h => isExo(h))) LB.exo = 'any';
   const cls = lo.classType != null && ch && lo.classType !== 3 && lo.classType !== ch.classType ? (P ? `Essa build é de ${u().classes[lo.classType] || '?'}; troque de personagem acima e importe de novo.` : `This build is for ${u().classes[lo.classType] || '?'}; switch character and import again.`) : '';
-  LB.imp = { u: raw, name: String(lo.name || '').replace(/\+/g, ' '), ok, miss, leg, mods: [...new Set(mods)], nm, cls };
+  LB.imp = { u: raw, name: String(lo.name || '').replace(/\+/g, ' '), ok, miss, leg, sw, mods: [...new Set(mods)], nm, cls };
   LB.res = null; LB.mres = null; LB.msaved = false; lbDraw();
 }
 
