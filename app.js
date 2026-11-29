@@ -1275,6 +1275,19 @@ function loadImg(path) {
   return imgCache.get(path);
 }
 const ELEMENT_ACC = { prismatic: ['#e57ce0', '#5cc6f2'], arc: ['#6fd3ff', '#a8f0ff'], solar: ['#f5a13c', '#ffd36e'], void: ['#b48cff', '#e07cf0'], stasis: ['#6fa8ff', '#b6e4ff'], strand: ['#5fe39a', '#c6ff7a'] };
+// atributos da imagem de compartilhar: num loadout do jogo o personagem é o de agora, então troca a parte das armaduras
+// (atributos de agora − armaduras equipadas agora + armaduras do loadout); builds salvas já trazem os atributos certos
+async function shareStats(C, ch) {
+  const live = profile?.characters?.data?.[C.cid]; if (!ch?.stats || ch !== live) return ch?.stats;
+  const arm = items => (items || []).filter(i => ARMOR_B.includes(i.bucketHash)).map(i => i.itemInstanceId).filter(Boolean).sort();
+  const mine = arm(profile.characterEquipment?.data?.[C.cid]?.items), theirs = arm(C.p.characterEquipment?.data?.[C.cid]?.items);
+  if (!theirs.length || mine.join() === theirs.join()) return ch.stats;
+  let S = RL.sts; if (!S || [...mine, ...theirs].some(id => !S[id])) { const r = await bungie(`/Destiny2/${member.type}/Profile/${member.id}/?components=304`).catch(() => null); S = { ...(S || {}), ...(r?.itemComponents?.stats?.data || {}) }; if (RL.sts) Object.assign(RL.sts, S); }
+  const sum = ids => { const o = {}; for (const id of ids) for (const [h, v] of Object.entries(S[id]?.stats || {})) o[h] = (o[h] || 0) + (v.value || 0); return o; };
+  const a = sum(mine), b = sum(theirs), out = {};
+  for (const h of STAT_ORDER) if (ch.stats[h] != null) out[h] = Math.max(0, ch.stats[h] - (a[h] || 0) + (b[h] || 0));
+  return out;
+}
 async function buildShareCanvas(C, S = 1, MAXH = 4400) {
   const W = u().w, B = C.B, ch = C.p.characters.data[C.cid], U = u();
   try { await Promise.all(['700 40px Rajdhani', '500 20px "IBM Plex Sans"', '600 20px "IBM Plex Sans"', '500 20px "IBM Plex Mono"'].map(f => document.fonts.load(f))); } catch {}
@@ -1329,7 +1342,9 @@ async function buildShareCanvas(C, S = 1, MAXH = 4400) {
   const cls = U.classes[ch.classType] || '';
   let hx = em ? 270 : PAD;
   if (eic) { x.save(); x.fillStyle = 'rgba(0,0,0,.35)'; x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 18; rr(x, PAD, (HH - 112) / 2, 112, 112, 12); x.fill(); x.restore(); await icon(emIcon, PAD, (HH - 112) / 2, 112, 12, 'rgba(255,255,255,.35)'); hx = PAD + 112 + 30; }
-  text((C.name || '').toUpperCase(), hx, 100, F.m(24), '#c3ccda', 'left', 560);
+  { const parts = String(C.name || '').split(' · ').map(t => t.trim()).filter(Boolean), elN = elName ? elName[lang === 'pt' ? 1 : 0] : '', pl = (parts.shift() || '').replace(/#\d+$/, '');
+    const extra = parts.filter(t => !elName || !elName.some(n => n.toLowerCase() === t.toLowerCase()));
+    text([pl, elN, ...extra].filter(Boolean).join(' · ').toUpperCase(), hx, 100, F.m(24), '#c3ccda', 'left', Wd - hx - 290); }
   { const tt = charTitle(cls, sd.n), mw = Wd - hx - 290; let fs = 70; x.font = F.d(fs); while (x.measureText(tt).width > mw && fs > 34) { fs -= 2; x.font = F.d(fs); } text(tt, hx - 3, 170, F.d(fs), '#ffffff', 'left', mw); }
   text(String(ch.light), Wd - PAD, 160, F.d(96), GOLD, 'right');
   x.font = F.d(96); const pwW = x.measureText(String(ch.light)).width; text('✦', Wd - PAD - pwW - 8, 120, F.d(40), GOLD, 'right');
@@ -1350,10 +1365,10 @@ async function buildShareCanvas(C, S = 1, MAXH = 4400) {
     for (let k = 0; k < ab.length; k++) { const d = def(ab[k]), cx = IN + (k % 2) * (colW + 20), cy = y + Math.floor(k / 2) * 72; await icon(d.ic, cx, cy, 56, 8); text(d.tl || '', cx + 70, cy + 22, F.m(17), '#8f9bb0', 'left', colW - 78); text(d.n, cx + 70, cy + 49, F.b(25, 600), '#e9eef5', 'left', colW - 78); }
     y += Math.ceil(ab.length / 2) * 72;
     for (const [lbl, list] of [[W.aspects, asp], [W.frags, fr]]) if (list.length) { y += 16; text(lbl.toUpperCase(), IN, y + 18, F.m(18), '#8f9bb0'); y = await chips(list, IN, y + 30, CW - 56); }
-    const st = STAT_ORDER.filter(h => ch.stats?.[h] != null);
+    const CS = await shareStats(C, ch), st = STAT_ORDER.filter(h => CS?.[h] != null);
     if (st.length) {
       y += 24; const tw = (CW - 56 - 10 * (st.length - 1)) / st.length;
-      for (let k = 0; k < st.length; k++) { const h = st[k], cx = IN + k * (tw + 10); x.save(); rr(x, cx, y, tw, 108, 12); x.fillStyle = 'rgba(255,255,255,.06)'; x.fill(); x.restore(); await icon(statDefs[h]?.ic, cx + (tw - 32) / 2, y + 12, 32, 4); text(ch.stats[h], cx + tw / 2, y + 80, F.d(40), '#ffffff', 'center'); text(statDefs[h]?.n || '', cx + tw / 2, y + 99, F.m(14), '#8f9bb0', 'center', tw - 10); }
+      for (let k = 0; k < st.length; k++) { const h = st[k], cx = IN + k * (tw + 10); x.save(); rr(x, cx, y, tw, 108, 12); x.fillStyle = 'rgba(255,255,255,.06)'; x.fill(); x.restore(); await icon(statDefs[h]?.ic, cx + (tw - 32) / 2, y + 12, 32, 4); text(CS[h], cx + tw / 2, y + 80, F.d(40), '#ffffff', 'center'); text(statDefs[h]?.n || '', cx + tw / 2, y + 99, F.m(14), '#8f9bb0', 'center', tw - 10); }
       y += 108;
     }
     y += 28; cards.push({ y: top, h: y - top });
@@ -3867,10 +3882,10 @@ function lbSnap(r) {
   return { k: 'lb|' + Date.now(), name: String(member?.name || '').replace(/#\d+$/, ''), t, at: Date.now(), cid: LB.cid, p: { characters: { data: { [LB.cid]: c } }, characterEquipment: { data: { [LB.cid]: { items } } }, itemComponents: { sockets: { data: so }, instances: { data: io } } } };
 }
 // salvar com nome: o botão vira um campo com o nome sugerido
-const lbNameForm = (key, r) => LB.nm === key ? `<span class="lbd-nm"><input id="lbnm" type="text" maxlength="40" value="${esc((key === 'm' && LB.imp?.name) || lbSnap(r).t)}" aria-label="${esc(lw().nmPh)}" placeholder="${esc(lw().nmPh)}"><button type="button" class="lbd-btn on" data-lbnameok>${esc(lw().nmOk)}</button><button type="button" class="lbd-btn" data-lbnamex aria-label="${esc(lw().nmX)}">✕</button></span>` : '';
+const lbNameForm = (key, r) => LB.nm === key ? `<span class="lbd-nm"><input id="lbnm" type="text" maxlength="40" value="${esc((key === 'm' && (LB.base ? `${LB.base.name} (${lang === 'pt' ? 'minha versão' : 'my version'})` : LB.imp?.name)) || lbSnap(r).t)}" aria-label="${esc(lw().nmPh)}" placeholder="${esc(lw().nmPh)}"><button type="button" class="lbd-btn on" data-lbnameok>${esc(lw().nmOk)}</button><button type="button" class="lbd-btn" data-lbnamex aria-label="${esc(lw().nmX)}">✕</button></span>` : '';
 function lbSaveNamed() {
   const key = LB.nm, r = key === 'm' ? LB.mres : LB.res?.[+key]; if (!r) return;
-  const x = lbSnap(r), n = ($('lbnm')?.value || '').trim(); x.title = n || x.t;
+  const x = lbSnap(r), n = ($('lbnm')?.value || '').trim(); x.title = n || x.t; if (key === 'm' && LB.base) x.base = { ...LB.base };
   const l = savedList(); l.unshift(x); try { LS.set('dc-builds', l.slice(0, 30)); } catch {}
   if (key === 'm') LB.msaved = true; else (LB.saved = LB.saved || {})[key] = 1;
   LB.nm = null; lbDraw(); if (isGd()) render();
@@ -4023,7 +4038,7 @@ function lbSwap(k, j) {
   const btn = d.querySelector(`.lb-p[data-lbh="${moved[0]}"] [data-lb${j < k ? 'up' : 'dn'}]`); if (btn && !btn.disabled) btn.focus();
 }
 // "Montar build"/"Montar loadout" começa do zero: o que o personagem usa agora, sem as escolhas da última montagem (abrir uma build salva continua trazendo a build)
-function lbFresh() { const cid = charId; LB.cid = cid; Object.assign(LB, { exo: 'any', set: '', need: 2, sub: 'cur', w: {}, a: {}, artSel: '', so: {}, ao: {}, res: null, pick: '' }); if (LBCFG[cid]) { delete LBCFG[cid]; try { LS.set('dc-lb-cfg', LBCFG); } catch {} } }
+function lbFresh() { const cid = charId; LB.cid = cid; LB.base = null; Object.assign(LB, { exo: 'any', set: '', need: 2, sub: 'cur', w: {}, a: {}, artSel: '', so: {}, ao: {}, res: null, pick: '' }); if (LBCFG[cid]) { delete LBCFG[cid]; try { LS.set('dc-lb-cfg', LBCFG); } catch {} } }
 document.addEventListener('click', e => { const o = e.target.closest('[data-lbopen]'); if (o) { e.stopPropagation(); lbFresh(); lbOpen(o.dataset.lbopen || 'man'); } }, true);
 $('lbdlg').addEventListener('click', e => {
   const d = $('lbdlg'), q = s => e.target.closest(s);
@@ -7040,8 +7055,9 @@ function lbImpHTML() {
   const bar = `<div class="lbi"><input id="lbimpu" type="url" placeholder="${P ? 'Cole um link de build do DIM (dim.gg/…)' : 'Paste a DIM build link (dim.gg/…)'}" value="${esc(I?.u || '')}" autocomplete="off"><button type="button" class="lbd-btn" data-lbimp${I?.busy ? ' disabled' : ''}>${I?.busy ? (P ? 'Lendo…' : 'Reading…') : (P ? 'Importar do DIM' : 'Import from DIM')}</button></div>`;
   if (!I || I.busy) return bar;
   if (I.err) return bar + `<p class="lb-err lbi-r">${esc(I.err)}</p>`;
+  const baseH = LB.base ? `<p class="lbi-base">🔀 ${P ? `Baseada na build <b>${esc(LB.base.name)}</b> de ${esc(LB.base.by || '?')}. Ajuste o que quiser e toque em <b>Salvar build</b> para guardar a sua versão (ela fica ligada à original quando você compartilhar).` : `Based on <b>${esc(LB.base.name)}</b> by ${esc(LB.base.by || '?')}. Adjust and tap <b>Save build</b> to keep your version.`}</p>` : '';
   const li = (t, a, cls) => a.length ? `<div class="lbi-g ${cls}"><small>${esc(t)}</small><span>${a.map(h => `<i>${nm(h)}</i>`).join('')}</span></div>` : '';
-  return bar + `<div class="lbi-r"><div class="lbi-h"><b>${esc(I.name || 'DIM')}</b><span class="lbd-n">${esc(P ? `${I.ok.length} aplicados · ${I.sw?.length || 0} trocados · ${I.miss.length} faltando` : `${I.ok.length} applied · ${I.sw?.length || 0} swapped · ${I.miss.length} missing`)}</span><button type="button" class="linkb" data-lbimpx>${P ? 'fechar' : 'close'}</button></div>
+  return bar + baseH + `<div class="lbi-r"><div class="lbi-h"><b>${esc(I.name || 'DIM')}</b><span class="lbd-n">${esc(P ? `${I.ok.length} aplicados · ${I.sw?.length || 0} trocados · ${I.miss.length} faltando` : `${I.ok.length} applied · ${I.sw?.length || 0} swapped · ${I.miss.length} missing`)}</span><button type="button" class="linkb" data-lbimpx>${P ? 'fechar' : 'close'}</button></div>
     ${I.cls ? `<p class="lb-err">${esc(I.cls)}</p>` : ''}
     ${li(P ? 'Aplicado' : 'Applied', I.ok, 'ok')}${I.sw?.length ? `<div class="lbi-g sw"><small>${esc(P ? 'Trocado pelo que você tem (mesmo tipo)' : 'Swapped for what you own (same type)')}</small><span>${I.sw.map(([h, n]) => `<i>${nm(h)} → ${esc(n)}</i>`).join('')}</span></div>` : ''}${li(P ? 'Você não tem (troque por outro)' : "You don't have (pick another)", I.miss, 'miss')}${li(P ? 'Armaduras lendárias da build (o DPI escolhe pelas estatísticas)' : 'Build legendary armor (DPI picks by stats)', I.leg, '')}${li(P ? 'Mods para pôr no jogo' : 'Mods to slot in game', I.mods, '')}</div>`;
 }
@@ -7136,13 +7152,13 @@ function clbPage() {
   const en = C.en || {}, EL = CLB_EL[P ? 'pt' : 'en'], subOf = x => (x.lo?.equipped || []).find(e => en[e.hash]?.it === 16), elOf = x => ELEMENTS[en[subOf(x)?.hash]?.dt] || '';
   const exoOf = x => (x.lo?.equipped || []).filter(e => en[e.hash]?.tt === 6 && en[e.hash]?.it !== 16).map(e => en[e.hash].n);
   const q = F.q.trim().toLowerCase().replace(/^#/, '');
-  let L = C.list.map((x, i) => ({ x, i })).filter(({ x }) => (!F.cls || String(x.lo?.classType) === F.cls) && (!F.el || elOf(x) === F.el) && (!F.mine || x.mine) && (!F.tag || (x.tags || []).includes(F.tag)) && (!F.can || (h => h && !h.pend && (F.can === 'g' ? h.lv === 'g' : h.lv !== 'r'))(clbHave(x)))
+  let L = C.list.map((x, i) => ({ x, i })).filter(({ x }) => (!F.cls || String(x.lo?.classType) === F.cls) && (!F.el || elOf(x) === F.el) && (!F.mine || x.mine) && (!F.tag || (x.tags || []).includes(F.tag)) && (!F.fam || x.id === F.fam || x.base?.id === F.fam) && (!F.can || (h => h && !h.pend && (F.can === 'g' ? h.lv === 'g' : h.lv !== 'r'))(clbHave(x)))
     && (!q || [x.lo?.name, x.by, x.note, en[subOf(x)?.hash]?.n, ...exoOf(x), ...(x.tags || []), ...(x.lo?.equipped || []).map(e => en[e.hash]?.n)].some(t => String(t || '').toLowerCase().includes(q))));
   L.sort((a, b) => F.sort === 'new' ? b.x.at - a.x.at : F.sort === 'cm' ? (b.x.cm?.length || 0) - (a.x.cm?.length || 0) || b.x.n - a.x.n : b.x.n - a.x.n || b.x.at - a.x.at);
   const chip = (k, v, t) => `<button type="button" class="lbd-chip${F[k] === v ? ' on' : ''}" data-clbf="${k}" data-v="${esc(v)}">${esc(t)}</button>`;
   const tops = clbTopTags();
   const sel = (k, label, opts) => `<label class="clb-dd"><span>${esc(label)}</span><select data-clbsel="${k}">${opts.map(([v, t]) => `<option value="${esc(v)}"${F[k] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
-  const any = F.cls || F.el || F.tag || F.mine || F.can || F.q.trim();
+  const any = F.cls || F.el || F.tag || F.mine || F.can || F.fam || F.q.trim();
   const bar = `<div class="clb-bar"><div class="clb-srch"><span aria-hidden="true">⌕</span><input id="clbq" type="search" placeholder="${P ? 'Buscar por #tag, exótico, arma, subclasse ou pessoa' : 'Search #tag, exotic, weapon, subclass or person'}" value="${esc(F.q)}" autocomplete="off"></div>
     <div class="clb-dds">${sel('cls', P ? 'Classe' : 'Class', [['', P ? 'Todas' : 'All'], ...[0, 1, 2].map(c => [String(c), u().classes[c] || ''])])}
     ${sel('el', P ? 'Subclasse' : 'Subclass', [['', P ? 'Todas' : 'All'], ...['arc', 'solar', 'void', 'stasis', 'strand', 'prismatic'].map(e => [e, EL[e]])])}
@@ -7162,10 +7178,12 @@ function clbPage() {
         ${sub ? ic(sub.hash, 'ldc-sub') : ''}<div class="ldc-t"><small>${x.pin ? `<span class="clb-pin">📌 ${P ? 'FIXADA' : 'PINNED'}</span>` : ''}<span class="ld-tag clan">${esc(u().classes[x.lo?.classType] || '')}${el ? ' · ' + esc(EL[el] || '') : ''}</span> ${esc((x.by || '?') + ' · ' + dt(x.at))}</small><h2>${esc(x.lo?.name || '')}</h2></div></div>
       ${x.pin?.t ? `<p class="clb-pint">“${esc(x.pin.t)}”${x.pin.by ? ` <small>· ${esc(x.pin.by)}</small>` : ''}</p>` : ''}
       ${x.note ? `<p class="clb-note">${esc(x.note)}</p>` : ''}
+      ${x.base ? `<button type="button" class="linkb clb-base" ${C.list.some(y => y.id === x.base.id) ? `data-clbgo1="${esc(x.base.id)}"` : 'disabled'}>↳ ${P ? 'baseada em' : 'based on'} “${esc(x.base.name || '')}” ${P ? 'de' : 'by'} ${esc(x.base.by || '?')}</button>` : ''}
+      ${(n => n ? `<button type="button" class="linkb clb-vers" data-clbfam="${esc(x.id)}">🔀 ${n} ${P ? (n === 1 ? 'versão do clã' : 'versões do clã') : (n === 1 ? 'clan version' : 'clan versions')}</button>` : '')(C.list.filter(y => y.base?.id === x.id).length)}
       <div class="ldc-g">${ws.map(e => ic(e.hash)).join('')}${xa ? ic(xa.hash) : ''}<span class="ldc-n">${esc(exoOf(x).join(' · '))}</span></div>
       ${(x.tags || []).length || x.mine ? `<div class="clb-tg">${(x.tags || []).map(t => `<button type="button" class="clb-t${F.tag === t ? ' on' : ''}" data-clbf="tag" data-v="${esc(t)}">#${esc(t)}</button>`).join('')}${x.mine || C.admin ? `<button type="button" class="linkb clb-te" data-clbtags="${i}">${P ? 'editar' : 'edit'}</button>` : ''}</div>` : ''}
       ${clbHaveHTML(x, i)}${C.det === x.id ? clbDetHTML(x) : ''}
-      <div class="clb-a"><button type="button" class="lb-run" data-clbm="${i}">${P ? 'Montar' : 'Build'}</button><button type="button" class="linkb" data-clbcm="${esc(x.id)}">💬 ${cms.length ? cms.length + ' ' : ''}${P ? (cms.length === 1 ? 'comentário' : 'comentários') : 'comments'}</button>${C.admin ? `<button type="button" class="linkb clb-pinb" data-clbpin="${i}">${x.pin ? (P ? 'desafixar' : 'unpin') : (P ? '📌 fixar' : '📌 pin')}</button>` : ''}${x.mine || C.admin ? `<button type="button" class="linkb clb-del" data-clbdel="${i}">${esc(x.mine ? (P ? 'tirar do clã' : 'remove') : (P ? 'tirar (admin)' : 'remove (admin)'))}</button>` : ''}</div>
+      <div class="clb-a"><button type="button" class="lb-run" data-clbm="${i}">${P ? 'Montar' : 'Build'}</button>${x.mine ? '' : `<button type="button" class="lbd-btn clb-cp" data-clbcp="${i}" title="${P ? 'Abre no Build Editor para você ajustar e salvar a sua versão, ligada a esta' : 'Open to adjust and save your own version'}">🔀 ${P ? 'Copiar e ajustar' : 'Copy & adjust'}</button>`}<button type="button" class="linkb" data-clbcm="${esc(x.id)}">💬 ${cms.length ? cms.length + ' ' : ''}${P ? (cms.length === 1 ? 'comentário' : 'comentários') : 'comments'}</button>${C.admin ? `<button type="button" class="linkb clb-pinb" data-clbpin="${i}">${x.pin ? (P ? 'desafixar' : 'unpin') : (P ? '📌 fixar' : '📌 pin')}</button>` : ''}${x.mine || C.admin ? `<button type="button" class="linkb clb-del" data-clbdel="${i}">${esc(x.mine ? (P ? 'tirar do clã' : 'remove') : (P ? 'tirar (admin)' : 'remove (admin)'))}</button>` : ''}</div>
       ${open ? `<div class="clb-cm">${cms.map(c => `<p><b>${esc(c.by || '?')}</b> <small>${dt(c.at)}</small>${c.mine || C.admin ? ` <button type="button" class="linkb" data-clbcmdel="${i}" data-at="${c.at}" aria-label="${P ? 'Apagar' : 'Delete'}">✕</button>` : ''}<br>${esc(c.t)}</p>`).join('') || `<p class="lbd-n">${P ? 'Sem comentários ainda.' : 'No comments yet.'}</p>`}
         <div class="clb-cmf"><input id="clbcmt" type="text" maxlength="280" placeholder="${P ? 'Comentar (dica, variação, onde usar…)' : 'Comment'}" autocomplete="off"><button type="button" class="lbd-btn" data-clbcmok="${i}">${P ? 'Enviar' : 'Send'}</button></div></div>` : ''}
     </article>`;
@@ -7190,7 +7208,7 @@ async function clbShare(k, tags, meta) {
   try {
     const hd = { Authorization: 'Bearer ' + await token(), 'X-API-Key': cfg.apiKey };
     const r = cur ? await fetch(`${APIW}/clan/builds?g=${C.g}&id=${encodeURIComponent(cur.id)}`, { method: 'DELETE', headers: hd })
-      : await fetch(`${APIW}/clan/builds?g=${C.g}`, { method: 'POST', headers: { ...hd, 'Content-Type': 'application/json' }, body: JSON.stringify({ id, by: String(member?.name || '').replace(/#\d+$/, ''), lo: svLo(x), tags: tags || [], name: meta?.name || '', note: meta?.note || '', am: meta?.am || 'exo' }) });
+      : await fetch(`${APIW}/clan/builds?g=${C.g}`, { method: 'POST', headers: { ...hd, 'Content-Type': 'application/json' }, body: JSON.stringify({ id, by: String(member?.name || '').replace(/#\d+$/, ''), lo: svLo(x), tags: tags || [], name: meta?.name || '', note: meta?.note || '', am: meta?.am || 'exo', base: x.base || null }) });
     const j = await r.json().catch(() => ({})); if (j.error === 'limit') alertTip(lang === 'pt' ? `Limite de ${j.max} builds no clã por pessoa.` : `Limit of ${j.max} clan builds per person.`);
   } catch {}
   delete C.bz[id]; await clbLoad(true);
@@ -7284,24 +7302,27 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-obbl
 document.addEventListener('input', e => { if (e.target.id !== 'obact' || !OB.f) return; clearTimeout(obBlFormHTML.t); obBlFormHTML.t = setTimeout(() => { const el = document.querySelector('.ob-bl'); if (el && OB.f) el.outerHTML = obBlFormHTML(OB.f); }, 250); });
 document.addEventListener('change', e => { if (!e.target.matches?.('[data-obblsel]') || !OB.f) return; const id = e.target.value; OB.f.bl ||= []; if (id && OB.f.bl.length < 3 && !OB.f.bl.includes(id)) OB.f.bl.push(id); render(); });
 function alertTip(m) { const t = document.createElement('div'); t.className = 'clb-toast'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 3500); }
-async function clbBuild(i) {
+async function clbBuild(i, copy) {
   const x = clb().list?.[i]; if (!x?.lo) return; const ct = x.lo.classType;
   const cs = profile?.characters?.data || {}, cid = cs[charId]?.classType === ct ? charId : Object.keys(cs).find(k => cs[k].classType === ct) || charId;
   lbFresh(); LB.cid = cid; LB.imp = null; lbOpen('man');
   for (let n = 0; n < 80 && LB.st !== 'ready'; n++) await new Promise(r => setTimeout(r, 400));
   if (LB.st !== 'ready') return;
   const H = clbHave(x), arm = {}; for (const r of H?.rows || []) if (r.k === 'a' && !r.exo && r.set && r.sl >= 0) arm[r.sl] = r.set; // conjunto (o mesmo ou o parecido) por espaço
-  lbApplyDim(x.lo, '', { arm, am: x.am || 'exo' });
+  await lbApplyDim(x.lo, '', { arm, am: x.am || 'exo' });
+  if (copy) { LB.base = { id: x.id, by: x.by || '', name: x.lo.name || '' }; LB.nm = 'm'; LB.msaved = false; lbDraw(); setTimeout(() => { const f = $('lbnm'); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); f.select(); } }, 80); }
 }
 document.addEventListener('click', e => {
   const s = e.target.closest('[data-clbsh]'); if (s) { e.stopPropagation(); clbShare(s.dataset.clbsh); return; }
   const m = e.target.closest('[data-clbm]'); if (m) { e.stopPropagation(); clbBuild(+m.dataset.clbm); return; }
+  const cp = e.target.closest('[data-clbcp]'); if (cp) { e.stopPropagation(); clbBuild(+cp.dataset.clbcp, true); return; }
+  const fm = e.target.closest('[data-clbfam]'); if (fm) { e.stopPropagation(); const F = clb().f; F.fam = F.fam === fm.dataset.clbfam ? '' : fm.dataset.clbfam; render(); scrollTo({ top: 0, behavior: 'smooth' }); return; }
   if (e.target.closest('[data-clbgo]')) { e.stopPropagation(); go('gclbd'); scrollTo({ top: 0 }); return; }
   const fb = e.target.closest('[data-clbf]'); if (fb) { e.stopPropagation(); const F = clb().f || (clb().f = { cls: '', el: '', q: '', sort: 'top', mine: false, tag: '' }), k = fb.dataset.clbf; F[k] = k === 'tag' && F.tag === fb.dataset.v ? '' : fb.dataset.v; render(); return; }
   const det = e.target.closest('[data-clbdet]'); if (det) { e.stopPropagation(); const C = clb(), x = C.list?.[+det.dataset.clbdet]; if (x) { C.det = C.det === x.id ? null : x.id; render(); } return; }
   const pn = e.target.closest('[data-clbpin]'); if (pn) { e.stopPropagation(); clbPinDlg(+pn.dataset.clbpin); return; }
   const g1 = e.target.closest('[data-clbgo1]'); if (g1) { e.stopPropagation(); const el = document.querySelector(`[data-clbid="${CSS.escape(g1.dataset.clbgo1)}"]`); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1400); } return; }
-  if (e.target.closest('[data-clbclr]')) { e.stopPropagation(); Object.assign(clb().f, { cls: '', el: '', q: '', mine: false, tag: '', can: '' }); render(); return; }
+  if (e.target.closest('[data-clbclr]')) { e.stopPropagation(); Object.assign(clb().f, { cls: '', el: '', q: '', mine: false, tag: '', can: '', fam: '' }); render(); return; }
   if (e.target.closest('[data-clbmine]')) { e.stopPropagation(); clb().f.mine = !clb().f.mine; render(); return; }
   const up = e.target.closest('[data-clbup]'); if (up) { e.stopPropagation(); const C = clb(), x = C.list?.[+up.dataset.clbup]; if (!x || x.mine) return; x.voted = !x.voted; x.n += x.voted ? 1 : -1; render(); clbAct(+up.dataset.clbup, 'up'); return; }
   const tg = e.target.closest('[data-clbtags]'); if (tg) { e.stopPropagation(); const x = clb().list?.[+tg.dataset.clbtags]; if (x) clbTagDlg({ i: +tg.dataset.clbtags, name: x.lo?.name || '', tags: x.tags || [], note: x.note || '', am: x.am || 'exo' }); return; }
