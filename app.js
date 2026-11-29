@@ -2201,7 +2201,7 @@ function ldListHTML() {
     const ic = (i, cls = '') => { const x = d(i.itemHash); return `<span class="ldc-i ${cls}${B.en[i.itemHash]?.tt === 6 ? ' ex' : ''}" title="${esc(x.n || '')}">${x.ic ? `<img src="${BNET}${x.ic}" alt="" loading="lazy">` : ''}</span>`; };
     const same = buildSig(C) === buildSig(ownCtx());
     return `<div class="ldc-o"><div class="ldc-w">${wOk() ? `<span class="ldc-ed"><button type="button" data-lded="${l.i}">${lang === 'pt' ? 'Editar' : 'Edit'}</button></span>` : ''}${wOk() && !same ? `<button type="button" class="ldc-eq" data-ldeq="${l.i}" title="${esc(lang === 'pt' ? 'Equipar este loadout no personagem' : 'Equip this loadout on the character')}">${esc(lang === 'pt' ? 'Equipar' : 'Equip')}</button>` : ''}<button type="button" class="ld ldc" data-ldo="${l.i}" style="--el:${a1}"><div class="ldc-top">${sub ? ic(sub, 'ldc-sub') : ''}<div class="ldc-t"><small><span class="ld-tag game">${esc(lw().inGame)}</span> ${esc(l.name)}${same ? ` · <b>${esc(W.ldEq)}</b>` : ''}</small><h2>${esc(charTitle(u().classes[C.p.characters.data[C.cid].classType] || '', d(sub?.itemHash).n))}</h2></div><span class="chev" aria-hidden="true"></span></div>
-      <div class="ldc-g">${ws.map(i => ic(i)).join('')}${xa ? ic(xa) : ''}<span class="ldc-n">${esc([...ws, xa].filter(Boolean).filter(i => B.en[i.itemHash]?.tt === 6).map(i => d(i.itemHash).n).join(' · '))}</span></div></button></div>${ldaNotes(ldaGame(l.i))}</div>`;
+      <div class="ldc-g">${ws.map(i => ic(i)).join('')}${xa ? ic(xa) : ''}<span class="ldc-n">${esc([...ws, xa].filter(Boolean).filter(i => B.en[i.itemHash]?.tt === 6).map(i => d(i.itemHash).n).join(' · '))}</span></div></button></div>${ldaNotes(ldaGame(l.i))}${clbBtnG(l)}</div>`;
   }).filter(h => ldaShow(h)).join('') + '</div>' + site + (ok ? clbHTML() : '') + '</div>';
 }
 /* builds salvas: uma cópia do equipamento daquele momento, guardada neste navegador */
@@ -7138,8 +7138,11 @@ function clbHTML() {
       <div class="ld-acts"><button type="button" class="lb-run" data-clbm="${i}">${P ? 'Montar' : 'Build'}</button>${x.mine || C.admin ? `<button type="button" class="linkb" data-clbdel="${i}">${esc(x.mine ? (P ? 'tirar' : 'remove') : (P ? 'tirar (admin)' : 'remove (admin)'))}</button>` : ''}</div></div>`;
   }).join('') + '</div>';
 }
+// loadout do jogo → mesmo formato da build salva (cópia de agora)
+function clbGame(k) { const m = /^g:(\d+):(\d+)$/.exec(k); if (!m) return null; const l = LOADOUTS.find(y => String(y.i) === m[2]), X = LDCTX[m[1] + ':' + m[2] + ':' + lang]; return l && X ? { k, title: l.name, p: X.p, cid: X.cid } : null; }
+function clbBtnG(l) { const x = clbGame('g:' + charId + ':' + l.i); return x ? `<div class="clb-gw">${clbBtn(x)}</div>` : ''; }
 async function clbShare(k) {
-  const C = clb(), x = savedList().find(y => y.k === k); if (!x || !C.g) return; const id = clbId(x), cur = clbMine(x); C.bz[id] = 1; render();
+  const C = clb(), x = savedList().find(y => y.k === k) || clbGame(k); if (!x || !C.g) return; const id = clbId(x), cur = clbMine(x); C.bz[id] = 1; render();
   try {
     const hd = { Authorization: 'Bearer ' + await token(), 'X-API-Key': cfg.apiKey };
     const r = cur ? await fetch(`${APIW}/clan/builds?g=${C.g}&id=${encodeURIComponent(cur.id)}`, { method: 'DELETE', headers: hd })
