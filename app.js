@@ -7152,7 +7152,8 @@ function clbPage() {
   const cards = L.map(({ x, i }) => {
     const eq = x.lo?.equipped || [], sub = subOf(x), ws = eq.filter(e => en[e.hash]?.it === 3), xa = eq.find(e => en[e.hash]?.it === 2 && en[e.hash]?.tt === 6), el = elOf(x), open = C.open === x.id;
     const cms = x.cm || [];
-    return `<article class="clb-c${open ? ' open' : ''}" style="--el:${(ELEMENT_ACC[el] || ['var(--line)'])[0]}">
+    const sic = en[sub?.hash]?.ic;
+    return `<article class="clb-c${open ? ' open' : ''}" style="--el:${(ELEMENT_ACC[el] || ['var(--line)'])[0]};--el2:${(ELEMENT_ACC[el] || ['', 'var(--line)'])[1]}${sic ? `;--sic:url('${BNET}${sic}')` : ''}">
       <div class="clb-top"><button type="button" class="clb-up${x.voted ? ' on' : ''}" data-clbup="${i}"${x.mine ? ` disabled title="${P ? 'Sua build' : 'Your build'}"` : ` title="${esc(x.voted ? (P ? 'Tirar voto' : 'Remove vote') : (P ? 'Votar' : 'Upvote'))}"`}><span>▲</span><b>${x.n || 0}</b></button>
         ${sub ? ic(sub.hash, 'ldc-sub') : ''}<div class="ldc-t"><small><span class="ld-tag clan">${esc(u().classes[x.lo?.classType] || '')}${el ? ' · ' + esc(EL[el] || '') : ''}</span> ${esc((x.by || '?') + ' · ' + dt(x.at))}</small><h2>${esc(x.lo?.name || '')}</h2></div></div>
       ${x.note ? `<p class="clb-note">${esc(x.note)}</p>` : ''}

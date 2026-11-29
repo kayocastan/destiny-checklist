@@ -2818,3 +2818,11 @@ dialog.pf#clbdlg{width:min(460px,calc(100vw - 32px))}
 .clb-tagrow>div{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
 .clb-cnt{display:flex;gap:12px;align-items:center;font-size:13px;color:var(--muted)}
 .clb-c{border-top:3px solid var(--el,var(--line))}
+/* cartão da build do clã: fundo com a cor e o símbolo da subclasse */
+.clb-c{position:relative;overflow:hidden;isolation:isolate;border-color:color-mix(in srgb,var(--el,var(--line)) 35%,var(--line));
+  background:radial-gradient(120% 90% at 100% 0,color-mix(in srgb,var(--el,transparent) 24%,transparent),transparent 62%),radial-gradient(80% 70% at 0 100%,color-mix(in srgb,var(--el2,transparent) 10%,transparent),transparent 70%),linear-gradient(160deg,color-mix(in srgb,var(--surface) 92%,#fff 8%),var(--surface))}
+.clb-c::before{content:"";position:absolute;z-index:-1;right:-46px;top:-40px;width:210px;height:210px;background:var(--sic) center/contain no-repeat;opacity:.13;transform:rotate(-12deg);filter:saturate(1.3);pointer-events:none}
+.clb-c::after{content:"";position:absolute;z-index:-1;inset:0;background:repeating-linear-gradient(135deg,transparent 0 22px,color-mix(in srgb,var(--el,transparent) 5%,transparent) 22px 23px);pointer-events:none}
+.clb-c:hover{border-color:color-mix(in srgb,var(--el,var(--line)) 65%,var(--line))}
+.clb-c .ldc-sub{box-shadow:0 0 18px color-mix(in srgb,var(--el,transparent) 55%,transparent)}
+.clb-c h2{text-shadow:0 1px 10px rgba(0,0,0,.35)}
