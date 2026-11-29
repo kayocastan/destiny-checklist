@@ -2799,3 +2799,4 @@ dialog.pf#clbdlg{width:min(460px,calc(100vw - 32px))}
 .clbt-f{display:flex;flex-direction:column;gap:4px}.clbt-f small{color:var(--muted);font-size:12.5px}
 .clbt-f input,.clbt-f textarea{font:inherit;font-size:14.5px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%;resize:vertical}
 .clb-note{margin:0;font-size:14px;line-height:1.45;color:var(--fg);white-space:pre-line;overflow-wrap:anywhere;border-left:2px solid var(--acc);padding-left:10px}
+.clbt-f input,.clbt-f textarea{box-sizing:border-box;max-width:100%}.clbt-box{min-width:0;overflow-x:hidden}
