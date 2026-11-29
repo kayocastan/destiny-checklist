@@ -7196,7 +7196,7 @@ function clbTagDlg(o) {
       if (e.target === d || q('.pf-x') || q('[data-clbtx]')) { d.close(); return; }
       const t = q('[data-clbtt]'); if (t) { const v = t.dataset.clbtt; CLBT.sel.has(v) ? CLBT.sel.delete(v) : CLBT.sel.size < 8 && CLBT.sel.add(v); clbTagDraw(); return; }
       if (q('[data-clbtok]')) clbTagOk(); });
-    d.addEventListener('keydown', e => { if (e.target.id === 'clbtin' && (e.key === 'Enter' || e.key === ' ' || e.key === ',')) { e.preventDefault(); clbTagAdd(); if (e.key === 'Enter' && !e.target.value) clbTagOk(); } }); }
+    d.addEventListener('keydown', e => { if (e.target.id === 'clbtin' && (e.key === 'Enter' || e.key === ' ' || e.key === ',')) { e.preventDefault(); const had = !!e.target.value.trim(); clbTagAdd(); if (e.key === 'Enter' && !had) clbTagOk(); } }); }
   CLBT = { o, sel: new Set(o.tags || []) }; clbTagDraw(); if (!d.open) d.showModal(); setTimeout(() => $('clbtin')?.focus({ preventScroll: true }), 50);
 }
 function clbTagAdd() { const f = $('clbtin'); if (!f) return; for (const t of f.value.split(/[\s,]+/).map(clbNorm).filter(Boolean)) if (CLBT.sel.size < 8) CLBT.sel.add(t); f.value = ''; clbTagDraw(); $('clbtin')?.focus(); }
