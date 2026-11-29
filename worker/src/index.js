@@ -89,6 +89,16 @@ async function statInfo(req, env) {
   return json(req, out);
 }
 
+/* ---------- /dim?id=<código>: lê um link de build do DIM (dim.gg/<código>/...) e devolve o loadout em JSON ---------- */
+async function dimShare(req, url) {
+  const id = (url.searchParams.get('id') || '').trim(); if (!/^[a-z0-9]{4,16}$/i.test(id)) return json(req, { error: 'bad id' }, 400);
+  const r = await fetch(`https://dim.gg/${id}`, { headers: { 'User-Agent': 'DPI (destinyparallel.vercel.app)' }, redirect: 'follow' }).catch(() => null);
+  if (!r || !r.ok) return json(req, { error: 'not found' }, 404);
+  const html = await r.text(), m = html.match(/app\.destinyitemmanager\.com\/[^"'\s]*?[?&](?:amp;)?loadout=([^"'&\s]+)/);
+  if (!m) return json(req, { error: 'no loadout' }, 404);
+  try { const lo = JSON.parse(decodeURIComponent(m[1].replace(/&amp;/g, '&'))); return json(req, { lo }); } catch { return json(req, { error: 'bad loadout' }, 422); }
+}
+
 // quem está pedindo: confere o token da Bungie (guardado por 50 min pelo resumo do token, nunca o token em si)
 async function who(req, env) {
   const auth = req.headers.get('Authorization') || '', token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
@@ -547,6 +557,7 @@ export default {
       if (path !== '/stats' && path !== '/whoami' && path !== '/health' && !path.startsWith('/page/') && !path.startsWith('/gpage/') && !(path.startsWith('/pubimg/') && req.method === 'GET') && (await brake(env)) >= 2) return json(req, { error: 'brake' }, 503);
       if (path === '/defs' && req.method === 'POST') return await defs(req, env);
       if (path === '/si' && req.method === 'POST') return await statInfo(req, env);
+      if (path === '/dim' && req.method === 'GET') return await dimShare(req, url);
       if (path === '/sync' && (req.method === 'GET' || req.method === 'PUT')) return await sync(req, env);
       if (path === '/clan/notice' || path === '/clan/hours') return await clanRoute(req, env, path, new URL(req.url));
       if (path === '/clan/social' && req.method === 'GET') return await socialRoute(req, env, new URL(req.url));

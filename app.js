@@ -3916,6 +3916,7 @@ function lbDraw() {
   const modeSw = `<div class="lbd-mode" role="group"><button type="button" data-lbmode="man" aria-pressed="${MAN}">${esc(T.mMan)}</button><button type="button" data-lbmode="opt" aria-pressed="${!MAN}">${esc(T.mOpt)}</button></div>`;
   const head = `<header class="lbd-hd"><div><small>${esc(T.mT)} · beta</small><h1>${esc(MAN ? T.mT : W.lbT)}</h1></div>${modeSw}${LB.pieces && ch ? `<span>${esc((u().classes[ch.classType] || '') + ' · ' + W.lbPieces(LB.pieces.filter(p => p.k === ch.classType).length))}</span>` : ''}</header>`;
   if (LB.st === 'idle' || LB.st === 'loading' || LB.st === 'err') { d.innerHTML = `<div class="pf-box lbd-box">${close}${head}${LB.st === 'err' ? `<p class="lb-err">${esc(W.lbErr)}</p><button type="button" class="lb-run" data-lb="load">${esc(W.lbLoad)}</button>` : `<p class="pf-msg wait">${esc(W.lbLoading)}</p>`}</div>`; return; }
+  const imp = lbImpHTML();
   const box = d.querySelector('.lbd-box'), y1 = box?.scrollTop || 0, y2 = d.querySelector('.lbd-res')?.scrollTop || 0, y3 = d.querySelector('.lbd-ctl')?.scrollTop || 0;
   const cls = ch.classType, ps = LB.pieces.filter(p => p.k === cls), { cur } = lbRest(), stN = h => D[h]?.n || '…';
   // 1. personagem e subclasse (com aspectos, fragmentos e habilidades)
@@ -4001,9 +4002,9 @@ function lbDraw() {
       <div class="lb-st">${STAT_ORDER.map((h, k) => { const v = mt[k], dd = v - cur[k]; return `<span${v >= 100 ? ' class="hi"' : ''} title="${esc(stN(h))}">${D[h]?.ic ? `<img src="${BNET}${D[h].ic}" alt="">` : ''}<b>${v}</b><small class="${dd > 0 ? 'up' : dd < 0 ? 'dn' : ''}">${dd ? (dd > 0 ? '+' : '') + dd : '='}</small></span>`; }).join('')}</div>
       ${perks.length ? `<ul class="lbd-perks">${perks.map(pk => `<li class="${pk.on ? 'on' : ''}">${pk.ic ? `<img src="${BNET}${pk.ic}" alt="">` : ''}<span><b>${esc(pk.n)}</b> <small>${esc(pk.c + '/5 · ' + (pk.on ? T.setOn : T.setOff(pk.c)))}</small>${pk.d ? `<em>${esc(pk.d)}</em>` : ''}</span></li>`).join('')}</ul>` : ''}</article>`;
     LB.mres = mr;
-    d.innerHTML = `<div class="pf-box lbd-box">${close}${head}<div class="lbd-cols"><aside class="lbd-ctl">${s1}${[0, 1, 2, 3, 4].map(aSec).join('')}${s5}${s6}${s7}<div class="lbd-gobar"><button type="button" class="lb-run lbd-go" data-lbmode="opt">${esc(T.toOpt)}</button><button type="button" class="linkb" data-lb="load">${esc(W.lbReload)}</button></div></aside>
+    d.innerHTML = `<div class="pf-box lbd-box">${close}${head}${imp}<div class="lbd-cols"><aside class="lbd-ctl">${s1}${[0, 1, 2, 3, 4].map(aSec).join('')}${s5}${s6}${s7}<div class="lbd-gobar"><button type="button" class="lb-run lbd-go" data-lbmode="opt">${esc(T.toOpt)}</button><button type="button" class="linkb" data-lb="load">${esc(W.lbReload)}</button></div></aside>
       <section class="lbd-res"><div class="lbd-rh"><h2>${esc(T.sumT)}</h2></div>${curRow}${summary}<p class="lbd-n">${esc(T.restNote)}</p><p class="lbd-n lb-clan">${esc(T.clan)}</p></section></div></div>`;
-  } else d.innerHTML = `<div class="pf-box lbd-box">${close}${head}<div class="lbd-cols"><aside class="lbd-ctl">${s1}${s2}${s3}${s4}${s5}${s6}${s7}<div class="lbd-gobar">${go}</div></aside>
+  } else d.innerHTML = `<div class="pf-box lbd-box">${close}${head}${imp}<div class="lbd-cols"><aside class="lbd-ctl">${s1}${s2}${s3}${s4}${s5}${s6}${s7}<div class="lbd-gobar">${go}</div></aside>
     <section class="lbd-res"><div class="lbd-rh"><h2>${esc(T.res)}</h2>${meta}</div>${curRow}${res}<p class="lbd-n">${esc(T.restNote)}</p><p class="lbd-n">${esc(T.foot)}</p><p class="lbd-n lb-clan">${esc(T.clan)}</p></section></div></div>`;
   const nb = d.querySelector('.lbd-box'); if (nb) nb.scrollTop = y1; const nr = d.querySelector('.lbd-res'); if (nr) nr.scrollTop = y2; const nc = d.querySelector('.lbd-ctl'); if (nc) nc.scrollTop = y3; lbCfgSave();
 }
@@ -4028,6 +4029,7 @@ $('lbdlg').addEventListener('click', e => {
   if (e.target === d || q('.pf-x')) { d.close(); return; }
   const b = q('[data-lb]'); if (b) { if (b.dataset.lb === 'load') lbLoad(); else lbRun(); return; }
   const c = q('[data-lbch]'); if (c) { if (c.dataset.lbch !== LB.cid) { LB.cid = c.dataset.lbch; lbCfgLoad(); LB.pick = ''; LB.res = null; lbDraw(); } return; }
+  if (q('[data-lbimp]')) { lbImport(); return; } if (q('[data-lbimpx]')) { LB.imp = null; lbDraw(); return; }
   const x = q('[data-lbexob]'); if (x) { LB.exo = x.dataset.lbexob; LB.res = null; lbDraw(); return; }
   const sb = q('[data-lbsub]'); if (sb) { LB.sub = sb.dataset.lbsub; LB.pick = ''; lbDraw(); return; }
   const ab = q('[data-lbart]'); if (ab) { LB.artSel = ab.dataset.lbart; LB.pick = ''; lbDraw(); return; }
@@ -4056,7 +4058,7 @@ $('lbdlg').addEventListener('click', e => {
   const cp = q('[data-lbcopy]'); if (cp) { const r = LB.res?.[+cp.dataset.lbcopy]; if (!r) return; navigator.clipboard?.writeText(lbDim(r)).then(() => { cp.textContent = lw().copied; setTimeout(() => { cp.textContent = lw().copy; }, 1800); }).catch(() => {}); return; }
   const cl = q('[data-lbcol]'); if (cl) { const key = cl.dataset.lbcol; if (LBCOL[key]) delete LBCOL[key]; else LBCOL[key] = 1; LB.pick = ''; try { LS.set('dc-lb-col', Object.assign({ w0: 0, w1: 0, w2: 0, s6: 0, s7: 0 }, LBCOL)); } catch {} lbDraw(); }
 });
-$('lbdlg').addEventListener('keydown', e => { if (e.target.id === 'lbnm') { if (e.key === 'Enter') { e.preventDefault(); lbSaveNamed(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); LB.nm = null; lbDraw(); } } });
+$('lbdlg').addEventListener('keydown', e => { if (e.target.id === 'lbimpu' && e.key === 'Enter') { e.preventDefault(); lbImport(); return; } if (e.target.id === 'lbnm') { if (e.key === 'Enter') { e.preventDefault(); lbSaveNamed(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); LB.nm = null; lbDraw(); } } });
 $('lbdlg').addEventListener('change', e => {
   const t = e.target, keepRes = t.matches('[data-lbmods],[data-lbartck]'); // o que só muda o link do DIM não refaz a busca
   if (t.matches('[data-lbset]')) LB.set = t.value; else if (t.matches('[data-lbneed]')) LB.need = +t.value; else if (t.matches('[data-lbmin]')) { LB.min[t.dataset.lbmin] = +t.value || 0; LS.set('dc-lb-min', LB.min); }
@@ -7030,6 +7032,52 @@ function pwSlots() {
     out[k] = best; }
   return out;
 }
+/* ---------- Build Editor: importar build do DIM (link dim.gg/<código> ou app.destinyitemmanager.com/...?loadout=) ----------
+   Monta com o que a conta tem: subclasse + aspectos/fragmentos/habilidades, armas, exótico, artefato. O que falta vira lista. */
+function lbImpHTML() {
+  const P = lang === 'pt', I = LB.imp, nm = h => esc(I?.nm?.[h]?.n || '…');
+  const bar = `<div class="lbi"><input id="lbimpu" type="url" placeholder="${P ? 'Cole um link de build do DIM (dim.gg/…)' : 'Paste a DIM build link (dim.gg/…)'}" value="${esc(I?.u || '')}" autocomplete="off"><button type="button" class="lbd-btn" data-lbimp${I?.busy ? ' disabled' : ''}>${I?.busy ? (P ? 'Lendo…' : 'Reading…') : (P ? 'Importar do DIM' : 'Import from DIM')}</button></div>`;
+  if (!I || I.busy) return bar;
+  if (I.err) return bar + `<p class="lb-err lbi-r">${esc(I.err)}</p>`;
+  const li = (t, a, cls) => a.length ? `<div class="lbi-g ${cls}"><small>${esc(t)}</small><span>${a.map(h => `<i>${nm(h)}</i>`).join('')}</span></div>` : '';
+  return bar + `<div class="lbi-r"><div class="lbi-h"><b>${esc(I.name || 'DIM')}</b><span class="lbd-n">${esc(P ? `${I.ok.length} aplicados · ${I.miss.length} faltando` : `${I.ok.length} applied · ${I.miss.length} missing`)}</span><button type="button" class="linkb" data-lbimpx>${P ? 'fechar' : 'close'}</button></div>
+    ${I.cls ? `<p class="lb-err">${esc(I.cls)}</p>` : ''}
+    ${li(P ? 'Aplicado' : 'Applied', I.ok, 'ok')}${li(P ? 'Você não tem (troque por outro)' : "You don't have (pick another)", I.miss, 'miss')}${li(P ? 'Armaduras lendárias da build (o DPI escolhe pelas estatísticas)' : 'Build legendary armor (DPI picks by stats)', I.leg, '')}${li(P ? 'Mods para pôr no jogo' : 'Mods to slot in game', I.mods, '')}</div>`;
+}
+async function lbImport() {
+  const P = lang === 'pt', raw = ($('lbimpu')?.value || '').trim(); let lo = null;
+  LB.imp = { u: raw, busy: true }; lbDraw();
+  try {
+    const q = raw.match(/[?&]loadout=([^&#\s]+)/), id = raw.match(/dim\.gg\/([a-z0-9]{4,16})/i)?.[1] || (/^[a-z0-9]{4,16}$/i.test(raw) ? raw : '');
+    if (q) lo = JSON.parse(decodeURIComponent(q[1]));
+    else if (id && APIW) { const r = await fetch(APIW + '/dim?id=' + encodeURIComponent(id)); const j = await r.json().catch(() => ({})); lo = j.lo || null; }
+  } catch { lo = null; }
+  if (!lo || !Array.isArray(lo.equipped)) { LB.imp = { u: raw, err: P ? 'Não consegui ler essa build. Confira o link (dim.gg/… ou o link do app do DIM).' : "Couldn't read that build. Check the link." }; lbDraw(); return; }
+  lbApplyDim(lo, raw);
+}
+async function lbApplyDim(lo, raw) {
+  const P = lang === 'pt', lc = lang === 'pt' ? 'pt-br' : 'en', ch = lbChar(), ok = [], miss = [], leg = [];
+  const items = [...(lo.equipped || []), ...(lo.unequipped || [])], hs = items.map(x => x.hash), mods = lo.parameters?.mods || [];
+  const nm = await entities('DestinyInventoryItemDefinition', [...hs, ...mods], lc).catch(() => ({}));
+  const isExo = h => nm[h]?.tt === 6;
+  for (const it of lo.equipped || []) {
+    const h = it.hash, sub = (LB.subs[LB.cid] || []).find(x => x.itemHash === h), art = (LB.arts[LB.cid] || []).find(x => x.itemHash === h);
+    if (sub) { const cur = lbEqOf(SUB_BUCKET); LB.sub = cur && cur.itemInstanceId === sub.itemInstanceId ? 'cur' : sub.itemInstanceId; if (it.socketOverrides) LB.so[sub.itemInstanceId] = { ...it.socketOverrides }; ok.push(h); continue; }
+    if (art) { LB.artSel = art.itemInstanceId; if (it.socketOverrides) LB.ao[art.itemInstanceId] = { ...it.socketOverrides }; LB.art = true; ok.push(h); continue; }
+    const w = LB.wpns.filter(x => x.h === h).sort((a, b) => (b.pw || 0) - (a.pw || 0))[0];
+    if (w) { (LB.w = LB.w || {})[w.slot] = w.id; ok.push(h); continue; }
+    const ap = LB.pieces.filter(p => p.h === h && p.k === ch?.classType).sort((a, b) => (b.pw || 0) - (a.pw || 0))[0];
+    if (ap) { if (ap.exo) LB.exo = ap.n; if (LB.a) LB.a[ap.slot] = ap.id; ok.push(h); continue; }
+    if (!isExo(h) && nm[h]?.it === 2) { leg.push(h); continue; }
+    miss.push(h);
+  }
+  // exótico de armadura que falta: deixa o otimizador livre
+  if (!ok.some(h => LB.pieces.some(p => p.h === h && p.exo)) && miss.some(h => isExo(h))) LB.exo = 'any';
+  const cls = lo.classType != null && ch && lo.classType !== 3 && lo.classType !== ch.classType ? (P ? `Essa build é de ${u().classes[lo.classType] || '?'}; troque de personagem acima e importe de novo.` : `This build is for ${u().classes[lo.classType] || '?'}; switch character and import again.`) : '';
+  LB.imp = { u: raw, name: lo.name || '', ok, miss, leg, mods: [...new Set(mods)], nm, cls };
+  LB.res = null; LB.mres = null; LB.msaved = false; lbDraw();
+}
+
 // deslizar para o lado na lista troca de subaba; puxar para baixo no topo atualiza (só toque, só /beta)
 (() => {
   if (!NAV2() || !matchMedia('(pointer: coarse)').matches) return;
