@@ -7074,7 +7074,7 @@ async function lbApplyDim(lo, raw) {
   // exótico de armadura que falta: deixa o otimizador livre
   if (!ok.some(h => LB.pieces.some(p => p.h === h && p.exo)) && miss.some(h => isExo(h))) LB.exo = 'any';
   const cls = lo.classType != null && ch && lo.classType !== 3 && lo.classType !== ch.classType ? (P ? `Essa build é de ${u().classes[lo.classType] || '?'}; troque de personagem acima e importe de novo.` : `This build is for ${u().classes[lo.classType] || '?'}; switch character and import again.`) : '';
-  LB.imp = { u: raw, name: lo.name || '', ok, miss, leg, mods: [...new Set(mods)], nm, cls };
+  LB.imp = { u: raw, name: String(lo.name || '').replace(/\+/g, ' '), ok, miss, leg, mods: [...new Set(mods)], nm, cls };
   LB.res = null; LB.mres = null; LB.msaved = false; lbDraw();
 }
 
