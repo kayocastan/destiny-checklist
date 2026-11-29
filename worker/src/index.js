@@ -620,7 +620,7 @@ export default {
       if (path === '/si' && req.method === 'POST') return await statInfo(req, env);
       if (path === '/clan/builds/key') { const uid = await who(req, env); if (!uid || uid !== String(env.OWNER)) return json(req, { owner: false });
         if (req.method === 'PUT') { const { k } = await req.json().catch(() => ({})); if (!/^[a-f0-9]{64}$/.test(k || '')) return json(req, { error: 'bad request' }, 400); await env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('clbkey', ?)").bind(k).run(); }
-        return json(req, { owner: true, has: !!(await clbKey(env)) }); }
+        const k0 = await clbKey(env); return json(req, { owner: true, has: !!k0, fp: k0 ? [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k0)))].slice(0, 4).map(b => b.toString(16).padStart(2, '0')).join('') : '' }); }
       if (path === '/clan/builds') return await clanBuilds(req, env, new URL(req.url));
       if (path === '/dim' && req.method === 'GET') return await dimShare(req, new URL(req.url));
       if (path === '/sync' && (req.method === 'GET' || req.method === 'PUT')) return await sync(req, env);

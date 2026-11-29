@@ -151,7 +151,7 @@ async function api(req, env, url) {
   if (path === '/builds/key') { // dono do site: grava a chave combinada com o servidor do DPI (assina o resumo das builds)
     if (!(env.OWNER && me.uid === String(env.OWNER))) return json(req, { owner: false });
     if (req.method === 'PUT') { const { k } = await req.json().catch(() => ({})); if (!/^[a-f0-9]{64}$/.test(k || '')) return json(req, { error: 'bad request' }, 400); await env.DB.prepare("INSERT OR REPLACE INTO push_keys (k, v) VALUES ('clbkey', ?)").bind(k).run(); }
-    return json(req, { owner: true, has: !!(await clbKey(env)) });
+    const k0 = await clbKey(env); return json(req, { owner: true, has: !!k0, fp: k0 ? [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k0)))].slice(0, 4).map(b => b.toString(16).padStart(2, '0')).join('') : '' });
   }
   if (path === '/builds/dm' && (req.method === 'GET' || req.method === 'PUT')) { // aviso no Discord quando a build do clã recebe voto/comentário
     if (req.method === 'GET') return json(req, { on: !!(await env.DB.prepare('SELECT 1 FROM clb_dm WHERE uid = ?').bind(me.uid).first()) });

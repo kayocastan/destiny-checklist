@@ -7251,7 +7251,7 @@ function clbNoticeHTML() {
 // dono do site: na primeira visita, grava a mesma chave aleatória no servidor do DPI e no Orla (avisos por DM)
 async function clbKeySync() { if (clbKeySync.done) return; clbKeySync.done = true;
   try { const hd = { Authorization: 'Bearer ' + await token(), 'X-API-Key': cfg.apiKey }, a = await fetch(`${APIW}/clan/builds/key`, { headers: hd }).then(r => r.json()); if (!a.owner) return;
-    const b = await obApiSafe('/builds/key'); if (a.has && b?.has) return;
+    const b = await obApiSafe('/builds/key'); if (!b) return; if (a.has && b.has && a.fp && a.fp === b.fp) return;
     const k = [...crypto.getRandomValues(new Uint8Array(32))].map(x => x.toString(16).padStart(2, '0')).join('');
     await fetch(`${APIW}/clan/builds/key`, { method: 'PUT', headers: { ...hd, 'Content-Type': 'application/json' }, body: JSON.stringify({ k }) }); await obApi('/builds/key', { method: 'PUT', body: JSON.stringify({ k }) }); } catch {} }
 function clbDmHTML() { const C = clb(), P = lang === 'pt'; if (typeof orlaOK !== 'function' || !orlaOK()) return ''; clbKeySync();
