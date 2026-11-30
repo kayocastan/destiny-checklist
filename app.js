@@ -2563,6 +2563,8 @@ async function loadSession() {
   if (sessBusy || !member || !have.a) return; if (SESSION && SESSION.cid === charId && Date.now() - SESSION.at < 600000) return;
   sessBusy = true; const mid = member.id;
   try {
+    // a foto de antes da sessão pode ter sido tirada em outro aparelho: busca a sincronização antes de comparar
+    if (!SY.pulled || Date.now() - SY.pulled > 60000) await syncPull().catch(() => {});
     const chars = Object.keys(profile.characters?.data || {});
     const acts = (await Promise.all(chars.map(c => bungie(`/Destiny2/${member.type}/Account/${member.id}/Character/${c}/Stats/Activities/?count=20&mode=0`, false).then(r => (r.activities || []).map(a => ({ ...a, _c: c }))).catch(() => [])))).flat()
       .map(a => { const v = k => a.values?.[k]?.basic?.value || 0, st = Date.parse(a.period); return { h: a.activityDetails.directorActivityHash || a.activityDetails.referenceId, mode: a.activityDetails.mode, id: a.activityDetails.instanceId, st, end: st + v('activityDurationSeconds') * 1000, dur: v('activityDurationSeconds'), done: v('completed') === 1 && v('completionReason') !== 2, k: v('kills'), d: v('deaths'), pc: v('playerCount') }; })
@@ -2572,6 +2574,8 @@ async function loadSession() {
     if (!acts.length || Date.now() - acts[0].end > 24 * 3600e3) { try { LS.set('dc-snap-' + member.id, snapNow()); } catch {} SESSION = { cid: charId, at: Date.now(), none: true }; return; }
     const s = [acts[0]]; for (let i = 1; i < acts.length; i++) { if (s[s.length - 1].st - acts[i].end > 45 * 60e3) break; s.push(acts[i]); }
     const start = Math.min(...s.map(a => a.st)), end = Math.max(...s.map(a => a.end)), sid = s[s.length - 1].id;
+    // a foto só vale como ponto de partida se foi tirada depois da partida anterior à sessão; mais antiga, ela somaria sessões passadas
+    const prevEnd = acts[s.length]?.end || 0, fresh = sn => !!sn && sn.t >= prevEnd - 5 * 60e3;
     const names = await entities('DestinyActivityDefinition', s.map(a => a.h), lang);
     const map = await mapActs([...new Set(s.map(a => a.h))], h => s.find(a => a.h === h)?.mode);
     // exóticos novos e luz: compara com a foto da coleção tirada na visita anterior
@@ -2581,10 +2585,10 @@ async function loadSession() {
     const sealNow = recOn ? Object.fromEntries(defs.seals.map(se => [se.cr, se.r.filter(r => recDone(recState(r[0]))).length])) : null;
     const catNow = recOn ? Object.fromEntries(defs.cats.map(c => { const r = recState(c.h); return r && !(r.state & 16) ? [c.h, recDone(r) ? 100 : Math.floor(pct(r) * 100)] : null; }).filter(Boolean)) : null;
     const snapK = 'dc-snap-' + member.id, sessK = 'dc-sess-' + member.id, snap = LS.get(snapK, null);
-    let ex = LS.get(sessK, null); if (!ex || ex.sid !== sid) ex = { sid, newExo: [], from: null };
-    if (snap && snap.t <= end) { const before = new Set(snap.exo); for (const h of exoNow) if (!before.has(h) && !ex.newExo.includes(h)) ex.newExo.push(h); if (ex.from == null && snap.t <= start) ex.from = snap.light; }
+    let ex = LS.get(sessK, null); if (!ex || ex.sid !== sid || ex.v !== 2) ex = { sid, v: 2, newExo: [], from: null }; // v2: sessões antigas podiam ter ponto de partida velho
+    if (fresh(snap) && snap.t <= end) { const before = new Set(snap.exo); for (const h of exoNow) if (!before.has(h) && !ex.newExo.includes(h)) ex.newExo.push(h); if (ex.from == null && snap.t <= start) ex.from = snap.light; }
     // ponto de partida da sessão: a foto tirada antes dela começar (guardada na sessão para as próximas visitas)
-    if (snap && snap.t <= start) { if (!ex.seal && snap.seal) ex.seal = snap.seal; if (!ex.cat && snap.cat) ex.cat = snap.cat; if (!ex.slots && snap.slots) ex.slots = snap.slots; }
+    if (fresh(snap) && snap.t <= start) { if (!ex.seal && snap.seal) ex.seal = snap.seal; if (!ex.cat && snap.cat) ex.cat = snap.cat; if (!ex.slots && snap.slots) ex.slots = snap.slots; }
     try { LS.set(sessK, ex); LS.set(snapK, { t: Date.now(), light, slots: pwSlots(), exo: exoNow, ...(sealNow ? { seal: sealNow, cat: catNow } : {}) }); } catch {}
     // recordes usam o histórico de incursões/masmorras; sem ele ainda, mostra a sessão já e recalcula quando chegar
     if (FX && !ACTH) { const c = LS.get('dc-acth-' + member.id, null); if (c) ACTH = c; else loadActHist().then(() => { if (ACTH) { SESSION = null; if (tab === 'obj') loadSession(); } }).catch(() => {}); }
@@ -2678,7 +2682,7 @@ function sessHTML() {
    Favoritos, builds salvas, marcações e preferências ficam ligados à conta Bungie.
    Cada chave guarda a hora da última mudança; a mais nova vence. Na primeira vez num aparelho, listas são somadas. */
 const SY = { t: LS.get('dc-synct', {}), dirty: new Set(), timer: null, applying: false, pulled: 0 };
-const syKeys = () => member ? ['favs', 'builds', 'opts', 'hide2', 'goals', 'wish', 'focus', 'tags', 'notes', 'evo', 'newbase', 'iidlog', 'marks-' + member.id] : [];
+const syKeys = () => member ? ['favs', 'builds', 'opts', 'hide2', 'goals', 'wish', 'focus', 'tags', 'notes', 'evo', 'newbase', 'iidlog', 'marks-' + member.id, 'snap-' + member.id, 'sess-' + member.id] : [];
 LS.hook = k => {
   if (SY.applying || !member || !k.startsWith('dc-')) return; const n = k.slice(3);
   if (!syKeys().includes(n)) return;
