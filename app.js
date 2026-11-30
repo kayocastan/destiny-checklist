@@ -237,6 +237,7 @@ function status(msg) { $('status').textContent = msg || ''; }
 /* telas largas: duas colunas independentes (abrir uma ilha não empurra a outra coluna) */
 const WIDE = matchMedia('(min-width:1100px)');
 function layoutCols() {
+  try { if (typeof lyApply === 'function') lyApply($('list').firstElementChild); } catch (e) { console.error(e); }
   const P = $('list').firstElementChild; if (!WIDE.matches || !P || !P.classList.contains('panel') || P.matches('.iv-wrap,.tr-wrap,.ad-p,.nv,.clbp') || P.querySelector(':scope>.pcols,:scope>.pat')) return;
   const kids = [...P.children], full = el => getComputedStyle(el).gridColumnEnd === '-1', box = kids.filter(el => !full(el) && !el.hidden);
   if (box.length < 2) return;
@@ -2682,7 +2683,7 @@ function sessHTML() {
    Favoritos, builds salvas, marcações e preferências ficam ligados à conta Bungie.
    Cada chave guarda a hora da última mudança; a mais nova vence. Na primeira vez num aparelho, listas são somadas. */
 const SY = { t: LS.get('dc-synct', {}), dirty: new Set(), timer: null, applying: false, pulled: 0 };
-const syKeys = () => member ? ['favs', 'builds', 'opts', 'hide2', 'goals', 'wish', 'focus', 'tags', 'notes', 'evo', 'newbase', 'iidlog', 'marks-' + member.id, 'snap-' + member.id, 'sess-' + member.id] : [];
+const syKeys = () => member ? ['favs', 'builds', 'opts', 'hide2', 'goals', 'wish', 'focus', 'tags', 'notes', 'evo', 'newbase', 'iidlog', 'marks-' + member.id, 'snap-' + member.id, 'sess-' + member.id, 'lay'] : [];
 LS.hook = k => {
   if (SY.applying || !member || !k.startsWith('dc-')) return; const n = k.slice(3);
   if (!syKeys().includes(n)) return;
@@ -2844,7 +2845,8 @@ function autoRefresh() {
   SESSION = null; if (ACTH) ACTH.t = 0; // histórico de incursões/masmorras também (tempo, conclusões)
   start();
 }
-function renderLive() {
+function renderLive() { renderLive0(); if (typeof lyIsl === 'function') lyIsl(); }
+function renderLive0() {
   const el = $('live'); if (!el) return;
   if (!(auth && profile) || !LIVE.on || !LIVE.mem.length) { el.hidden = true; el.innerHTML = ''; return; }
   const U = u(), W = U.w, tm = LIVE.since ? new Date(LIVE.since).toLocaleTimeString(lang === 'en' ? 'en-US' : 'pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
@@ -4865,7 +4867,7 @@ function navDraw() {
   d.innerHTML = `<div class="nav-box"><div class="nav-hd"><b>${esc(T.t)}</b><button type="button" class="nav-x" data-navx aria-label="${esc(T.close)}">✕</button></div>
     <div class="nav-g nav-fzg"><span class="nav-gt">${esc(T.fz)}</span><div class="nav-fz"><button type="button" class="nav-fzb" data-navfz="-1" aria-label="${esc(T.smaller)}"${zi <= 0 ? ' disabled' : ''}>A−</button><b>${Math.round(z * 100)}%</b><button type="button" class="nav-fzb big" data-navfz="1" aria-label="${esc(T.bigger)}"${zi >= FZ.length - 1 ? ' disabled' : ''}>A+</button></div><small>${esc(T.fzD)}</small></div>
     <nav class="nav-l" aria-label="${esc(T.go)}">${GROUPS.map(g => `<div class="nav-g"><span class="nav-gt">${esc(U.tabs[g.id])}</span>${g.subs.map(sb => `<button type="button" class="nav-i${sb === parentOf(cur) ? ' on' : ''}" data-navgo="${sb}"${sb === parentOf(cur) ? ' aria-current="page"' : ''}>${esc(g.subs.length === 1 ? U.tabs[g.id] : (U.subs[sb] || sb))}</button>`).join('')}</div>`).join('')}</nav>
-    <div class="nav-g"><span class="nav-gt">${esc(T.more)}</span>${SCREENS.filter(x => x.g === null && x.id !== 'gclo' && canSee(x.id)).map(x => `<button type="button" class="nav-i${cur === x.id ? ' on' : ''}" data-navgo="${x.id}">${esc(u().subs[x.id] || x.id)}</button>`).join('')}<button type="button" class="nav-i" data-navall>🔎 ${esc(T.all)} <small>${esc(T.allK)}</small></button><button type="button" class="nav-i" data-navfind>${esc(T.find)}</button>${NAV2() ? `<button type="button" class="nav-i" data-navpins>📌 ${esc(hpt().pinsAdd.replace('＋ ', ''))}</button><button type="button" class="nav-i" data-navhelp>${esc(hpt().btn)}</button>` : ''}${!matchMedia('(display-mode: standalone)').matches && (INST.ev || /iphone|ipad/i.test(navigator.userAgent)) ? `<button type="button" class="nav-i" data-navinst>📲 ${esc(T.inst)}</button>` : ''}<a class="nav-i" href="/ajuda">📘 ${lang === 'pt' ? 'Guia de uso' : 'User guide'}</a><a class="nav-i" href="/novidades">${esc(T.news)}</a></div>
+    <div class="nav-g"><span class="nav-gt">${esc(T.more)}</span>${SCREENS.filter(x => x.g === null && x.id !== 'gclo' && canSee(x.id)).map(x => `<button type="button" class="nav-i${cur === x.id ? ' on' : ''}" data-navgo="${x.id}">${esc(u().subs[x.id] || x.id)}</button>`).join('')}<button type="button" class="nav-i" data-navall>🔎 ${esc(T.all)} <small>${esc(T.allK)}</small></button><button type="button" class="nav-i" data-navfind>${esc(T.find)}</button>${NAV2() ? `<button type="button" class="nav-i" data-navpins>📌 ${esc(hpt().pinsAdd.replace('＋ ', ''))}</button><button type="button" class="nav-i" data-navhelp>${esc(hpt().btn)}</button>` : ''}${!matchMedia('(display-mode: standalone)').matches && (INST.ev || /iphone|ipad/i.test(navigator.userAgent)) ? `<button type="button" class="nav-i" data-navinst>📲 ${esc(T.inst)}</button>` : ''}${typeof lyOn === 'function' && lyOn() ? `<button type="button" class="nav-i" data-lyopen>⚙ ${lang === 'pt' ? 'Personalizar telas' : 'Customize screens'}</button>` : ''}<a class="nav-i" href="/ajuda">📘 ${lang === 'pt' ? 'Guia de uso' : 'User guide'}</a><a class="nav-i" href="/novidades">${esc(T.news)}</a></div>
     <div class="nav-g nav-row"><button type="button" class="nav-i" data-navtheme>${esc(T.theme)}</button><button type="button" class="nav-i" data-navlang>${esc(T.lang)}</button>${auth ? `<button type="button" class="nav-i out" data-navout>${esc(T.out)}</button>` : ''}</div></div>`;
 }
 $('menubtn').hidden = false; fzApply();
@@ -7026,7 +7028,8 @@ function farmTgl() {
   if (!farmOk()) return ''; const F = farm(), P = lang === 'pt';
   return `<span class="farm-q"><label class="farm-sw"><input type="checkbox" role="switch" data-farm${F.on ? ' checked' : ''}><i aria-hidden="true"></i><span>Farm</span></label><button type="button" class="farm-hb" data-farmhelp aria-expanded="${!!F.help}" aria-label="${P ? 'O que é o modo farm' : 'What is farming mode'}">?</button>${F.help ? `<span class="farm-pop" role="tooltip">${P ? '<b>Modo farm</b> (só para o clã): a cada 2 min manda para o cofre o necessário para deixar 1 espaço livre de cada tipo no personagem atual, para nada cair no Postmaster. Nunca move equipado, Favorito nem Manter. Desliga sozinho em 3 h ou ao fechar o site.' : '<b>Farming mode</b> (clan only): every 2 min it sends items to the vault so each slot keeps 1 free space. Never moves equipped, Favorite or Keep items. Turns off after 3 h.'}</span>` : ''}</span>`;
 }
-function renderFarm() {
+function renderFarm() { renderFarm0(); lyIsl(); }
+function renderFarm0() {
   let el = $('farmisl'); const F = farm();
   if (!F.on) { if (el) { el.hidden = true; el.innerHTML = ''; } return; }
   if (!el) { el = document.createElement('div'); el.id = 'farmisl'; el.className = 'live farm-isl'; ($('live') || $('chars'))?.after(el); }
@@ -7411,6 +7414,73 @@ function clbDetHTML(x) {
 }
 // modo de armadura sugerido ao compartilhar: 2+ peças do mesmo conjunto → "o conjunto importa"
 function clbAmGuess(lo) { const c = {}; for (const e of lo.equipped || []) { const s = IDEF[e.hash]?.s; if (s) c[s] = (c[s] || 0) + 1; } return Object.values(c).some(n => n >= 2) ? 'set' : 'exo'; }
+
+/* ---------- Personalizar telas (membros do clã): ocultar e reordenar painéis, esconder ilhas; sincroniza entre aparelhos (dc-lay) ---------- */
+var LYSEEN = {}, LYUNDO = null;
+function lyOn() { try { return farmOk(); } catch { return false; } }
+function lyGet() { const v = LS.get('dc-lay', null) || {}; return { hide: v.hide || {}, ord: v.ord || {}, isl: v.isl || {} }; }
+function lySet(v) { try { LS.set('dc-lay', v); } catch {} }
+function lyHead(el) { return el.querySelector('h2,h3'); }
+function lyName(el) { const h = lyHead(el); return (h ? [...h.childNodes].filter(n => !(n.nodeType === 1 && n.classList.contains('ly-dots'))).map(n => n.textContent).join('') : el.textContent).replace(/[\d/→✦]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 48) || '…'; }
+function lyKey(el) { const n = lyName(el).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z ]/g, '').trim().replace(/ +/g, '-').slice(0, 40); return lyHead(el) && n ? n : el.classList[0] ? 'c-' + el.classList[0] : ''; }
+function lyKids(P) { return [...P.children].filter(el => (el.tagName === 'SECTION' || el.tagName === 'DIV') && !el.matches('.pcols,.ly-empty,.donebar') && lyKey(el)); }
+// roda antes de dividir em colunas: esconde, reordena e põe o ⋯ no título de cada painel
+function lyApply(P) {
+  if (!lyOn() || !P || P.matches('.iv-wrap,.tr-wrap,.ad-p,.nv,.clbp')) return; const L = lyGet(), T = tab, kids = lyKids(P); if (kids.length < 2) return;
+  LYSEEN[T] = kids.map(el => ({ k: lyKey(el), n: lyName(el) }));
+  const ord = L.ord[T] || [], rank = (el, i) => { const j = ord.indexOf(lyKey(el)); return j >= 0 ? j : 500 + i; };
+  const sorted = kids.map((el, i) => [el, rank(el, i)]).sort((a, b) => a[1] - b[1]).map(a => a[0]);
+  const anchor = kids[kids.length - 1].nextSibling; sorted.forEach(el => P.insertBefore(el, anchor));
+  let vis = 0; const P2 = lang === 'pt';
+  for (const el of sorted) { const k = lyKey(el), off = !!L.hide[T + ':' + k]; el.hidden = off; if (!off) vis++;
+    const h = lyHead(el); if (h && !h.querySelector('.ly-dots')) h.insertAdjacentHTML('beforeend', `<button type="button" class="ly-dots" data-lyk="${esc(k)}" aria-label="${P2 ? 'Opções do painel' : 'Panel options'}" title="${P2 ? 'Ocultar ou mover este painel' : 'Hide or move this panel'}">⋯</button>`); }
+  P.querySelector(':scope>.ly-empty')?.remove();
+  if (!vis) P.insertAdjacentHTML('afterbegin', `<div class="ly-empty">🙈 ${P2 ? 'Você ocultou todos os painéis desta tela.' : 'You hid every panel on this screen.'}<button type="button" class="linkb" data-lyopen>${P2 ? 'Personalizar telas' : 'Customize screens'}</button><button type="button" class="linkb" data-lyall>${P2 ? 'Mostrar tudo de novo' : 'Show everything again'}</button></div>`);
+}
+function lyIsl() { if (!lyOn()) return; const L = lyGet(), P = lang === 'pt';
+  for (const [id, k] of [['live', 'live'], ['farmisl', 'farm']]) { const el = $(id); if (!el) continue; el.classList.toggle('ly-off', !!L.isl[k]);
+    if (!el.hidden && el.innerHTML && !el.querySelector('.ly-x')) el.insertAdjacentHTML('beforeend', `<button type="button" class="ly-x" data-lyisl="${k}" aria-label="${P ? 'Esconder esta ilha' : 'Hide this island'}" title="${P ? 'Esconder esta ilha (volta em ☰ › Personalizar telas)' : 'Hide this island'}">✕</button>`); } }
+function lyHide(k, on = true) { const L = lyGet(), key = tab + ':' + k; if (on) L.hide[key] = true; else delete L.hide[key]; lySet(L); render(); }
+function lyMove(k, d) { const L = lyGet(), cur = (LYSEEN[tab] || []).map(x => x.k), ord = (L.ord[tab] || []).filter(x => cur.includes(x)); for (const x of cur) if (!ord.includes(x)) ord.push(x);
+  const i = ord.indexOf(k), j = i + d; if (i < 0 || j < 0 || j >= ord.length) return; [ord[i], ord[j]] = [ord[j], ord[i]]; L.ord[tab] = ord; lySet(L); render(); }
+function lyToast(msg, undo) { document.querySelector('.ly-toast')?.remove(); const t = document.createElement('div'); t.className = 'ly-toast'; t.innerHTML = `<span>${msg}</span>${undo ? `<button type="button" class="linkb" data-lyundo>${lang === 'pt' ? 'Desfazer' : 'Undo'}</button>` : ''}`; LYUNDO = undo || null; document.body.append(t); clearTimeout(lyToast.t); lyToast.t = setTimeout(() => t.remove(), 6000); }
+function lyMenu(btn) { document.querySelector('.ly-menu')?.remove(); const k = btn.dataset.lyk, P = lang === 'pt', m = document.createElement('div'); m.className = 'ly-menu'; m.setAttribute('role', 'menu');
+  m.innerHTML = `<button type="button" role="menuitem" data-lymh="${esc(k)}">🙈 ${P ? 'Ocultar este painel' : 'Hide this panel'}</button><button type="button" role="menuitem" data-lymv="-1" data-k="${esc(k)}">↑ ${P ? 'Subir' : 'Move up'}</button><button type="button" role="menuitem" data-lymv="1" data-k="${esc(k)}">↓ ${P ? 'Descer' : 'Move down'}</button><hr><button type="button" role="menuitem" data-lyopen>⚙ ${P ? 'Personalizar telas…' : 'Customize screens…'}</button>`;
+  document.body.append(m); const r = btn.getBoundingClientRect(), w = m.offsetWidth; m.style.top = (scrollY + r.bottom + 6) + 'px'; m.style.left = Math.max(8, Math.min(innerWidth - w - 8, scrollX + r.right - w)) + 'px'; m.querySelector('button')?.focus(); }
+var LYD = { t: null };
+function lyOpen() { document.querySelector('.ly-menu')?.remove(); let d = $('lydlg'); if (!d) { d = document.createElement('dialog'); d.id = 'lydlg'; d.className = 'pf'; document.body.append(d);
+    d.addEventListener('click', e => { const q = s => e.target.closest(s); if (e.target === d || q('.pf-x') || q('[data-lyok]')) { d.close(); return; }
+      const tb = q('[data-lyt]'); if (tb) { LYD.t = tb.dataset.lyt; lyDraw(); return; }
+      const sw = q('[data-lysw]'); if (sw) { const L = lyGet(), [kind, key] = [sw.dataset.lysw, sw.dataset.k]; if (kind === 'isl') { L.isl[key] = !L.isl[key]; if (!L.isl[key]) delete L.isl[key]; } else { const kk = LYD.t + ':' + key; if (L.hide[kk]) delete L.hide[kk]; else L.hide[kk] = true; } lySet(L); lyDraw(); render(); lyIsl(); return; }
+      const mv = q('[data-lydm]'); if (mv) { const L = lyGet(), T = LYD.t, cur = (LYSEEN[T] || []).map(x => x.k), ord = (L.ord[T] || []).filter(x => cur.includes(x)); for (const x of cur) if (!ord.includes(x)) ord.push(x);
+        const i = ord.indexOf(mv.dataset.k), j = i + +mv.dataset.lydm; if (i >= 0 && j >= 0 && j < ord.length) { [ord[i], ord[j]] = [ord[j], ord[i]]; L.ord[T] = ord; lySet(L); lyDraw(); render(); } return; }
+      if (q('[data-lyreset]')) { const L = lyGet(), T = LYD.t; if (T === 'isl') L.isl = {}; else { delete L.ord[T]; for (const k of Object.keys(L.hide)) if (k.startsWith(T + ':')) delete L.hide[k]; } lySet(L); lyDraw(); render(); lyIsl(); } }); }
+  LYD.t = LYSEEN[tab] ? tab : Object.keys(LYSEEN)[0] || 'isl'; lyDraw(); if (!d.open) d.showModal(); }
+function lyDraw() { const d = $('lydlg'), P = lang === 'pt', L = lyGet(), T = LYD.t, U = u();
+  const tabs = [...Object.keys(LYSEEN), 'isl'].map(t => `<button type="button" class="ly-tb${t === T ? ' on' : ''}" data-lyt="${t}">${esc(t === 'isl' ? (P ? 'Ilhas' : 'Islands') : U.subs?.[t] || U.tabs?.[t] || t)}</button>`).join('');
+  const sw = (on, kind, k) => `<button type="button" class="ly-sw${on ? ' on' : ''}" role="switch" aria-checked="${on}" data-lysw="${kind}" data-k="${esc(k)}"><i></i></button>`;
+  let rows;
+  if (T === 'isl') rows = [['live', P ? 'Ao vivo' : 'Live', P ? 'atividade que você está jogando agora' : 'what you are playing now'], ['farm', P ? 'Modo farm' : 'Farm mode', P ? 'esconde só a ilha; o farm continua funcionando' : 'hides only the island']]
+    .map(([k, n, s]) => `<div class="ly-li${L.isl[k] ? ' off' : ''}"><span class="ly-g">◉</span><span>${esc(n)}<small>${esc(s)}</small></span><span></span>${sw(!L.isl[k], 'isl', k)}</div>`).join('');
+  else { const cur = LYSEEN[T] || [], ord = L.ord[T] || [], list = [...cur].sort((a, b) => { const i = ord.indexOf(a.k), j = ord.indexOf(b.k); return (i < 0 ? 500 + cur.indexOf(a) : i) - (j < 0 ? 500 + cur.indexOf(b) : j); });
+    rows = list.map((x, i) => { const off = !!L.hide[T + ':' + x.k]; return `<div class="ly-li${off ? ' off' : ''}"><span class="ly-g">⠿</span><span>${esc(x.n)}${off ? `<small>${P ? 'oculto' : 'hidden'}</small>` : ''}</span><span class="ly-arr"><button type="button" data-lydm="-1" data-k="${esc(x.k)}" aria-label="${P ? 'Subir' : 'Up'}"${i ? '' : ' disabled'}>↑</button><button type="button" data-lydm="1" data-k="${esc(x.k)}" aria-label="${P ? 'Descer' : 'Down'}"${i < list.length - 1 ? '' : ' disabled'}>↓</button></span>${sw(!off, 'p', x.k)}</div>`; }).join('') || `<p class="lbd-n">${P ? 'Abra esta tela uma vez para listar os painéis dela.' : 'Open this screen once to list its panels.'}</p>`; }
+  const nOff = T === 'isl' ? Object.keys(L.isl).length : Object.keys(L.hide).filter(k => k.startsWith(T + ':')).length;
+  d.innerHTML = `<div class="pf-box ly-box"><button type="button" class="pf-x" aria-label="${esc(U.giClose)}">✕</button><h2>${P ? 'Personalizar telas' : 'Customize screens'} <span class="ly-pill">${P ? 'CLÃ' : 'CLAN'}</span></h2>
+    <p class="lbd-n">${P ? 'Ligue/desligue cada painel e mude a ordem. Vale no celular e no PC. As telas aparecem aqui depois de abertas uma vez.' : 'Toggle and reorder panels. Synced across devices.'}</p>
+    <div class="ly-tabs">${tabs}</div><div class="ly-list">${rows}</div>
+    <div class="ly-foot"><button type="button" class="lb-run" data-lyok>${P ? 'Pronto' : 'Done'}</button><button type="button" class="linkb" data-lyreset>${P ? 'Voltar ao padrão desta aba' : 'Reset this tab'}</button><span class="lbd-n" style="margin-left:auto">${nOff ? (P ? `${nOff} ${nOff === 1 ? 'oculto' : 'ocultos'}` : `${nOff} hidden`) : ''}</span></div></div>`; }
+document.addEventListener('click', e => {
+  const q = s => e.target.closest(s);
+  const dt = q('.ly-dots'); if (dt) { e.preventDefault(); e.stopPropagation(); if (document.querySelector('.ly-menu')?.dataset.k === dt.dataset.lyk) { document.querySelector('.ly-menu').remove(); return; } lyMenu(dt); document.querySelector('.ly-menu').dataset.k = dt.dataset.lyk; return; }
+  const mh = q('[data-lymh]'); if (mh) { e.stopPropagation(); const k = mh.dataset.lymh, nm = (LYSEEN[tab] || []).find(x => x.k === k)?.n || ''; document.querySelector('.ly-menu')?.remove(); lyHide(k); lyToast(`🙈 “${esc(nm)}” ${lang === 'pt' ? 'foi ocultado' : 'hidden'}`, () => lyHide(k, false)); return; }
+  const mv = q('[data-lymv]'); if (mv) { e.stopPropagation(); document.querySelector('.ly-menu')?.remove(); lyMove(mv.dataset.k, +mv.dataset.lymv); return; }
+  if (q('[data-lyopen]')) { e.stopPropagation(); $('navdlg')?.close(); lyOpen(); return; }
+  if (q('[data-lyall]')) { e.stopPropagation(); const L = lyGet(); for (const k of Object.keys(L.hide)) if (k.startsWith(tab + ':')) delete L.hide[k]; lySet(L); render(); return; }
+  if (q('[data-lyundo]')) { e.stopPropagation(); LYUNDO?.(); LYUNDO = null; document.querySelector('.ly-toast')?.remove(); return; }
+  const ix = q('[data-lyisl]'); if (ix) { e.stopPropagation(); const k = ix.dataset.lyisl, L = lyGet(); L.isl[k] = true; lySet(L); lyIsl(); lyToast(`🙈 ${lang === 'pt' ? (k === 'live' ? 'Ilha “Ao vivo” escondida' : 'Ilha do farm escondida (o farm continua)') : 'Island hidden'}`, () => { const M = lyGet(); delete M.isl[k]; lySet(M); lyIsl(); }); return; }
+  if (!q('.ly-menu')) document.querySelector('.ly-menu')?.remove();
+}, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelector('.ly-menu')?.remove(); });
 
 // deslizar para o lado na lista troca de subaba; puxar para baixo no topo atualiza (só toque, só /beta)
 (() => {

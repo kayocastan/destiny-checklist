@@ -2876,3 +2876,28 @@ dialog.pf#clbdlg{width:min(460px,calc(100vw - 32px))}
 .clb-base,.clb-vers{align-self:flex-start;font-size:12.5px;color:var(--muted);text-align:left}.clb-base:disabled{text-decoration:none;cursor:default}
 .clb-use{font:inherit;font-size:13px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--fg);cursor:pointer;white-space:nowrap}
 .clb-use.on{border-color:#7fe08f;color:#7fe08f;background:rgba(127,224,143,.12)}.clb-use:disabled{cursor:default;opacity:.75}
+/* Personalizar telas */
+.ly-dots{display:inline-grid;place-items:center;vertical-align:middle;margin-left:8px;width:26px;height:22px;padding:0;border-radius:7px;border:1px solid transparent;background:transparent;color:var(--muted);font:700 15px/1 system-ui,sans-serif;letter-spacing:1px;cursor:pointer;opacity:.55;transition:opacity .15s,border-color .15s}
+.ly-dots:hover,.ly-dots:focus-visible{opacity:1;border-color:var(--line);background:var(--chip)}
+@media (hover:none){.ly-dots{opacity:.8}}
+.ly-menu{position:absolute;z-index:60;min-width:220px;display:flex;flex-direction:column;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:0 16px 40px rgba(0,0,0,.45)}
+.ly-menu button{font:inherit;font-size:14px;text-align:left;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:var(--fg);cursor:pointer}.ly-menu button:hover,.ly-menu button:focus-visible{background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);outline:0}
+.ly-menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.ly-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;display:flex;gap:14px;align-items:center;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface);box-shadow:0 10px 30px rgba(0,0,0,.4);font-size:14px;max-width:calc(100vw - 32px)}
+@media (max-width:760px){.ly-toast{bottom:84px}}
+.ly-empty{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 16px;border:1.5px dashed color-mix(in srgb,var(--acc) 45%,var(--line));border-radius:14px;background:color-mix(in srgb,var(--acc) 5%,transparent);font-size:14px}
+.ly-off{display:none!important}
+.ly-x{position:absolute;top:50%;right:6px;transform:translateY(-50%);width:22px;height:22px;padding:0;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:var(--muted);font-size:12px;cursor:pointer}.ly-x:hover{color:var(--fg)}
+#live,#farmisl{position:relative}#live:has(.ly-x),#farmisl:has(.ly-x){padding-right:34px}
+dialog.pf#lydlg{width:min(560px,calc(100vw - 32px))}
+.ly-box{display:flex;flex-direction:column;gap:12px}.ly-box h2{margin:0;display:flex;gap:10px;align-items:center}
+.ly-pill{font-family:var(--mono);font-size:11px;color:#f2d36b;border:1px solid rgba(242,211,107,.5);border-radius:5px;padding:0 6px}
+.ly-tabs{display:flex;gap:6px;flex-wrap:wrap}.ly-tb{font:inherit;font-size:13px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}.ly-tb.on{border-color:var(--acc);color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.ly-list{display:flex;flex-direction:column;gap:6px;max-height:min(55vh,460px);overflow:auto}
+.ly-li{display:grid;grid-template-columns:20px minmax(0,1fr) auto 44px;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:color-mix(in srgb,var(--bg) 60%,transparent);font-size:14px}
+.ly-li>span:nth-child(2){overflow-wrap:anywhere}.ly-li small{display:block;color:var(--muted);font-size:12px}.ly-li.off>span:nth-child(2){opacity:.55}
+.ly-g{color:var(--muted);text-align:center}
+.ly-arr{display:flex;gap:4px}.ly-arr button{width:28px;height:28px;border-radius:7px;border:1px solid var(--line);background:var(--chip);color:var(--fg);cursor:pointer}.ly-arr button:disabled{opacity:.35;cursor:default}
+.ly-sw{width:40px;height:22px;border-radius:11px;border:0;padding:0;background:var(--line);position:relative;cursor:pointer}.ly-sw i{position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#cfd8e2;transition:left .15s}
+.ly-sw.on{background:var(--acc)}.ly-sw.on i{left:21px;background:#0b1017}.ly-sw:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.ly-foot{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
