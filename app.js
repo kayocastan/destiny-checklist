@@ -7663,7 +7663,8 @@ const CW_TOP = 10;
 // detalhe de uma arma: todas as vantagens que o clã usa, por tipo de coluna, com %
 function cwDetHTML(w) {
   const P = lang === 'pt', D = CW.defs || {}, by = {};
-  for (const [k, n] of Object.entries(w.o.p || {})) { const pd = D[k]; if (!pd?.n || !LC_PERK.test(pd.pc || '')) continue; (by[pd.pc] ||= []).push([+k, n, pd]); }
+  const seen = {}; // vantagem comum e aprimorada (e as de versões relançadas) têm o mesmo nome: soma numa linha só
+  for (const [k, n] of Object.entries(w.o.p || {})) { const pd = D[k]; if (!pd?.n || !LC_PERK.test(pd.pc || '')) continue; const key = pd.pc + '|' + pd.n; if (seen[key]) { seen[key][1] = Math.min(w.o.n, seen[key][1] + n); continue; } (by[pd.pc] ||= []).push(seen[key] = [+k, n, pd]); }
   const order = ['barrels', 'scopes', 'tubes', 'arrows', 'blades', 'hafts', 'bowstrings', 'magazines', 'magazines_gl', 'batteries', 'guards', 'grips', 'stocks', 'frames', 'origins'];
   const lab = { barrels: P ? 'Cano' : 'Barrel', scopes: P ? 'Mira' : 'Sight', tubes: P ? 'Tubo' : 'Tube', arrows: P ? 'Flecha' : 'Arrow', blades: P ? 'Lâmina' : 'Blade', hafts: P ? 'Cabo' : 'Haft', bowstrings: P ? 'Corda' : 'String', magazines: P ? 'Carregador' : 'Magazine', magazines_gl: P ? 'Carregador' : 'Magazine', batteries: P ? 'Bateria' : 'Battery', guards: P ? 'Guarda' : 'Guard', grips: P ? 'Empunhadura' : 'Grip', stocks: P ? 'Coronha' : 'Stock', frames: P ? 'Vantagens principais (as duas colunas juntas)' : 'Main perks (both columns)', origins: P ? 'Origem' : 'Origin' };
   const ks = Object.keys(by).sort((a, b) => order.indexOf(a) - order.indexOf(b));
@@ -7700,7 +7701,7 @@ function cwPage() {
   ws.sort((a, b) => CW.so === 'a' ? a.d.n.localeCompare(b.d.n) : b.o.n - a.o.n || a.d.n.localeCompare(b.d.n));
   const grp = {}; for (const w of ws) (grp[w.d.tl || '?'] ||= []).push(w);
   const gl = Object.entries(grp).sort((a, b) => CW.so === 'a' ? a[0].localeCompare(b[0]) : Math.max(...b[1].map(w => w.o.n)) - Math.max(...a[1].map(w => w.o.n)));
-  const perks = w => { const by = {}; for (const [k, n] of Object.entries(w.o.p || {})) { const pd = D[k]; if (!pd?.n || !LC_PERK.test(pd.pc || '')) continue; (by[pd.pc] ||= []).push([+k, n, pd]); }
+  const perks = w => { const by = {}, seen = {}; for (const [k, n] of Object.entries(w.o.p || {})) { const pd = D[k]; if (!pd?.n || !LC_PERK.test(pd.pc || '')) continue; const key = pd.pc + '|' + pd.n; if (seen[key]) { seen[key][1] = Math.min(w.o.n, seen[key][1] + n); continue; } (by[pd.pc] ||= []).push(seen[key] = [+k, n, pd]); }
     const order = ['barrels', 'scopes', 'tubes', 'arrows', 'blades', 'hafts', 'bowstrings', 'magazines', 'magazines_gl', 'batteries', 'guards', 'grips', 'stocks', 'frames', 'origins'];
     return Object.keys(by).sort((a, b) => order.indexOf(a) - order.indexOf(b)).flatMap(pc => by[pc].sort((a, b) => b[1] - a[1]).slice(0, pc === 'frames' ? 2 : 1).map(x => [...x, pc])); };
   const have = w => { const xs = (w.hs || [w.h]).flatMap(h => mine[h] || []).filter(Boolean); if (!xs.length) return `<span class="cw-me no">${P ? 'não tenho' : 'not owned'}</span>`; if (!xs) return `<span class="cw-me no">${P ? 'não tenho' : 'not owned'}</span>`;
