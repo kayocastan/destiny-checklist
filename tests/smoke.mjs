@@ -131,12 +131,12 @@ async function runOne(name, { path = '/', auth = true, ls = {}, orla = 200, admi
     const dn = await page.evaluate(() => document.querySelector('.gm-conf')?.textContent || ''); if (!/1 arma melhorada|1 improved/.test(dn)) fail.push('melhorar selecionadas não terminou · ' + dn.slice(0, 80));
     await page.evaluate(() => document.querySelector('[data-apbx]')?.click()); await page.waitForTimeout(300);
     await page.evaluate(() => document.querySelector('.gm-mode [data-gm="all"]')?.click()); await page.waitForTimeout(300);
-    await page.evaluate(() => document.querySelector('[data-aplkall]')?.click()); await page.waitForTimeout(300);
-    if (!(await page.$('[data-aplkgo]'))) fail.push('trancar S e A: faltou a confirmação');
-    await page.evaluate(() => document.querySelector('[data-aplkgo]')?.click());
-    for (let t = 0; t < 30; t++) { if (await page.$('[data-aplkx]')) break; await page.waitForTimeout(300); }
-    const lk = await page.evaluate(() => document.querySelector('.lkb')?.textContent || ''); if (!/\d (trancada|trancadas|locked)/.test(lk)) fail.push('trancar S e A: ' + lk.slice(0, 80));
-    await page.evaluate(() => document.querySelector('[data-aplkx]')?.click());
+    await page.evaluate(() => document.querySelector('[data-lkb]')?.click()); await page.waitForTimeout(300);
+    if (!(await page.$('[data-lkbgo]'))) fail.push('travar S e A: faltou a confirmação');
+    await page.evaluate(() => document.querySelector('[data-lkbgo]')?.click());
+    for (let t = 0; t < 30; t++) { if (await page.$('[data-lkbx]')) break; await page.waitForTimeout(300); }
+    const lk = await page.evaluate(() => document.querySelector('.lkb')?.textContent || ''); if (!/\d (travadas|locked)/.test(lk)) fail.push('travar S e A: ' + lk.slice(0, 80));
+    await page.evaluate(() => document.querySelector('[data-lkbx]')?.click());
     await page.evaluate(() => document.querySelector('.gm-mode [data-gm="dup"]')?.click()); await page.waitForTimeout(300); await blank('repetidas');
     await page.evaluate(() => document.querySelector('[data-vw="v"]')?.click()); await page.waitForTimeout(300); await blank('onde: cofre');
     await page.evaluate(() => document.querySelector('[data-rap]')?.click()); await page.waitForTimeout(500); if (await page.$('.gm-sum')) fail.push('avaliar: botão não desligou');
