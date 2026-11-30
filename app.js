@@ -6201,7 +6201,8 @@ function apAvLoad(force) {
 // mesma "cara" de perk para a versão comum e a aprimorada (mesmo ícone)
 const apKeyF = h => { const e = entCache[lang]?.['DestinyInventoryItemDefinition:' + h]; return e?.ic || e?.n || 'h' + h; }, apKey = apKeyF;
 function apPerkLoad(ws) {
-  if (AP.pk || AP.av !== 'ok') return; AP.pk = true; const hs = new Set();
+  if (AP.av !== 'ok') return; if (!AP.pk) { AP.pk = true; AP.pkd = new Set(); } // carrega por arma (antes um 1º lote parcial travava o resto)
+  ws = ws.filter(x => !AP.pkd.has(x.iid)); if (!ws.length) return; ws.forEach(x => AP.pkd.add(x.iid)); const hs = new Set();
   for (const x of ws) { const so = RL.so?.[x.iid]?.sockets || []; so.forEach(s => s.plugHash && hs.add(s.plugHash)); Object.values(RAPP[x.iid] || {}).forEach(l => l.forEach(h => hs.add(h))); (rlFor(x.h) || []).forEach(e => e[0].forEach(h => hs.add(h))); }
   entities('DestinyInventoryItemDefinition', [...hs], lang).catch(() => {}).finally(() => { AP.pkOk = true; APC.clear(); if (tab === 'inv' || tab === 'vlt' || tab === 'novo') render(); });
 }
@@ -7070,7 +7071,7 @@ document.addEventListener('click', e => {
 });
 
 /* depuração: só com localStorage dc-debug = 1 (no aparelho do próprio usuário) */
-try { if (localStorage.getItem('dc-debug') === '1') window.__dpi = { invAll: () => invAll(), apEval: x => apEval(x), rlGrade: (i, h) => rlGrade(i, h), tierOf: x => tierOf(x), RL: () => RL, AP: () => AP }; } catch {}
+try { if (localStorage.getItem('dc-debug') === '1') window.__dpi = { invAll: () => invAll(), apEval: x => apEval(x), rlGrade: (i, h) => rlGrade(i, h), tierOf: x => tierOf(x), RL: () => RL, AP: () => AP, RAPP: () => RAPP, gmAlign: x => gmAlign(x, apEval(x)), ent: h => entCache[lang]?.['DestinyInventoryItemDefinition:' + h], apKey: h => apKey(h) }; } catch {}
 /* melhor Poder por espaço (0–7) para cada classe: armas valem para todas; armadura só da classe. Usado pela sessão para mostrar o que subiu */
 function pwSlots() {
   if (!have?.c || !profile?.characters?.data) return null; const all = invAll(), out = {};
