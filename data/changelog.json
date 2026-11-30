@@ -1,5 +1,53 @@
 [
  {
+  "id": "2026-11-30",
+  "de": "2026-11-22",
+  "ate": "2026-11-30",
+  "titulo": "Builds do clã, Importar do DIM e telas do seu jeito",
+  "itens": [
+   [
+    "🛠️",
+    "Builds do clã",
+    "Nova aba Clã › Builds: compartilhe um loadout do jogo ou uma build salva (botão ↗ Clã) com nome, comentário e tags como #pvp e #crota. Vote, comente, marque 👍 Eu uso e filtre por classe, subclasse e ordem. Os admins podem fixar as melhores no topo."
+   ],
+   [
+    "✅",
+    "Você tem X de Y",
+    "Cada build do clã mostra o quanto você consegue montar com a sua conta: igual, com trocas (arma do mesmo tipo ou conjunto de armadura parecido) ou faltando o exótico. Montar abre no Build Editor com as suas peças; Copiar e ajustar salva a sua versão ligada à original."
+   ],
+   [
+    "📥",
+    "Importar do DIM",
+    "No Build Editor, cole um link dim.gg: subclasse, aspectos, fragmentos, armas, exótico e artefato entram com o que você tem, e os mods aparecem listados para pôr no jogo."
+   ],
+   [
+    "📅",
+    "Builds na Grade",
+    "Quem cria a grade pode anexar até 3 builds do clã (o DPI sugere pelas tags da atividade). Elas aparecem no cartão da grade e na mensagem do Orla no Discord."
+   ],
+   [
+    "🎛️",
+    "Telas do seu jeito",
+    "Membros do clã podem ocultar e reordenar painéis pelo ⋯ no título, esconder as ilhas Ao vivo e Farm e ajustar tudo em ☰ › Personalizar telas. Vale no celular e no PC."
+   ],
+   [
+    "⚔️",
+    "Arsenal mais esperto",
+    "Tier S/A/B/C nas armas, espaço aberto sozinho ao mover, ações em lote na busca, atalhos de teclado, comparar lado a lado, atributos calculados, cofre em tabela e planilha, vendedores com “só o que falta” e modo farm para o clã."
+   ],
+   [
+    "☀️",
+    "Hoje",
+    "Itens novos da última partida, Sua última sessão acima de Esta semana, “Poder subiu” peça por peça, catalisadores com contagem (126/500 · 1 de 3) e a sessão certa em qualquer aparelho."
+   ],
+   [
+    "📘",
+    "Guia de uso",
+    "Página /ajuda com o passo a passo das telas, aberta também pelo menu ☰."
+   ]
+  ]
+ },
+ {
   "id": "2026-11-21",
   "de": "2026-11-15",
   "ate": "2026-11-21",
