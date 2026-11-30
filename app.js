@@ -7578,8 +7578,8 @@ function gmPrep(V) {
   if (RL.st !== 'ok') { if (!RL.st) setTimeout(rlLoad); return; }
   apAvLoad(); twLoad(); rapClan(); if (!PKN.done) pkLoad();
   const ws = V.filter(x => x.slot < 3 && !x.ex); if (AP.av !== 'ok') return; apPerkLoad(ws);
-  const rk = g => 'SABC'.indexOf(g), by = new Map();
-  for (const x of ws) { const e = apEval(x); if (!e.g) continue; if (e.plan?.length && !e.est && e.gc && e.gc !== e.g) GMX.up.set(x.iid, [e.gc, e.g]); if (!by.has(x.h)) by.set(x.h, []); by.get(x.h).push(x); }
+  const rk = g => g ? 'SABC'.indexOf(g) : 4, by = new Map(); // sem nota (fora da lista) também conta como repetida, por último
+  for (const x of ws) { const e = apEval(x); if (e.g && e.plan?.length && !e.est && e.gc && e.gc !== e.g) GMX.up.set(x.iid, [e.gc, e.g]); if (!by.has(x.h)) by.set(x.h, []); by.get(x.h).push(x); }
   for (const [h, xs] of by) { if (xs.length < 2) continue; xs.sort((a, b) => rk(apEval(a).g) - rk(apEval(b).g) || b.pw - a.pw); const jk = xs.slice(1).filter(x => !x.lk && !x.eq); jk.forEach(x => GMX.jk.add(x.iid)); GMX.dg.push({ h, xs, jk }); }
   GMX.dg.sort((a, b) => b.jk.length - a.jk.length || ivName(a.xs[0]).localeCompare(ivName(b.xs[0])));
 }
