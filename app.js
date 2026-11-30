@@ -5419,7 +5419,7 @@ async function ivLoadDet(iid) {
     const L = lang === 'pt' ? 'pt' : 'en', en = await entities('DestinyInventoryItemDefinition', plugs, L, true), sd = await entities('DestinyStatDefinition', Object.keys(st).map(Number), lang).catch(() => ({}));
     INV.det[iid] = { so, rp, st, en, sd, inst: r.instance?.data || null };
     // a nota/plano usam as opções de cada encaixe; sem elas (perfil não trouxe) o avaliador só via as ativas
-    RAPP[iid] = Object.fromEntries(Object.entries(rp).map(([k, v]) => [k, v.filter(p => p.canInsert !== false && p.enabled !== false).map(p => p.plugItemHash)])); if (ov) (RL.so ||= {})[iid] = { sockets: so }; apClear(iid);
+    RAPP[iid] = Object.fromEntries(Object.entries(rp).map(([k, v]) => [k, v.filter(p => p.canInsert !== false && p.enabled !== false).map(p => p.plugItemHash)])); (RL.so ||= {})[iid] = { sockets: so }; apClear(iid); if (tab === 'vlt' || tab === 'gclw') setTimeout(render); // dado do item é mais novo que o do perfil (a Bungie demora a atualizar o perfil): nota e listas usam ele
     const xi = ivFind(iid); if (xi && xi.slot < 3) siLoad(iid);
   } catch { INV.det[iid] = { err: true }; }
   if ($('ivdlg')?.open) ivDraw();
@@ -6030,18 +6030,21 @@ function rapAvail(iid) {
 // troca os perks pela API e confere no jogo (a Bungie demora a refletir: até 4 tentativas, 2,5 s entre elas)
 async function rapApply(x, plan) {
   const T = rapt(), ch = x.where !== 'v' ? x.where : Object.keys(profile.characters?.data || {})[0]; let ok = 0, i = 0, err = null;
+  // a Bungie pode devolver o item em cache (sem as trocas que acabaram de ser feitas): reaplica as já confirmadas em cima
+  const done = [], keep = so => { for (const [s2, h2] of done) if (so?.sockets?.[+s2]) so.sockets[+s2].plugHash = h2; return so; };
   for (const [si, h] of plan) {
     RAP.msg = { t: T.going(++i, plan.length) }; rapRedraw();
     // dado do DPI pode estar velho (trocou no jogo): confere o socket antes de mandar
     const fr = await bungie(`/Destiny2/${member.type}/Profile/${member.id}/Item/${x.iid}/?components=305`).catch(() => null), fso = fr?.sockets?.data;
-    if (fso) { (RL.so ||= {})[x.iid] = fso; if (fso.sockets?.[+si]?.plugHash === h) { ok++; continue; } }
+    if (fso) { (RL.so ||= {})[x.iid] = keep(fso); if (fso.sockets?.[+si]?.plugHash === h) { ok++; done.push([si, h]); continue; } }
     try { await wPost('/Destiny2/Actions/Items/InsertSocketPlugFree/', { plug: { socketIndex: +si, socketArrayType: 0, plugItemHash: h }, itemId: x.iid, characterId: ch }); }
-    catch (e) { if (+e?.code === 1679) { ok++; continue; } err = e; continue; } // 1679 = já está com essa vantagem
+    catch (e) { if (+e?.code === 1679) { ok++; done.push([si, h]); continue; } err = e; continue; } // 1679 = já está com essa vantagem
     let seen = false;
-    for (let t = 0; t < 4 && !seen; t++) { if (t) await new Promise(r => setTimeout(r, 2500)); const r = await bungie(`/Destiny2/${member.type}/Profile/${member.id}/Item/${x.iid}/?components=305`).catch(() => null); const so = r?.sockets?.data; if (so) { (RL.so ||= {})[x.iid] = so; seen = so.sockets?.[+si]?.plugHash === h; } }
+    for (let t = 0; t < 4 && !seen; t++) { if (t) await new Promise(r => setTimeout(r, 2500)); const r = await bungie(`/Destiny2/${member.type}/Profile/${member.id}/Item/${x.iid}/?components=305`).catch(() => null); const so = r?.sockets?.data; if (so) { (RL.so ||= {})[x.iid] = keep(so); seen = so.sockets?.[+si]?.plugHash === h; } }
     if (!seen) { const so = RL.so?.[x.iid]?.sockets; if (so?.[+si]) so[+si].plugHash = h; } // aceito pela Bungie, ainda sem refletir: mostra o novo perk
-    ok++;
+    ok++; done.push([si, h]); keep(RL.so?.[x.iid]);
   }
+  if (done.length) IVOV[x.iid] = { at: Date.now(), p: done.map(([si, h]) => [+si, h]) }; // o detalhe da arma também mostra as trocas enquanto a Bungie atualiza
   return { ok, err };
 }
 function rapSave(x, cols, fin) {
