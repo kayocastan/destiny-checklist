@@ -3032,3 +3032,4 @@ details.ivw-d>summary b{font-size:13.5px;color:var(--fg);white-space:nowrap;over
 .ivw-dc{color:var(--muted);font-size:12px;transition:transform .15s}
 details.ivw-d[open] .ivw-dc{transform:rotate(180deg)}
 .ivw-db{display:flex;flex-direction:column;gap:2px;padding:0 10px 9px 49px;font-size:12.5px;line-height:1.4;color:var(--muted)}
+.ivw-ds{align-items:start}
