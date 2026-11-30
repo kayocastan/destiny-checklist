@@ -131,6 +131,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/armaduras-do-cla",
+      "destination": "/index.html"
+    },
+    {
       "source": "/exoticos",
       "destination": "/index.html"
     },

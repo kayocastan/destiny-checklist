@@ -14,6 +14,7 @@ if (!ACC || !TOK) throw new Error('faltam CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API
 const BOTH = ['DestinyInventoryItemDefinition', 'DestinyActivityDefinition', 'DestinyDestinationDefinition', 'DestinyStatDefinition', 'DestinyLoadoutNameDefinition', 'DestinyMilestoneDefinition', 'DestinyEquipableItemSetDefinition'];
 const EN_ONLY = ['DestinyObjectiveDefinition', 'DestinyLocationDefinition'];
 const LC = { pt: 'pt-br', en: 'en' };
+const FMT = 2; // formato do resumo (compact.js); mudou → recarrega mesmo sem versão nova do manifesto (2 = raridade do item, q)
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
 async function cf(path, init = {}) {
@@ -69,7 +70,7 @@ async function main() {
         const v = JSON.stringify({ v: version, l }); await q("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", ['pat:' + lc, v]); log('padrões', lc, l.length, Math.round(v.length / 1024), 'KB');
       }
     } }
-  if (prev?.version === version && prev?.done && !process.env.FORCE) { log('manifesto já carregado:', version); if (twinsOld) await saveTwins(await getDefs('en', 'DestinyInventoryItemDefinition')); return; }
+  if (prev?.version === version && prev?.done && prev?.fmt === FMT && !process.env.FORCE) { log('manifesto já carregado:', version); if (twinsOld) await saveTwins(await getDefs('en', 'DestinyInventoryItemDefinition')); return; }
   log('manifesto', version, prev ? `(anterior: ${prev.version}, completo: ${prev.done})` : '(primeira carga)');
 
   // o que já está no banco (para gravar só o que mudou)
@@ -117,7 +118,7 @@ async function main() {
     log(`${type} ${lc}: ${Object.keys(defs).length} definições, ${rows.length} novas ou mudadas`);
     await flush(rows);
   }
-  const state = { version, done: pending === 0, total, written, pending, at: now };
+  const state = { version, fmt: FMT, done: pending === 0, total, written, pending, at: now };
   await q("INSERT OR REPLACE INTO meta (k, v) VALUES ('manifest', ?)", [JSON.stringify(state)]);
   log('fim:', JSON.stringify(state));
 }

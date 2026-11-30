@@ -375,6 +375,8 @@ async function socialBackfill(req, env, url) {
 // Roda no cron de hora em hora, um clã por vez, entre 05h e 23h (Brasília); cada clã guarda até onde já foi lido (socw).
 // "Popular no clã": uma vez por dia, lê as armas equipadas (e os perks encaixados) de cada membro de um clã que usa o site
 const errHits = new Map(); // limite simples por IP (por instância do worker)
+const ARMB = [3448274439, 3551918588, 14239492, 20886954, 1585787867]; // capacete, braços, peito, pernas, item de classe
+const ARMS = [2996146975, 392767087, 1943323491, 1735777505, 144602215, 4244567218]; // armas, vida, classe, granada, super, corpo a corpo
 async function clanRollsDaily(env) {
   const key = (await env.DB.prepare("SELECT v FROM meta WHERE k = 'bkey'").first().catch(() => null))?.v; if (!key) return;
   const now = Date.now(), rows = (await env.DB.prepare("SELECT uid, v FROM kv WHERE k = 'hours' AND uid LIKE 'clan:%' LIMIT 200").all().catch(() => ({ results: [] }))).results || [];
@@ -386,14 +388,21 @@ async function clanRollsDaily(env) {
     const fake = { headers: new Headers({ 'X-API-Key': key }) }, m = await bungie(fake, `/GroupV2/${g}/Members/?currentpage=1`).catch(() => null); if (!m) return;
     const mem = (m.results || []).map(x => x.destinyUserInfo).filter(u => u?.membershipId), st = [], W = new Set([1498876634, 2465295065, 953998645]); // cinética, energia, pesada
     let i = 0; await Promise.all(Array.from({ length: 6 }, async () => { while (i < mem.length) { const u = mem[i++];
-      const pr = await bungie(fake, `/Destiny2/${u.membershipType}/Profile/${u.membershipId}/?components=100,205,305`).catch(() => null); if (!pr) continue;
+      const pr = await bungie(fake, `/Destiny2/${u.membershipType}/Profile/${u.membershipId}/?components=100,200,205,305`).catch(() => null); if (!pr) continue;
       const lp = Date.parse(pr.profile?.data?.dateLastPlayed || '') || 0; if (lp && now - lp > 14 * 864e5) continue; // quem não joga há 14 dias não conta (o equipamento dele está parado)
       const so = pr.itemComponents?.sockets?.data || {};
+      // armadura, mods, subclasse e atributos de cada personagem (Armaduras do clã)
+      for (const [cid, c] of Object.entries(pr.characterEquipment?.data || {})) { const ch = pr.characters?.data?.[cid]; if (!ch) continue;
+        const by = Object.fromEntries((c.items || []).map(it => [it.bucketHash, it])), sub = by[3284755031]?.itemHash || 0;
+        const a = ARMB.map(b => { const it = by[b]; return it ? [it.itemHash, (so[it.itemInstanceId]?.sockets || []).map(x => x.plugHash).filter(Boolean)] : [0, []]; });
+        if (!a.some(x => x[0])) continue; const stt = {}; for (const k of ARMS) if (ch.stats?.[k] != null) stt[k] = ch.stats[k];
+        st.push(env.DB.prepare('INSERT INTO carm (g, mid, cid, c, s, a, st, t) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(g, mid, cid) DO UPDATE SET c = excluded.c, s = excluded.s, a = excluded.a, st = excluded.st, t = excluded.t').bind(g, u.membershipId, cid, ch.classType, sub, JSON.stringify(a), JSON.stringify(stt), now)); }
       for (const c of Object.values(pr.characterEquipment?.data || {})) for (const it of c.items || []) {
         if (!W.has(it.bucketHash) || !it.itemInstanceId) continue; const pk = (so[it.itemInstanceId]?.sockets || []).map(x => x.plugHash).filter(Boolean); if (!pk.length) continue;
         st.push(env.DB.prepare('INSERT INTO croll (g, mid, h, p, t) VALUES (?, ?, ?, ?, ?) ON CONFLICT(g, mid, h) DO UPDATE SET p = excluded.p, t = excluded.t').bind(g, u.membershipId, it.itemHash, pk.join(','), now));
       } } }));
     st.push(env.DB.prepare('DELETE FROM croll WHERE g = ? AND t < ?').bind(g, now - 14 * 864e5));
+    st.push(env.DB.prepare('DELETE FROM carm WHERE g = ? AND t < ?').bind(g, now - 14 * 864e5));
     st.push(env.DB.prepare('INSERT INTO kv (uid, k, v, t) VALUES (?, ?, ?, ?) ON CONFLICT(uid, k) DO UPDATE SET v = excluded.v, t = excluded.t').bind(r.uid, 'crollw', JSON.stringify({ w: now }), now));
     for (let k = 0; k < st.length; k += 100) await env.DB.batch(st.slice(k, k + 100));
     return; // um clã por rodada
@@ -624,6 +633,12 @@ export default {
         for (const x of r.results) { const o = w[x.h] ||= { n: 0, p: {} }; o.n++; for (const k of x.p.split(',')) o.p[k] = (o.p[k] || 0) + 1; }
         const m = (await env.DB.prepare('SELECT COUNT(DISTINCT mid) AS n FROM croll WHERE g = ?').bind(g).first().catch(() => null))?.n || 0; // membros com dados (denominador)
         return new Response(JSON.stringify({ w, m, at: Date.now() }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=1800', ...cors(req) } });
+      }
+      if (path === '/clan/armor' && req.method === 'GET') { // "Armaduras do clã": um registro por personagem (sem identificar o membro)
+        const g = new URL(req.url).searchParams.get('g') || ''; if (!/^\d{1,20}$/.test(g)) return json(req, { error: 'g' }, 400);
+        const r = await env.DB.prepare('SELECT c, s, a, st FROM carm WHERE g = ?').bind(g).all().catch(() => ({ results: [] }));
+        const l = (r.results || []).map(x => { try { return { c: x.c, s: x.s, a: JSON.parse(x.a), st: JSON.parse(x.st) }; } catch { return null; } }).filter(Boolean);
+        return new Response(JSON.stringify({ l, at: Date.now() }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=1800', ...cors(req) } });
       }
       if (path === '/chk' && req.method === 'GET') { // listas de coleta enxutas (Colecionáveis), geradas pelo script do manifesto
         const lc = new URL(req.url).searchParams.get('l') === 'pt' ? 'pt' : 'en', v = (await env.DB.prepare('SELECT v FROM meta WHERE k = ?').bind('chk:' + lc).first().catch(() => null))?.v;
