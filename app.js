@@ -7676,6 +7676,8 @@ function cwDetHTML(w) {
       <div class="cw-tip" role="tooltip">${pd.ic ? `<img src="${BNET}${pd.ic}" alt="">` : ''}<div><b>${esc(pd.n)}</b><small>${esc(lab[pc] || pc)}</small></div><p>${esc(pd.d || (P ? 'Sem descrição.' : 'No description.'))}</p><span class="cw-tn"><i class="cw-bar"><u style="width:${pc2}%"></u></i>${P ? `${n} de ${w.o.n} ${w.o.n === 1 ? 'membro' : 'membros'} que usam a arma (${pc2}%)` : `${n} of ${w.o.n} members using it (${pc2}%)`}</span></div></div>`; }).join('')}</div>`).join('')}</div></div>`;
 }
 const cwMore = (k, n) => n > CW_TOP ? `<button type="button" class="cw-more" data-cwmore="${esc(k)}">${CW.open.has(k) ? (lang === 'pt' ? '▴ Mostrar só as 10 mais usadas' : '▴ Top 10 only') : (lang === 'pt' ? `▾ Mostrar todas (${n})` : `▾ Show all (${n})`)}</button>` : '';
+// título da lista: tocar abre/fecha a lista inteira (atalho do "Mostrar todas" do rodapé)
+const cwHead = (k, t, n) => n > CW_TOP ? `<button type="button" class="cw-gh cw-ghb" data-cwmore="${esc(k)}" aria-expanded="${CW.open.has(k)}">${esc(t)} <small>${n}</small><span>${CW.open.has(k) ? (lang === 'pt' ? '▴ só as 10 mais usadas' : '▴ top 10') : (lang === 'pt' ? `▾ todas (${n})` : `▾ all (${n})`)}</span></button>` : `<div class="cw-gh">${esc(t)} <small>${n}</small></div>`;
 const cwCut = (k, l) => CW.open.has(k) ? l : l.slice(0, CW_TOP);
 function cwLoad() {
   const cl = RAP.cl; if (!cl || CW.busy || CW.defs) return; const hs = new Set(Object.keys(cl).map(Number));
@@ -7687,7 +7689,7 @@ function cwSlotsHTML(ws, m, perks, have) {
   const row = w => { const pk = perks(w), fixed = pk.length && pk.every(x => x[1] === w.o.n) && w.o.n > 1;
     return `<div class="cw-s${CW.x.has(w.h) ? ' on' : ''}" data-cwx="${w.h}" role="button" tabindex="0" aria-expanded="${CW.x.has(w.h)}">${w.d.ic ? `<img src="${BNET}${w.d.ic}" alt="" loading="lazy">` : '<span></span>'}<div class="cw-n"><b>${esc(w.d.n)}</b><small>${esc(w.d.tl || '')}</small></div><em class="cw-c" title="${P ? `${w.o.n} de ${m} membros` : `${w.o.n} of ${m}`}">${w.o.n}<small>/${m}</small></em>${have(w)}
       <div class="cw-pk">${fixed ? `<small>${P ? 'roll fixo' : 'fixed roll'}</small>` : pk.map(([k, n, pd, pc]) => `<span class="cw-p${pc === 'frames' ? ' t' : ''}" title="${esc(pd.n)} · ${Math.round(100 * n / w.o.n)}%">${pd.ic ? `<img src="${BNET}${pd.ic}" alt="${esc(pd.n)}">` : ''}<b>${Math.round(100 * n / w.o.n)}</b></span>`).join('')}</div></div>${CW.askF ? CW.askF(w) : ''}${CW.x.has(w.h) ? cwDetHTML(w) : ''}`; };
-  return `<div class="cw-cols">${S.map(([b, t]) => { const l = ws.filter(w => w.d.b === b), k = 's' + b; return `<div class="cw-col"><div class="cw-gh">${esc(t)} <small>${l.length}</small></div>${cwCut(k, l).map(row).join('') || `<p class="empty-msg">—</p>`}${cwMore(k, l.length)}</div>`; }).join('')}</div>`;
+  return `<div class="cw-cols">${S.map(([b, t]) => { const l = ws.filter(w => w.d.b === b), k = 's' + b; return `<div class="cw-col">${cwHead(k, t, l.length)}${cwCut(k, l).map(row).join('') || `<p class="empty-msg">—</p>`}${cwMore(k, l.length)}</div>`; }).join('')}</div>`;
 }
 function cwPage() {
   const P = lang === 'pt'; if (!member) return `<p class="empty-msg">${P ? 'Entre com a sua conta.' : 'Sign in first.'}</p>`;
@@ -7723,7 +7725,7 @@ function cwPage() {
       <label class="cw-f">${P ? 'Usada por' : 'Used by'}<select id="cwmn">${[1, 2, 3, 5].map(n => `<option value="${n}"${CW.mn === n ? ' selected' : ''}>${n === 1 ? (P ? 'qualquer um' : 'anyone') : (P ? `${n}+ membros` : `${n}+ members`)}</option>`).join('')}</select></label>
       <label class="cw-ck"><input type="checkbox" id="cwno"${CW.no ? ' checked' : ''}> ${P ? 'Só as que eu não tenho' : 'Only ones I don\'t have'}</label>
       <small>${P ? `${m} ${m === 1 ? 'membro' : 'membros'} · ${tot} armas · o que cada um tinha equipado nas leituras diárias dos últimos 14 dias` : `${m} members · ${tot} weapons · what each had equipped in daily reads over the last 14 days`}</small></div>
-    ${gl.length && CW.vw === 's' ? cwSlotsHTML(ws, m, perks, have) : gl.length ? `<div class="cw-list">${gl.map(([t, l]) => `<div class="cw-gh">${esc(t)} <small>${l.length}</small></div>${cwCut('t' + t, l).map(w => { const pct = Math.round(100 * w.o.n / Math.max(1, m)), pk = perks(w), fixed = pk.length && pk.every(x => x[1] === w.o.n) && w.o.n > 1;
+    ${gl.length && CW.vw === 's' ? cwSlotsHTML(ws, m, perks, have) : gl.length ? `<div class="cw-list">${gl.map(([t, l]) => `${cwHead('t' + t, t, l.length)}${cwCut('t' + t, l).map(w => { const pct = Math.round(100 * w.o.n / Math.max(1, m)), pk = perks(w), fixed = pk.length && pk.every(x => x[1] === w.o.n) && w.o.n > 1;
       return `<div class="cw-r${CW.x.has(w.h) ? ' on' : ''}" data-cwx="${w.h}" role="button" tabindex="0" aria-expanded="${CW.x.has(w.h)}">${w.d.ic ? `<img src="${BNET}${w.d.ic}" alt="" loading="lazy">` : '<span></span>'}<div class="cw-n"><b>${esc(w.d.n)}</b><small>${esc(w.d.tl || '')}</small></div>
         <div class="cw-use" title="${P ? `${w.o.n} de ${m} membros` : `${w.o.n} of ${m} members`}"><span class="cw-bar"><u style="width:${Math.max(3, pct)}%"></u></span><em>${w.o.n}<small>/${m}</small></em></div>
         <div class="cw-pk">${fixed ? `<small>${P ? 'roll fixo' : 'fixed roll'}</small>` : pk.map(([k, n, pd, pc]) => `<span class="cw-p${pc === 'frames' ? ' t' : ''}" title="${esc(pd.n)} · ${Math.round(100 * n / w.o.n)}%">${pd.ic ? `<img src="${BNET}${pd.ic}" alt="${esc(pd.n)}">` : esc(pd.n.slice(0, 2))}<b>${Math.round(100 * n / w.o.n)}</b></span>`).join('')}</div>${have(w)}</div>${askHTML(w)}${CW.x.has(w.h) ? cwDetHTML(w) : ''}`; }).join('')}${cwMore('t' + t, l.length)}`).join('')}</div>` : `<p class="empty-msg">${P ? 'Nada com esses filtros.' : 'Nothing with these filters.'}</p>`}
@@ -7731,7 +7733,7 @@ function cwPage() {
 }
 document.addEventListener('click', e => { if (tab !== 'gclw') return; const t = e.target;
   const b = t.closest('[data-cwvw]'); if (b) { CW.vw = b.dataset.cwvw; LS.set('dc-cwvw', CW.vw); render(); return; }
-  const mo = t.closest('[data-cwmore]'); if (mo) { const k = mo.dataset.cwmore; CW.open.has(k) ? CW.open.delete(k) : CW.open.add(k); render(); return; }
+  const mo = t.closest('[data-cwmore]'); if (mo) { const k = mo.dataset.cwmore, was = CW.open.has(k); was ? CW.open.delete(k) : CW.open.add(k); render(); if (was) { const h = $('list').querySelector(`.cw-ghb[data-cwmore="${CSS.escape(k)}"]`); if (h && h.getBoundingClientRect().top < 0) h.scrollIntoView({ block: 'start' }); } return; }
   const up = t.closest('[data-cwup]'); if (up) { CW.ask = CW.ask === up.dataset.cwup ? '' : up.dataset.cwup; render(); return; }
   if (t.closest('[data-cwno]')) { CW.ask = ''; render(); return; }
   const go = t.closest('[data-cwgo]'); if (go) { const x = ivFind(go.dataset.cwgo); CW.ask = ''; if (x) apOpt(x, apEval(x)).then(() => render()); else render(); return; }
