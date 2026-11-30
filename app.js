@@ -7658,7 +7658,7 @@ document.addEventListener('click', e => {
 document.addEventListener('toggle', e => { const d = e.target; if (!(d instanceof HTMLElement) || !d.matches?.('details.ivw-d') || d.classList.contains('pv')) return; INV.dop ||= new Set(); const k = +d.dataset.ivdc; d.open ? INV.dop.add(k) : INV.dop.delete(k); }, true);
 
 /* ---------- Clã › Armas do clã (beta): o que os membros usam equipado (leitura diária do servidor, perfis públicos, 14 dias) × o que você tem ---------- */
-var CW = { ty: '', no: false, so: 'n', defs: null, busy: false };
+var CW = { ty: '', no: false, so: 'n', mn: 2, defs: null, busy: false };
 function cwLoad() {
   const cl = RAP.cl; if (!cl || CW.busy || CW.defs) return; const hs = new Set(Object.keys(cl).map(Number));
   for (const o of Object.values(cl)) for (const k of Object.keys(o.p || {})) hs.add(+k);
@@ -7673,7 +7673,7 @@ function cwPage() {
   const m = RAP.clm || Math.max(...Object.values(cl).map(o => o.n)), mine = {}; for (const x of invAll()) if (x.slot < 3) (mine[x.h] ||= []).push(x);
   let ws = Object.entries(cl).map(([h, o]) => ({ h: +h, o, d: D[h] || {} })).filter(w => w.d.n);
   const types = [...new Set(ws.map(w => w.d.tl).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  if (CW.ty) ws = ws.filter(w => w.d.tl === CW.ty); if (CW.no) ws = ws.filter(w => !mine[w.h]);
+  const tot = ws.length; ws = ws.filter(w => w.o.n >= CW.mn); if (CW.ty) ws = ws.filter(w => w.d.tl === CW.ty); if (CW.no) ws = ws.filter(w => !mine[w.h]);
   ws.sort((a, b) => CW.so === 'a' ? a.d.n.localeCompare(b.d.n) : b.o.n - a.o.n || a.d.n.localeCompare(b.d.n));
   const grp = {}; for (const w of ws) (grp[w.d.tl || '?'] ||= []).push(w);
   const gl = Object.entries(grp).sort((a, b) => CW.so === 'a' ? a[0].localeCompare(b[0]) : Math.max(...b[1].map(w => w.o.n)) - Math.max(...a[1].map(w => w.o.n)));
@@ -7683,17 +7683,17 @@ function cwPage() {
   const have = w => { const xs = mine[w.h]; if (!xs) return `<div class="cw-me no"><b>${P ? 'Você não tem' : 'You don\'t have it'}</b></div>`;
     const ev = AP.av === 'ok' ? xs.map(x => [x, apEval(x)]) : [], rk = g => g ? 'SABC'.indexOf(g) : 9, best = ev.sort((a, b) => rk(a[1].gc) - rk(b[1].gc) || b[0].pw - a[0].pw)[0], bx = best?.[0] || xs[0], up = best && best[1].g && best[1].gc && best[1].g !== best[1].gc && best[1].plan?.length;
     return `<div class="cw-me has"><b>${P ? `Você tem ${xs.length} ${xs.length === 1 ? 'cópia' : 'cópias'}` : `You have ${xs.length}`}</b>${best?.[1].gc ? `<span>${P ? (xs.length > 1 ? 'melhor nota' : 'nota') : 'grade'} ${tierBadge(best[1].gc)}${up ? ` → ${tierBadge(best[1].g)} ${P ? 'ativando vantagens' : 'by activating perks'}` : ''} · ${esc(gmLoc(bx))}</span>` : `<span>${esc(gmLoc(bx))}</span>`}<button type="button" class="lbd-btn" data-iv="${bx.iid}">${P ? 'Abrir a minha' : 'Open mine'}</button></div>`; };
-  const tot = Object.keys(cl).length;
   return `<div class="cw-tb"><label class="cw-f">${P ? 'Tipo' : 'Type'}<select id="cwty"><option value="">${P ? 'Todos' : 'All'}</option>${types.map(t => `<option${CW.ty === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
       <label class="cw-f">${P ? 'Ordenar' : 'Sort'}<select id="cwso"><option value="n"${CW.so === 'n' ? ' selected' : ''}>${P ? 'Mais usadas' : 'Most used'}</option><option value="a"${CW.so === 'a' ? ' selected' : ''}>${P ? 'Nome' : 'Name'}</option></select></label>
+      <label class="cw-f">${P ? 'Usada por' : 'Used by'}<select id="cwmn">${[1, 2, 3, 5].map(n => `<option value="${n}"${CW.mn === n ? ' selected' : ''}>${n === 1 ? (P ? 'qualquer um' : 'anyone') : (P ? `${n}+ membros` : `${n}+ members`)}</option>`).join('')}</select></label>
       <label class="cw-ck"><input type="checkbox" id="cwno"${CW.no ? ' checked' : ''}> ${P ? 'Só as que eu não tenho' : 'Only ones I don\'t have'}</label>
       <small>${P ? `${m} ${m === 1 ? 'membro' : 'membros'} com perfil público · ${tot} armas · equipadas nos últimos 14 dias · atualiza 1× por dia` : `${m} public members · ${tot} weapons · equipped in the last 14 days · daily`}</small></div>
     ${gl.length ? gl.map(([t, l]) => `<section class="cw-g"><span class="sea-k">${esc(t)} · ${l.length}</span>${l.map(w => { const pct = Math.round(100 * w.o.n / Math.max(1, m));
       return `<div class="cw-r"><img src="${BNET}${w.d.ic}" alt="" loading="lazy"><div class="cw-n"><b>${esc(w.d.n)}</b><div class="cw-use"><span class="cw-bar"><u style="width:${pct}%"></u></span><em>${P ? `${w.o.n} de ${m} usam` : `${w.o.n} of ${m} use it`}</em></div></div>
-        <div class="cw-pk"><small>${P ? 'Mais comuns no clã' : 'Most common in clan'}</small><div>${perks(w).map(([k, n, pd, pc]) => `<span class="cw-p${pc === 'frames' ? ' t' : ''}" title="${esc(pd.n)}">${pd.ic ? `<img src="${BNET}${pd.ic}" alt="">` : ''}${esc(pd.n)} <b>${Math.round(100 * n / w.o.n)}%</b></span>`).join('')}</div></div>${have(w)}</div>`; }).join('')}</section>`).join('') : `<p class="empty-msg">${P ? 'Nada com esses filtros.' : 'Nothing with these filters.'}</p>`}
+        ${(pk => pk.length && pk.every(x => x[1] === w.o.n) && w.o.n > 1 ? `<div class="cw-pk"><small>${P ? 'Roll fixo (todo mundo tem as mesmas vantagens)' : 'Fixed roll'}</small></div>` : `<div class="cw-pk"><small>${P ? 'Mais comuns no clã' : 'Most common in clan'}</small><div>${pk.map(([k, n, pd, pc]) => `<span class="cw-p${pc === 'frames' ? ' t' : ''}" title="${esc(pd.n)}">${pd.ic ? `<img src="${BNET}${pd.ic}" alt="">` : ''}${esc(pd.n)} <b>${Math.round(100 * n / w.o.n)}%</b></span>`).join('')}</div></div>`)(perks(w))}${have(w)}</div>`; }).join('')}</section>`).join('') : `<p class="empty-msg">${P ? 'Nada com esses filtros.' : 'Nothing with these filters.'}</p>`}
     <p class="cw-leg">${P ? 'Vantagens roxas = as duas principais (traços). % = quantos dos membros que usaram a arma tinham a vantagem.' : 'Purple = main perks (traits). % = share of members using the weapon who had the perk.'}</p>`;
 }
-document.addEventListener('change', e => { if (tab !== 'gclw') return; const t = e.target; if (t.id === 'cwty') { CW.ty = t.value; render(); } else if (t.id === 'cwso') { CW.so = t.value; render(); } else if (t.id === 'cwno') { CW.no = t.checked; render(); } });
+document.addEventListener('change', e => { if (tab !== 'gclw') return; const t = e.target; if (t.id === 'cwty') { CW.ty = t.value; render(); } else if (t.id === 'cwso') { CW.so = t.value; render(); } else if (t.id === 'cwno') { CW.no = t.checked; render(); } else if (t.id === 'cwmn') { CW.mn = +t.value; render(); } });
 
 // deslizar para o lado na lista troca de subaba; puxar para baixo no topo atualiza (só toque, só /beta)
 (() => {
