@@ -3094,3 +3094,8 @@ details.ivw-d[open] .ivw-dc{transform:rotate(180deg)}
 .cw-tip>div{display:flex;flex-direction:column;justify-content:center}.cw-tip b{font-size:14px;white-space:normal}.cw-tip small{color:var(--muted);font-size:11.5px}
 .cw-tip p{grid-column:1/-1;margin:4px 0 2px;line-height:1.45;color:color-mix(in srgb,var(--fg) 85%,var(--muted));white-space:normal}
 .cw-tn{grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-size:12px;color:#cbb1ff}.cw-tn .cw-bar{height:5px}
+/* cartão da vantagem: espera 180 ms com o mouse parado antes de abrir (toque/foco abre na hora) */
+.cw-tip{display:grid;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .1s ease,visibility 0s linear .1s}
+.cw-dp:hover .cw-tip{visibility:visible;opacity:1;transition:opacity .12s ease 180ms,visibility 0s linear 180ms}
+.cw-dp:focus .cw-tip,.cw-dp:focus-within .cw-tip{visibility:visible;opacity:1;transition:none}
+@media (prefers-reduced-motion:reduce){.cw-dp:hover .cw-tip{transition:visibility 0s linear 180ms}}
