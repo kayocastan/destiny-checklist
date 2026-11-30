@@ -5536,7 +5536,7 @@ function ivDraw() {
   const canCls = c => x.slot < 3 || x.cls === 3 || x.cls === c.classType;
   d.innerHTML = `<div class="pf-box ivd-box"><button type="button" class="pf-x" aria-label="${esc(W.giClose)}">✕</button>
     <header class="ivd-hd${x.ex ? ' ex' : ''}">${D.ic ? `<img src="${BNET}${D.ic}" alt="">` : ''}<div><small>${esc([x.ex ? 'Exótico' : '', D.tl, T.slots[x.slot]].filter(Boolean).join(' · '))}</small><h1>${esc(D.n || '…')}</h1><span class="ivd-ch">${x.slot < 3 && D.n ? wishBtn({ h: x.h, n: D.n, ic: D.ic, tl: D.tl }) : ''}${wishC}${copies > 1 ? `<span class="tag-b">${esc(T.copies(copies))}</span>` : ''}</span></div><b class="ivd-pw">${x.pw ? '✦ ' + x.pw : ''}<small>${esc(loc)}</small></b></header>
-    <div class="ivd-body"><div class="ivd-main"><div>${perks}</div><div>${stats}</div></div>
+    <div class="ivd-body"><div class="ivd-main${x.slot < 3 ? ' w' : ''}"><div>${perks}</div><div>${stats}</div></div>
     <aside class="ivd-side"><span class="sea-k">${esc(T.equip)} <small class="lb-beta">${esc(T.beta)}</small></span><div class="ivd-row">${chars.map(c => btn(c.characterId, true, W.classes[c.classType], !canCls(c) || (x.eq && x.where === c.characterId))).join('')}</div>
       <span class="sea-k">${esc(T.move)}</span><div class="ivd-row">${x.where !== 'v' ? btn('v', false, T.vaultTo) : ''}${chars.filter(c => c.characterId !== x.where).map(c => btn(c.characterId, false, W.classes[c.classType])).join('')}</div>
       ${ivMsgH()}
@@ -6023,8 +6023,11 @@ async function rapApply(x, plan) {
   const T = rapt(), ch = x.where !== 'v' ? x.where : Object.keys(profile.characters?.data || {})[0]; let ok = 0, i = 0, err = null;
   for (const [si, h] of plan) {
     RAP.msg = { t: T.going(++i, plan.length) }; rapRedraw();
+    // dado do DPI pode estar velho (trocou no jogo): confere o socket antes de mandar
+    const fr = await bungie(`/Destiny2/${member.type}/Profile/${member.id}/Item/${x.iid}/?components=305`).catch(() => null), fso = fr?.sockets?.data;
+    if (fso) { (RL.so ||= {})[x.iid] = fso; if (fso.sockets?.[+si]?.plugHash === h) { ok++; continue; } }
     try { await wPost('/Destiny2/Actions/Items/InsertSocketPlugFree/', { plug: { socketIndex: +si, socketArrayType: 0, plugItemHash: h }, itemId: x.iid, characterId: ch }); }
-    catch (e) { err = e; continue; }
+    catch (e) { if (+e?.code === 1679) { ok++; continue; } err = e; continue; } // 1679 = já está com essa vantagem
     let seen = false;
     for (let t = 0; t < 4 && !seen; t++) { if (t) await new Promise(r => setTimeout(r, 2500)); const r = await bungie(`/Destiny2/${member.type}/Profile/${member.id}/Item/${x.iid}/?components=305`).catch(() => null); const so = r?.sockets?.data; if (so) { (RL.so ||= {})[x.iid] = so; seen = so.sockets?.[+si]?.plugHash === h; } }
     if (!seen) { const so = RL.so?.[x.iid]?.sockets; if (so?.[+si]) so[+si].plugHash = h; } // aceito pela Bungie, ainda sem refletir: mostra o novo perk
@@ -6865,6 +6868,11 @@ function siStatsHTML(x, det, sk) {
     return `<button type="button" class="ivd-st si-r${INV.stSel === s ? ' on' : ''}" data-sist="${s}"><span>${esc(r.n)}</span>${seg}<b>${gp && pv ? all + pv : all}</b>${delta}</button>${det2}`;
   };
   const main = rows.filter(r => !r.hid), hid = rows.filter(r => r.hid);
+  if (x.slot < 3) { // versão simples (como no jogo): nome · barra · número, prévia em verde/vermelho
+    const cl = r => { const s = r.h, all = r.hid ? siVal(si, s, tot(s)) : (si.g.t[s] && Math.abs(siVal(si, s, tot(s)) - r.v) <= 1 ? siVal(si, s, tot(s)) : r.v), pv = gp && si.g.t[s] ? siVal(si, s, totP(s)) - siVal(si, s, tot(s)) : 0, nb = STAT_NOBAR.has(s);
+      return `<div class="ivs-r${pv ? ' pv' : ''}"><span>${esc(r.n)}</span>${nb ? '<i></i>' : `<i class="ivs-bar"><u style="width:${Math.max(0, Math.min(100, all + Math.min(0, pv)))}%"></u>${pv > 0 ? `<u class="up" style="width:${Math.min(pv, 100 - all)}%"></u>` : pv < 0 ? `<u class="dn" style="width:${-pv}%"></u>` : ''}</i>`}<b>${all + pv}${pv ? `<small class="${pv > 0 ? 'up' : 'dn'}">${pv > 0 ? '+' : ''}${pv}</small>` : ''}</b></div>`; };
+    return `<div class="ivs"><span class="sea-k">${esc(T.stats)}${sw ? ` <small class="si-pv">${esc(P ? `prévia com ${det.en[sw.h]?.n || ''}` : `preview with ${det.en[sw.h]?.n || ''}`)}</small>` : ''}</span><div class="ivs-g">${main.map(cl).join('')}</div>${hid.length ? `<details class="ivs-h"><summary>${P ? 'Atributos escondidos' : 'Hidden stats'}</summary><div class="ivs-g">${hid.map(cl).join('')}</div></details>` : ''}</div>`;
+  }
   return `<div class="si-wrap"><span class="sea-k">${esc(T.stats)}</span><div class="si-lg"><span><u class="b"></u>${P ? 'base' : 'base'}</span><span><u class="p"></u>${P ? 'vantagens' : 'perks'}</span><span><u class="m"></u>${P ? 'obra-prima' : 'masterwork'}</span><span><u class="n"></u>${P ? 'perde' : 'loss'}</span></div>${sw ? `<small class="si-pv">${esc(P ? `Prévia com ${det.en[sw.h]?.n || ''} no lugar de ${det.en[det.so[sw.i].plugHash]?.n || ''}` : `Preview with ${det.en[sw.h]?.n || ''} instead of ${det.en[det.so[sw.i].plugHash]?.n || ''}`)}</small>` : ''}${main.map(line).join('')}${hid.length ? `<span class="sea-k">${P ? 'Escondidos · o jogo não mostra' : 'Hidden · not shown in game'}</span>${hid.map(line).join('')}` : ''}<small class="lbd-n">${P ? 'Toque num atributo para ver quanto cada peça soma de verdade. Carregador (≈) pode diferir do jogo.' : 'Tap a stat to see what each piece really adds. Magazine (≈) may differ from the game.'}</small></div>`;
 }
 
@@ -7507,11 +7515,13 @@ function ivwColsHTML(x, det, cols, rlL, isWish) {
   const popOn = !!LS.get('dc-ivpop', false); if (popOn) rapClan(); const cl = popOn ? RAP.cl?.[x.h] : null, pk = {};
   if (cl) for (const [h, n] of Object.entries(cl.p || {})) { const k = apKey(+h); pk[k] = (pk[k] || 0) + n; }
   const pct = h => cl && cl.n ? Math.round(100 * (pk[apKey(h)] || 0) / cl.n) : null;
-  return `<div class="ivw-cols">${cols.map((o, ci) => { const opts = [...new Set([o.s.plugHash, ...(det.rp[o.i] || []).map(p => p.plugItemHash)])].filter(h => det.en[h]);
-    return `<div class="ivw-col"><small>${esc(lab[ci])}</small>${opts.map(h => { const pd = det.en[h], on = h === o.s.plugHash, sel = INV.perk === h && INV.pcol === o.i;
-      return `<button type="button" class="ivw-p${on ? ' on' : ' alt'}${sel ? ' sel' : ''}${isWish(pd) ? ' w' : ''}" data-ivperk="${h}" data-ivcol="${o.i}"${on ? ` data-ivsock="${o.i}"` : ''} title="${esc(pd.n)}">${pd.ic ? `<img src="${BNET}${pd.ic}" alt="">` : '<i></i>'}<span>${esc(pd.n)}<small>${on ? (P ? 'ativa' : 'active') : (P ? 'toque para ativar' : 'tap to activate')}${cl ? (v => ` <em class="ivw-pop${v >= 50 ? ' hi' : ''}" title="${P ? `${v}% dos membros que usaram esta arma` : `${v}% of members using it`}" style="--v:${v}%">👥 ${v}%</em>`)(pct(h)) : ''}</small></span>${rec.has(apKey(h)) ? `<b class="ivw-ck" aria-label="${P ? 'recomendada' : 'recommended'}">✓</b>` : ''}</button>`; }).join('')}</div>`; }).join('')}</div>
-    ${popOn ? `<p class="ivw-popn">👥 ${RAP.cl === null ? (P ? 'Carregando a popularidade no clã…' : 'Loading…') : cl ? (P ? `${cl.n} ${cl.n === 1 ? 'membro do clã usou' : 'membros do clã usaram'} esta arma nos últimos 14 dias (armas equipadas, perfis públicos). O % é quantos deles usavam cada vantagem.` : `${cl.n} clan members used this weapon in the last 14 days.`) : (P ? 'Ninguém do clã usou esta arma equipada nos últimos 14 dias.' : 'No clan member used it in the last 14 days.')}</p>` : ''}
-    <div class="ivw-leg"><span><i class="a"></i>${P ? 'ativa' : 'active'}</span><span><i class="b"></i>${P ? 'a cópia tem, mas não está ativa' : 'rolled, not active'}</span><span><b class="ivw-ck">✓</b>${P ? 'no roll recomendado' : 'in recommended roll'}</span></div>`;
+  // como na tela do jogo: colunas lado a lado, a ativa em cima (maior) e as outras opções da cópia embaixo
+  return `<div class="ivg">${cols.map((o, ci) => { const opts = [...new Set([o.s.plugHash, ...(det.rp[o.i] || []).map(p => p.plugItemHash)])].filter(h => det.en[h]);
+    return `<div class="ivg-c"><small>${esc(lab[ci].replace(/ · principal$/, ''))}</small>${opts.map(h => { const pd = det.en[h], on = h === o.s.plugHash, sel = INV.perk === h && INV.pcol === o.i, v = cl ? pct(h) : null;
+      return `<button type="button" class="ivg-p${on ? ' on' : ''}${sel ? ' sel' : ''}${isWish(pd) ? ' w' : ''}" data-ivperk="${h}" data-ivcol="${o.i}"${on ? ` data-ivsock="${o.i}"` : ''} title="${esc(pd.n)}${on ? (P ? ' (ativa)' : ' (active)') : ''}" aria-label="${esc(pd.n)}${on ? (P ? ', ativa' : ', active') : ''}">${pd.ic ? `<img src="${BNET}${pd.ic}" alt="">` : '<i></i>'}${rec.has(apKey(h)) ? '<b class="ivw-ck" aria-hidden="true">✓</b>' : ''}${v != null ? `<em class="ivg-pop${v >= 50 ? ' hi' : ''}">${v}%</em>` : ''}</button>`; }).join('')}</div>`; }).join('')}</div>
+    ${INV.perk ? '' : `<p class="ivg-hint">${P ? 'Toque numa vantagem para ver o que ela faz, a prévia nos atributos e o botão de ativar.' : 'Tap a perk to see what it does, a stat preview and the activate button.'}</p>`}
+    ${popOn ? `<p class="ivw-popn">👥 ${RAP.cl === null ? (P ? 'Carregando a popularidade no clã…' : 'Loading…') : cl ? (P ? `% = quantos dos ${cl.n} ${cl.n === 1 ? 'membro' : 'membros'} do clã que usaram esta arma nos últimos 14 dias tinham a vantagem (armas equipadas, perfis públicos).` : `% of the ${cl.n} clan members who used this weapon in the last 14 days.`) : (P ? 'Ninguém do clã usou esta arma equipada nos últimos 14 dias.' : 'No clan member used it in the last 14 days.')}</p>` : ''}
+    <div class="ivw-leg"><span><i class="a"></i>${P ? 'ativa' : 'active'}</span><span><i class="b"></i>${P ? 'outra opção da cópia' : 'other option on this copy'}</span><span><b class="ivw-ck">✓</b>${P ? 'recomendada' : 'recommended'}</span></div>`;
 }
 function ivwRecHTML(x, det, e2, rlL) {
   const P = lang === 'pt'; if (!e2?.e || x.ex) return '';
@@ -7529,7 +7539,7 @@ function ivwRecHTML(x, det, e2, rlL) {
 }
 async function ivPerkSwap(iid, col, h) { const x = ivFind(iid); if (!x || INV.busy) return; const P = lang === 'pt'; INV.busy = true; INV.msg = { t: P ? 'Ativando a vantagem…' : 'Activating perk…' }; ivDraw();
   const r = await rapApply(x, [[col, h]]); INV.busy = false; apClear(x.iid); delete INV.det[x.iid]; INV.perk = null; INV.pcol = null;
-  INV.msg = r.ok ? { t: P ? 'Vantagem ativada no jogo.' : 'Perk activated.' } : { bad: true, t: wMsg(r.err) }; await ivLoadDet(x.iid); ivDraw(); render(); }
+  INV.msg = r.ok ? { t: P ? 'Vantagem ativa no jogo (a tela foi atualizada com o que está no jogo agora).' : 'Perk active in game (screen refreshed).' } : { bad: true, t: wMsg(r.err) }; await ivLoadDet(x.iid); ivDraw(); render(); }
 async function ivRecGo(iid) { const x = ivFind(iid); if (!x || INV.busy) return; const e2 = apEval(x); if (!e2?.plan?.length) return; const P = lang === 'pt'; INV.busy = true; INV.msg = { t: P ? 'Trocando para o roll recomendado…' : 'Switching…' }; ivDraw();
   const r = await apOpt(x, e2); INV.busy = false; delete INV.det[x.iid]; INV.msg = r.ok ? { t: P ? `Pronto: ${r.ok} ${r.ok === 1 ? 'vantagem ativada' : 'vantagens ativadas'}.` : 'Done.' } : { bad: true, t: wMsg(r.err) }; await ivLoadDet(x.iid); ivDraw(); }
 

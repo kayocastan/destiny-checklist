@@ -2941,3 +2941,29 @@ dialog.pf#lydlg{width:min(560px,calc(100vw - 32px))}
 .ivw-pop.hi{color:#fff}
 
 .ivw-popn{margin:6px 0 0;font-size:12.5px;color:var(--muted)}
+/* detalhe da arma: vantagens em linha como no jogo + atributos simples embaixo */
+.ivd-main.w{grid-template-columns:1fr;gap:16px}
+.ivg{display:flex;flex-wrap:wrap;gap:6px 4px;padding:12px 10px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,color-mix(in srgb,var(--fg) 4%,transparent),transparent)}
+.ivg-c{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:68px;flex:1 1 68px;padding:0 4px}
+.ivg-c+.ivg-c{border-left:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.ivg-c>small{font:600 10px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);text-align:center;min-height:2.4em;line-height:1.2}
+.ivg-p{position:relative;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;border:1px dashed color-mix(in srgb,var(--fg) 30%,transparent);background:color-mix(in srgb,var(--fg) 6%,transparent);cursor:pointer;opacity:.72;transition:opacity .12s,transform .12s}
+.ivg-p:hover{opacity:1;transform:scale(1.06)}
+.ivg-p img,.ivg-p>i{width:36px;height:36px;border-radius:50%}
+.ivg-p.on{width:54px;height:54px;opacity:1;border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 22%,#0b1520);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent)}
+.ivg-p.on img{width:42px;height:42px}
+.ivg-p.sel{outline:2px solid #f2d36b;outline-offset:3px;opacity:1}
+.ivg-p .ivw-ck{top:-5px;right:-5px;width:16px;height:16px;font-size:10px;line-height:16px}
+.ivg-pop{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);font:600 9.5px var(--mono);font-style:normal;padding:0 4px;border-radius:5px;color:#cbb1ff;background:#1d1630;border:1px solid rgba(180,140,255,.4);white-space:nowrap}
+.ivg-pop.hi{color:#fff;background:#5b3fa0}
+.ivg-hint{margin:6px 2px 0;font-size:12.5px;color:var(--muted)}
+.ivs{display:grid;gap:6px}
+.ivs-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 22px}
+.ivs-r{display:grid;grid-template-columns:minmax(0,118px) minmax(0,1fr) 54px;gap:10px;align-items:center;font-size:13px}
+.ivs-r>span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ivs-r b{font:600 12.5px var(--mono);text-align:right}.ivs-r b small{margin-left:4px;font-size:11px}.ivs-r .up{color:#7fe08f}.ivs-r .dn{color:#ff8a7a}
+.ivs-bar{display:flex;height:7px;border-radius:2px;background:color-mix(in srgb,var(--muted) 18%,transparent);overflow:hidden}
+.ivs-bar u{display:block;height:100%;background:#dbe3ec}.ivs-bar u.up{background:#7fe08f}.ivs-bar u.dn{background:#ff8a7a}
+:root[data-theme="light"] .ivs-bar u{background:#5b6b7c}:root[data-theme="light"] .ivs-bar u.up{background:#2e9e4a}:root[data-theme="light"] .ivs-bar u.dn{background:#d0503f}
+.ivs-h summary{cursor:pointer;font-size:12.5px;color:var(--muted);margin:4px 0}
+@media (max-width:640px){.ivs-g{grid-template-columns:1fr}.ivg{flex-wrap:nowrap;overflow-x:auto}.ivg-c{min-width:62px}}
