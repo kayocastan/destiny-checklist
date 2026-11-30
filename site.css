@@ -3149,3 +3149,5 @@ details.ivw-d[open] .ivw-dc{transform:rotate(180deg)}
 .ca-ar{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:10px;align-items:center;font-size:13px}.ca-ar b{font-weight:600}.ca-ar small{display:block;color:var(--muted);font-size:12px}.ca-ar .cw-bar{height:6px}
 .ca-call{border:1px solid rgba(242,211,107,.45);background:rgba(242,211,107,.07);border-radius:10px;padding:9px 12px;font-size:12.5px}
 @media (max-width:900px){.ca-grid,.ca-st{grid-template-columns:1fr}.ca-mods{grid-template-columns:1fr 1fr}.ca-mc{border-bottom:1px solid var(--line)}.ca-r{grid-template-columns:36px minmax(0,1fr) auto}.ca-r .ca-use{grid-column:2/-1;grid-row:2}.ca-tb>small{margin-left:0}.ca-sd{padding-left:14px}}
+.cw-n .wish-b,.ca-rn .wish-b,.ca-sp .wish-b{display:inline-grid;width:20px;height:20px;font-size:11px;margin-left:6px;vertical-align:middle}
+.cw-n b{display:flex;align-items:center;gap:0}.cw-n b>.wish-b{flex:none}
