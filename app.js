@@ -5157,12 +5157,12 @@ function ownedSetSlots(list, cls) {
 let goalLoading = false;
 const CSRC = LS.get('dc-csrc', {});
 // onde dropa uma arma: a "Fonte" da Coleção; sem ela (arma relançada com hash novo), a fonte da outra versão com o mesmo nome
-const WSRC = LS.get('dc-wsrc1', {}), WSRC_P = new Set();
+const WSRC = LS.get('dc-wsrc2', {}), WSRC_P = new Set();
 function wpnSrc(h) {
   const k = h + ':' + lang; if (WSRC[k] != null) return WSRC[k]; if (WSRC_P.has(k)) return null; WSRC_P.add(k); if (!AP.tw) twLoad();
-  (async () => { const tryH = async x => { if (COLL[x] === undefined) { const d = await idef(x).catch(() => null); COLL[x] = d?.c || 0; } return COLL[x] ? (await collSrc(x)) || '' : ''; };
+  (async () => { const tryH = async x => { if (COLL[x] === undefined) { const d = await idef(x).catch(() => null); COLL[x] = d?.c || 0; } const v = COLL[x] ? (await collSrc(x)) || '' : ''; return /aleat[óo]ri|random perks|readquiri|reacquir/i.test(v) ? '' : v; }; // "Vantagens aleatórias: não pode ser readquirido" não é fonte
     let v = await tryH(h); if (!v) { for (let i = 0; i < 20 && !AP.tw; i++) await new Promise(r => setTimeout(r, 300)); for (const t of (TWN.get(String(h)) || []).filter(t => +t !== +h)) { v = await tryH(+t); if (v) break; } }
-    WSRC[k] = v || ''; try { LS.set('dc-wsrc1', WSRC); } catch {} if (tab === 'obj' || tab === 'gclw') render(); })().catch(() => { WSRC[k] = ''; });
+    WSRC[k] = v || ''; try { LS.set('dc-wsrc2', WSRC); } catch {} if (tab === 'obj' || tab === 'gclw') render(); })().catch(() => { WSRC[k] = ''; });
   return null;
 }
 function collSrc(h) { // "Fonte: ..." da coleção, no idioma do site
