@@ -426,7 +426,7 @@ async function socialDaily(env) {
 }
 async function socialHistory(env, key, g, from, to) {
   const fake = { headers: new Headers({ 'X-API-Key': key }) }, m = await bungie(fake, `/GroupV2/${g}/Members/?currentpage=1`).catch(() => null); if (!m) return;
-  const mem = (m.results || []).map(x => x.destinyUserInfo).filter(u => u?.membershipId), idMap = {}, on = {}, inst = {}, wc = {}, pr = {};
+  const mem = (m.results || []).map(x => x.destinyUserInfo).filter(u => u?.membershipId), idMap = {}, on = {}, inst = {}, wc = {}, pr = {}, wst = [];
   mem.forEach(u => idMap[u.membershipId] = u.membershipId);
   const pool = async (list, fn, n) => { let i = 0; await Promise.all(Array.from({ length: Math.min(n, list.length) }, async () => { while (i < list.length) await fn(list[i++]); })); };
   await pool(mem, async u => {
@@ -443,6 +443,11 @@ async function socialHistory(env, key, g, from, to) {
   const shared = Object.entries(inst).filter(([, v]) => v.m.size > 1);
   await pool(shared, async ([id, v]) => {
     const r = await fetch(`https://stats.bungie.net/Platform/Destiny2/Stats/PostGameCarnageReport/${id}/`, { headers: { 'X-API-Key': key } }).then(x => x.json()).then(j => j.Response).catch(() => null), ft = {};
+    // armas usadas (abates) por quem CONCLUIU a atividade: alimenta Clã › Armas do clã por atividade
+    const md = r?.activityDetails?.modes || [], cat = md.includes(84) ? 'trials' : md.includes(4) ? 'raid' : md.includes(82) ? 'dungeon' : md.includes(46) || md.includes(16) || md.includes(17) ? 'nf' : md.includes(63) || md.includes(75) ? 'gambit' : md.includes(5) ? 'pvp' : md.includes(18) || md.includes(3) ? 'strike' : 'other';
+    const act = r?.activityDetails?.directorActivityHash || r?.activityDetails?.referenceId || 0, at = Date.parse(r?.period || '') || Date.now();
+    for (const e of r?.entries || []) { const mid = idMap[e.player?.destinyUserInfo?.membershipId]; if (!mid || e.values?.completed?.basic?.value !== 1 || (e.values?.completionReason?.basic?.value ?? 0) !== 0) continue;
+      for (const wp of e.extended?.weapons || []) { const k = wp.values?.uniqueWeaponKills?.basic?.value || 0; if (wp.referenceId && k > 0) wst.push(env.DB.prepare('INSERT OR REPLACE INTO cwact (g, iid, mid, h, c, a, k, t) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(g, String(id), mid, wp.referenceId, cat, act, k, at)); } }
     for (const e of r?.entries || []) { const mid = idMap[e.player?.destinyUserInfo?.membershipId]; if (!mid) continue; const f = e.values?.fireteamId?.basic?.value ?? 't' + (e.values?.team?.basic?.value ?? ''), sec = e.values?.timePlayedSeconds?.basic?.value || 0; (ft[f] = ft[f] || {})[mid] = (ft[f][mid] || 0) + sec; }
     for (const grp of Object.values(ft)) { const ids = Object.keys(grp).sort(); if (ids.length < 2) continue;
       for (const x of ids) { const k = x + '|' + v.d; wc[k] = (wc[k] || 0) + grp[x]; }
@@ -451,6 +456,7 @@ async function socialHistory(env, key, g, from, to) {
   const q = sec => Math.round(sec / 900), st = []; // segundos → unidades de 15 min (mesma escala da importação)
   for (const [k, sec] of Object.entries(on)) { const [mid, d] = k.split('|'), n = q(sec); if (!n) continue; st.push(env.DB.prepare('INSERT INTO soc_on (g, mid, d, n, wc) VALUES (?, ?, ?, ?, ?) ON CONFLICT(g, mid, d) DO UPDATE SET n = n + excluded.n, wc = wc + excluded.wc').bind(g, mid, d, n, Math.min(n, q(wc[k] || 0)))); }
   for (const [k, sec] of Object.entries(pr)) { const [a, b, d] = k.split('|'), n = q(sec); if (n) st.push(env.DB.prepare('INSERT INTO soc_pair (g, a, b, d, n) VALUES (?, ?, ?, ?, ?) ON CONFLICT(g, a, b, d) DO UPDATE SET n = n + excluded.n').bind(g, a, b, d, n)); }
+  wst.push(env.DB.prepare('DELETE FROM cwact WHERE g = ? AND t < ?').bind(g, Date.now() - 14 * 864e5)); st.push(...wst);
   for (let i = 0; i < st.length; i += 100) await env.DB.batch(st.slice(i, i + 100));
 }
 async function sync(req, env) {
@@ -632,7 +638,12 @@ export default {
         const r = await env.DB.prepare('SELECT h, p FROM croll WHERE g = ?').bind(g).all().catch(() => ({ results: [] })), w = {};
         for (const x of r.results) { const o = w[x.h] ||= { n: 0, p: {} }; o.n++; for (const k of x.p.split(',')) o.p[k] = (o.p[k] || 0) + 1; }
         const m = (await env.DB.prepare('SELECT COUNT(DISTINCT mid) AS n FROM croll WHERE g = ?').bind(g).first().catch(() => null))?.n || 0; // membros com dados (denominador)
-        return new Response(JSON.stringify({ w, m, at: Date.now() }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=1800', ...cors(req) } });
+        // por atividade (concluídas, em grupo do clã): [tipo, atividade, arma, membros, abates] e membros por tipo/atividade
+        const ar = (await env.DB.prepare('SELECT c, a, h, COUNT(DISTINCT mid) AS n, SUM(k) AS k FROM cwact WHERE g = ? GROUP BY c, a, h').bind(g).all().catch(() => ({ results: [] }))).results || [];
+        const am = (await env.DB.prepare('SELECT c, a, COUNT(DISTINCT mid) AS n FROM cwact WHERE g = ? GROUP BY c, a').bind(g).all().catch(() => ({ results: [] }))).results || [];
+        const cm = (await env.DB.prepare('SELECT c, COUNT(DISTINCT mid) AS n FROM cwact WHERE g = ? GROUP BY c').bind(g).all().catch(() => ({ results: [] }))).results || [];
+        const ac = (await env.DB.prepare('SELECT c, h, COUNT(DISTINCT mid) AS n, SUM(k) AS k FROM cwact WHERE g = ? GROUP BY c, h').bind(g).all().catch(() => ({ results: [] }))).results || [];
+        return new Response(JSON.stringify({ w, m, a: ar.map(x => [x.c, x.a, x.h, x.n, x.k]), am: am.map(x => [x.c, x.a, x.n]), ac: ac.map(x => [x.c, x.h, x.n, x.k]), cm: Object.fromEntries(cm.map(x => [x.c, x.n])), at: Date.now() }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=1800', ...cors(req) } });
       }
       if (path === '/clan/armor' && req.method === 'GET') { // "Armaduras do clã": um registro por personagem (sem identificar o membro)
         const g = new URL(req.url).searchParams.get('g') || ''; if (!/^\d{1,20}$/.test(g)) return json(req, { error: 'g' }, 400);
