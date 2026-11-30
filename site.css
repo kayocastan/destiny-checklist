@@ -3152,3 +3152,4 @@ details.ivw-d[open] .ivw-dc{transform:rotate(180deg)}
 .cw-n .wish-b,.ca-rn .wish-b,.ca-sp .wish-b{display:inline-grid;width:20px;height:20px;font-size:11px;margin-left:6px;vertical-align:middle}
 .cw-n b{display:flex;align-items:center;gap:0}.cw-n b>.wish-b{flex:none}
 .ca-src{color:#9fd3ff!important}.wo-src{white-space:normal}
+.cw-src{margin:0 0 8px;font-size:13px;color:#9fd3ff}.cw-src a{color:var(--acc)}
