@@ -16,6 +16,11 @@
     "Com Avaliar rolls ligado, cada arma mostra a nota atual e um selo →A ou →S quando sobe só ativando vantagens que já tem. Em \"Só com upgrade\" você marca quais armas quer, confere todas as trocas e melhora de uma vez. Em \"Repetidas\", o DPI sugere qual cópia guardar e quais marcar como lixo."
    ],
    [
+    "🔫",
+    "Armas do clã",
+    "Nova aba Clã › Armas do clã: as armas que os membros mais usam equipadas, top 10 por tipo (ou por Cinética · Energia · Pesada), com as vantagens mais comuns e se você tem a arma e com qual nota. Toque numa arma para ver todas as vantagens que o clã usa nela, com descrição e %."
+   ],
+   [
     "🎯",
     "Detalhe da arma como no jogo",
     "Vantagens em linha com ícones, a descrição de cada uma, prévia ao tocar numa opção e atributos mais simples. O ✓ verde marca o melhor roll possível com aquela cópia. Também corrigimos o erro ao ativar vantagem quando ela já estava ativa no jogo."
