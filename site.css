@@ -2901,3 +2901,36 @@ dialog.pf#lydlg{width:min(560px,calc(100vw - 32px))}
 .ly-sw{width:40px;height:22px;border-radius:11px;border:0;padding:0;background:var(--line);position:relative;cursor:pointer}.ly-sw i{position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#cfd8e2;transition:left .15s}
 .ly-sw.on{background:var(--acc)}.ly-sw.on i{left:21px;background:#0b1017}.ly-sw:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .ly-foot{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+/* Avaliar rolls: botão ligado bem visível */
+.rl-ap.on,.rl-ap[aria-pressed="true"]{background:#7fe08f;color:#0b1a10;outline:2px solid #7fe08f;outline-offset:2px;box-shadow:0 0 0 5px rgba(127,224,143,.18),0 0 22px rgba(127,224,143,.45)}
+.rl-ap small{display:inline-flex;align-items:center;gap:5px;justify-content:center}
+.rl-apdot{width:7px;height:7px;border-radius:50%;background:#0b1a10;animation:rlapP 1.4s ease-in-out infinite}
+@keyframes rlapP{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.rl-apdot{animation:none}}
+/* tela da arma: avaliação e vantagens */
+.ivw-top{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.ivw-tier{position:relative;display:flex;align-items:center;gap:12px;border:1px solid color-mix(in srgb,var(--g) 55%,var(--line));border-radius:12px;padding:8px 12px;background:color-mix(in srgb,var(--g) 9%,transparent)}
+.ivw-tier>i{font:700 26px/1 var(--display);font-style:normal;color:#111;background:var(--g);border-radius:8px;min-width:38px;height:38px;display:grid;place-items:center;flex:none}
+.ivw-tier>span{display:flex;flex-direction:column;font-size:13px;color:var(--muted);min-width:0}.ivw-tier b{font-family:var(--display);font-size:17px;color:var(--fg)}.ivw-tier em{font-style:normal;color:#f2d36b}
+.ivw-how{margin-left:auto;align-self:flex-start}.ivw-how summary{list-style:none;cursor:pointer;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:13px;color:var(--muted)}.ivw-how summary::-webkit-details-marker{display:none}
+.ivw-how ul{position:absolute;right:8px;top:44px;z-index:5;margin:0;padding:10px 12px;list-style:none;width:min(320px,80vw);border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:0 12px 30px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:6px;font-size:13px}
+.ivw-how li{display:grid;grid-template-columns:26px 1fr;gap:8px;align-items:center}.ivw-how li i{font:700 14px var(--display);font-style:normal;color:#111;background:var(--g);border-radius:5px;text-align:center}
+.ivw-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:12.5px;color:var(--muted)}.ivw-bar .vl-seg{width:auto}.ivw-bar .vl-seg button{padding:4px 10px}
+.ivw-on{display:inline-flex;align-items:center;gap:6px;color:#7fe08f;font-weight:600}.ivw-on::before{content:"";width:8px;height:8px;border-radius:50%;background:#7fe08f;box-shadow:0 0 8px #7fe08f}.ivw-on.wait{color:var(--muted)}.ivw-on.wait::before{background:var(--muted);box-shadow:none}
+.ivw-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.ivw-col{display:flex;flex-direction:column;gap:6px;min-width:0}.ivw-col>small{font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.ivw-p{position:relative;display:flex;align-items:center;gap:7px;text-align:left;font:inherit;font-size:12.5px;line-height:1.2;color:var(--fg);padding:6px 7px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--bg) 60%,transparent);cursor:pointer;min-width:0}
+.ivw-p img,.ivw-p>i{width:28px;height:28px;border-radius:50%;flex:none}.ivw-p>span{min-width:0;overflow-wrap:anywhere}.ivw-p small{display:block;font-size:10.5px;color:var(--muted)}
+.ivw-p.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}.ivw-p.on small{color:var(--acc)}
+.ivw-p.alt{border-style:dashed;opacity:.8}.ivw-p.alt:hover{opacity:1}
+.ivw-p.sel{outline:2px solid #f2d36b;outline-offset:1px;opacity:1}
+.ivw-ck{position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;background:#7fe08f;color:#111;font:700 11px/18px system-ui;text-align:center}
+.ivw-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin:8px 0}.ivw-leg span{display:inline-flex;align-items:center;gap:6px}.ivw-leg i{width:13px;height:13px;border-radius:4px}.ivw-leg i.a{border:1.5px solid var(--acc)}.ivw-leg i.b{border:1.5px dashed var(--muted)}.ivw-leg .ivw-ck{position:static;width:15px;height:15px;font-size:10px;line-height:15px}
+.ivw-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.ivw-act small{color:var(--muted);font-size:12px}.ivw-go{background:#f2d36b!important;color:#111!important}
+.ivw-rec{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;background:var(--surface)}
+.ivw-rh{display:flex;gap:10px;align-items:center;margin-bottom:4px}.ivw-rh b{font-family:var(--display);font-size:16px}
+.ivw-rl{display:grid;grid-template-columns:16px 96px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px;padding:4px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}.ivw-rl:last-of-type{border:0}
+.ivw-rl i{font-style:normal;font-weight:700;text-align:center}.ivw-rl i.g{color:#7fe08f}.ivw-rl i.y{color:#f2d36b}.ivw-rl i.r{color:#ff8a7a}.ivw-rl>span:nth-child(2){color:var(--muted);font-size:12px}
+.ivw-rec .chip,.ivw-rl .chip{font-size:11px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.ivw-ra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.ivw-ra small,.ivw-note{color:var(--muted);font-size:12px}
+@media (max-width:640px){.ivw-cols{grid-template-columns:1fr}.ivw-col{flex-direction:row;flex-wrap:wrap;align-items:center}.ivw-col>small{flex:1 1 100%}.ivw-p{flex:1 1 140px}.ivw-rl{grid-template-columns:16px minmax(0,1fr) auto}.ivw-rl>span:nth-child(2){display:none}}
