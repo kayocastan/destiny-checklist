@@ -3019,3 +3019,16 @@ dialog.pf#lydlg{width:min(560px,calc(100vw - 32px))}
 .gm-lk{margin:0 8px 10px 0}
 .gm-vw{flex-wrap:wrap}.gm-vw button{flex:1 1 auto}
 .gm-lk{width:auto!important;display:inline-flex}
+/* cartões de vantagem recolhidos (abrem ao tocar) */
+.ivw-ds{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px}
+details.ivw-d{display:block;padding:0}
+details.ivw-d>summary{list-style:none;display:grid;grid-template-columns:30px minmax(0,1fr) auto auto;gap:9px;align-items:center;padding:7px 10px;cursor:pointer}
+details.ivw-d>summary::-webkit-details-marker{display:none}
+details.ivw-d>summary>img,details.ivw-d>summary>i{width:30px;height:30px;border-radius:50%;background:#1b2632}
+details.ivw-d>summary>div{display:flex;flex-direction:column;min-width:0}
+details.ivw-d>summary b{font-size:13.5px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ivw-dk{font-style:normal;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:700;background:#7fe08f;color:#0d1219}
+.ivw-dk.dim{background:transparent;color:#7fe08f;border:1px solid rgba(127,224,143,.55)}
+.ivw-dc{color:var(--muted);font-size:12px;transition:transform .15s}
+details.ivw-d[open] .ivw-dc{transform:rotate(180deg)}
+.ivw-db{display:flex;flex-direction:column;gap:2px;padding:0 10px 9px 49px;font-size:12.5px;line-height:1.4;color:var(--muted)}
