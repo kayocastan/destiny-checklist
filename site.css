@@ -2974,3 +2974,5 @@ dialog.pf#lydlg{width:min(560px,calc(100vw - 32px))}
 .ivw-d b{font-size:13.5px;color:var(--fg)}.ivw-d .w{color:#f2d36b}
 .ivw-dl{font:600 10px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}.ivw-dl em{font-style:normal;color:#f2d36b}
 .ivw-d.pv{border-color:#f2d36b;background:color-mix(in srgb,#f2d36b 7%,var(--surface))}
+.ivw-ck.dim{background:transparent;color:#7fe08f;border:1px solid rgba(127,224,143,.55);opacity:.75}
+.ivw-with{display:block;margin-top:3px;font-size:12px;color:#7fe08f}.ivw-with.dim{color:var(--muted)}
