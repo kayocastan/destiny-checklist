@@ -254,7 +254,7 @@ R.push(run('tempo: abrir de novo mostra a última visita antes da Bungie respond
 const SCREENS = new Function('return ' + readFileSync(new URL('../app.js', import.meta.url), 'utf8').match(/const SCREENS = (\[[\s\S]*?\n\]);/)[1])();
 { const miss = SCREENS.filter(x => !REWRITE['/' + x.r]); const ok = !miss.length; console.log((ok ? '✓' : '✗') + ' tabela de telas: todo endereço tem rewrite no vercel.json' + (ok ? '' : '\n    faltam: ' + miss.map(x => '/' + x.r).join(', '))); R.push(ok); }
 for (const x of SCREENS) {
-  const who = x.who || 'all', want = who === 'all' ? '/' + x.r : who === 'admin' ? '/membros' : '/hoje';
+  const who = x.who || 'all', want = who === 'all' ? '/' + x.r : who === 'admin' || x.g === 'clan' ? '/membros' : '/hoje'; // tela escondida cai na primeira da aba (Clã → Membros) ou em Hoje
   R.push(run(`tela ${x.id} (/${x.r}) como membro comum`, { path: '/' + x.r, clicks: false, steps: async (p, fail) => {
     await p.waitForTimeout(x.id === 'gclo' ? 2000 : 1200); const u = await url(p); if (u !== want) fail.push(`esperava ${want} (who=${who}), veio ${u}`);
     if (who === 'all' && x.id !== 'gclo' && x.g && !(await p.evaluate(g => !!document.querySelector(`#tabs .tab[data-group="${g}"][aria-current="true"]`), x.g))) fail.push('aba do grupo ' + x.g + ' não ficou ativa');

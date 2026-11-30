@@ -621,7 +621,8 @@ export default {
         const g = new URL(req.url).searchParams.get('g') || ''; if (!/^\d{1,20}$/.test(g)) return json(req, { error: 'g' }, 400);
         const r = await env.DB.prepare('SELECT h, p FROM croll WHERE g = ?').bind(g).all().catch(() => ({ results: [] })), w = {};
         for (const x of r.results) { const o = w[x.h] ||= { n: 0, p: {} }; o.n++; for (const k of x.p.split(',')) o.p[k] = (o.p[k] || 0) + 1; }
-        return new Response(JSON.stringify({ w, at: Date.now() }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=1800', ...cors(req) } });
+        const m = (await env.DB.prepare('SELECT COUNT(DISTINCT mid) AS n FROM croll WHERE g = ?').bind(g).first().catch(() => null))?.n || 0; // membros com dados (denominador)
+        return new Response(JSON.stringify({ w, m, at: Date.now() }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=1800', ...cors(req) } });
       }
       if (path === '/chk' && req.method === 'GET') { // listas de coleta enxutas (Colecionáveis), geradas pelo script do manifesto
         const lc = new URL(req.url).searchParams.get('l') === 'pt' ? 'pt' : 'en', v = (await env.DB.prepare('SELECT v FROM meta WHERE k = ?').bind('chk:' + lc).first().catch(() => null))?.v;

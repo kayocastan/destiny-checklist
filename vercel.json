@@ -127,6 +127,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/armas-do-cla",
+      "destination": "/index.html"
+    },
+    {
       "source": "/exoticos",
       "destination": "/index.html"
     },
