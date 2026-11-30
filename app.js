@@ -3538,7 +3538,7 @@ async function obSend() {
   OB.res = null; if (err) { OB.msg = { bad: true, t: err }; render(); return; }
   OB.busy = true; OB.msg = null; render();
   try {
-    const body = JSON.stringify({ atividade: f.act.trim(), curatedId: f.cur, integrantes: cap, novatos: rk, inicio: f.edit && f.start === f.start0 ? f.iso0 : new Date(f.start).toISOString(), descricao: f.desc.trim(), builds: f.bl || [] });
+    const body = JSON.stringify({ atividade: f.act.trim(), curatedId: f.cur, integrantes: cap, novatos: rk, inicio: f.edit && f.start === f.start0 ? f.iso0 : new Date(f.start).toISOString(), descricao: f.desc.trim(), builds: (f.bl || []).map(id => { const x = clb().list?.find(y => y.id === id); return { id, name: x?.lo?.name || '', c: x?.lo?.classType ?? null }; }) });
     if (f.edit) { const r = await obApi(`/grades/${f.edit}`, { method: 'PUT', body }); OB.msg = { t: (r.changed ? T.saved(r.notified) : T.noChange) + (r.warning ? ' ' + r.warning : ''), bad: !!r.warning }; }
     else { const r = await obApi('/grades', { method: 'POST', body }); OB.msg = { t: (r.published ? T.done : T.doneNoMsg) + (r.warning ? ' ' + r.warning : ''), bad: !r.published, cal: { id: r.activityId, name: f.act.trim(), s: new Date(f.start).toISOString() } }; }
     OB.f = null; obAgLoad(true);

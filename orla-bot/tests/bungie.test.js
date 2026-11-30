@@ -54,3 +54,14 @@ describe('emojis', () => {
     expect(v).toContain('[ ⚠️ ] B#2');
   });
 });
+
+describe('builds do clã na mensagem da grade', () => {
+  const act = { name: 'Raid', capacity: 6, starts_at: '2026-12-01T20:00:00.000Z', description: '' };
+  it('mostra a linha só quando há build anexada', () => {
+    expect(renderActivity(act, []).fields.some(f => String(f.value).includes('Builds sugeridas'))).toBe(false);
+    const e = renderActivity(act, [], { builds: [{ id: '1|a', name: 'Bolha *infinita*', c: 0 }, { id: '2|b', name: 'Dano', c: 2 }], site: 'https://x' });
+    const f = e.fields.find(x => String(x.value).includes('Builds sugeridas'));
+    expect(f.value).toContain('Bolha \\*infinita\\* (Titã) · Dano (Arcano)');
+    expect(f.value).toContain('[Montar no DPI](https://x/builds-do-cla)');
+  });
+});

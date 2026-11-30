@@ -17,7 +17,8 @@ export const BUTTONS = [{
   ],
 }];
 
-export function renderActivity(activity, participants, { bungieNames = {}, skills = {}, heroUrl = '' } = {}) {
+const CLASS = ['Titã', 'Caçador', 'Arcano'];
+export function renderActivity(activity, participants, { bungieNames = {}, skills = {}, heroUrl = '', builds = [], site = '' } = {}) {
   const ts = Math.floor(parseDbDate(activity.starts_at).getTime() / 1000);
   const display = p => {
     const bn = bungieNames[p.discord_user_id];
@@ -35,6 +36,7 @@ export function renderActivity(activity, participants, { bungieNames = {}, skill
       { name: SP, value: '------ ------ ------', inline: false },
       { name: SP, value: activity.description ? `_${activity.description}_` : SP, inline: false },
       { name: SP, value: '------ ------ ------', inline: false },
+      ...(builds.length ? [{ name: SP, value: `🛠️ **Builds sugeridas:** ${builds.map(b => escapeMentions(escapeMarkdown(b.name)) + (CLASS[b.c] ? ` (${CLASS[b.c]})` : '')).join(' · ')}${site ? `\n→ [Montar no DPI](${site}/builds-do-cla)` : ''}`, inline: false }] : []),
       { name: `Titulares ${titular.length}/${activity.capacity}${rl}`, value: titular.join('\n') || '-', inline: true },
       { name: `Substitutos ${subs.length}`, value: subs.join('\n') || '-', inline: true },
       { name: SP, value: SP, inline: false },

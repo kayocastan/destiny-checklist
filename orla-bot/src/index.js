@@ -7,7 +7,7 @@ import { handleInteraction } from './interactions.js';
 import { verifySignature, oauthUser, deleteMessage, DiscordError } from './discord.js';
 import { BungieApiError, currentUser, upsertUser, userGroups, playedBetween } from './bungie.js';
 import { ActivityInputError } from './rules.js';
-import { createGrade, CATALOG_PREFIX, applySignup, editGrade } from './grades.js';
+import { createGrade, CATALOG_PREFIX, applySignup, editGrade, refreshMessage } from './grades.js';
 import { catalog, searchActivities, matchActivity } from './search.js';
 import { commands } from './commands.js';
 import { vapid, notify, gradeReminders, xurAlerts, pushCleanup } from './push.js';
@@ -89,7 +89,11 @@ async function clanPanel(env, days) {
 }
 // builds do clã anexadas à grade (ids do servidor do DPI, até 3)
 const BID = /^\d+\|[\w|:.-]{1,40}$/;
-const cleanBuilds = v => Array.isArray(v) ? [...new Set(v.map(String).filter(x => BID.test(x)))].slice(0, 3) : null;
+// cada build: { id, name, c (classe) }; aceita também só o id (versão antiga do site)
+const cleanBuilds = v => { if (!Array.isArray(v)) return null; const out = [], seen = new Set();
+  for (const b of v) { const o = typeof b === 'string' ? { id: b } : b || {}, id = String(o.id || ''); if (!BID.test(id) || seen.has(id)) continue; seen.add(id);
+    out.push({ id, name: String(o.name || '').replace(/[\r\n]+/g, ' ').slice(0, 60), c: [0, 1, 2].includes(o.c) ? o.c : null }); }
+  return out.slice(0, 3); };
 const saveBuilds = (env, id, ids) => ids.length ? env.DB.prepare('INSERT OR REPLACE INTO grade_builds (activity_id, ids) VALUES (?, ?)').bind(id, JSON.stringify(ids)).run() : env.DB.prepare('DELETE FROM grade_builds WHERE activity_id = ?').bind(id).run();
 const registered = (env, ids) => env.DB.prepare(`SELECT * FROM users WHERE bungie_membership_id IN (${ids.map(() => '?').join(',')}) ORDER BY linked_at DESC LIMIT 1`).bind(...ids).first();
 
@@ -162,7 +166,7 @@ async function api(req, env, url) {
   }
   if (path === '/grades' && req.method === 'GET') { // grades marcadas (abertas), para a ilha "Agenda" do /grade
     const mine = await registered(env, me.ids);
-    const gb = Object.fromEntries(((await env.DB.prepare('SELECT activity_id a, ids FROM grade_builds').all().catch(() => ({ results: [] }))).results || []).map(r => [r.a, JSON.parse(r.ids || '[]')]));
+    const gb = Object.fromEntries(((await env.DB.prepare('SELECT activity_id a, ids FROM grade_builds').all().catch(() => ({ results: [] }))).results || []).map(r => [r.a, JSON.parse(r.ids || '[]').map(b => typeof b === 'string' ? b : b.id)]));
     const acts = (await env.DB.prepare(`SELECT a.id, a.name, a.capacity cap, a.rookie_limit rk, a.starts_at s, a.created_by_discord_id d, a.discord_channel_id c, a.discord_message_id m, a.description ds, a.curated_bungie_activity_id ci, cb.eligibility_group g FROM activities a LEFT JOIN curated_bungie_activities cb ON cb.id = a.curated_bungie_activity_id ORDER BY replace(a.starts_at, ' ', 'T'), a.id LIMIT 50`).all()).results;
     const ids = acts.map(a => a.id);
     const ps = ids.length ? (await env.DB.prepare(`SELECT p.activity_id a, p.discord_user_id d, p.category c, p.is_rookie r, coalesce(u.bungie_name, u.discord_member_name, '?') n FROM activity_participants p LEFT JOIN users u ON u.discord_user_id = p.discord_user_id WHERE p.activity_id IN (${ids.map(() => '?').join(',')}) ORDER BY p.category, p.created_at, p.id`).bind(...ids).all()).results : [];
@@ -184,7 +188,7 @@ async function api(req, env, url) {
       if (b.curatedId != null) { const c = await env.DB.prepare('SELECT id, name FROM curated_bungie_activities WHERE id = ?').bind(Number(b.curatedId)).first(); if (c && c.name === atividade) curatedId = c.id; }
       if (curatedId == null) { const m = matchActivity(await catalog(env.DB), atividade); if (m) { curatedId = m.id; atividade = m.name; } }
       const out = await editGrade(env, { userId: row.discord_user_id, activityId: Number(ed[1]), atividade, integrantes, inicio: String(b.inicio ?? ''), descricao: String(b.descricao ?? ''), curatedId, rookieLimit: novatos });
-      const bl = cleanBuilds(b.builds); if (bl) await saveBuilds(env, Number(ed[1]), bl);
+      const bl = cleanBuilds(b.builds); if (bl) { await saveBuilds(env, Number(ed[1]), bl); await refreshMessage(env, Number(ed[1])).catch(e => console.error('grade builds', e?.message || e)); }
       return json(req, out);
     } catch (e) { if (e instanceof ActivityInputError) return json(req, { error: e.message }, 400); throw e; }
   }
@@ -213,7 +217,7 @@ async function api(req, env, url) {
       if (atividade.startsWith(CATALOG_PREFIX)) atividade = atividade.slice(CATALOG_PREFIX.length);
       if (curatedId == null) { const m = matchActivity(await catalog(env.DB), atividade); if (m) { curatedId = m.id; atividade = m.name; } } // "o fim de crota" → Fim de Crota: Normal
       const r = await createGrade(env, { userId: row.discord_user_id, atividade, integrantes, inicio: String(b.inicio ?? ''), descricao: String(b.descricao ?? ''), curatedId, rookieLimit: novatos });
-      const bl = cleanBuilds(b.builds); if (bl?.length && r.activityId) await saveBuilds(env, r.activityId, bl);
+      const bl = cleanBuilds(b.builds); if (bl?.length && r.activityId) { await saveBuilds(env, r.activityId, bl); if (r.published) await refreshMessage(env, r.activityId).catch(e => console.error('grade builds', e?.message || e)); }
       return json(req, { ok: true, activityId: r.activityId, published: r.published, warning: r.warning.trim() });
     } catch (e) {
       if (e instanceof ActivityInputError) return json(req, { error: e.message }, 400);

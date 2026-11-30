@@ -10,7 +10,9 @@ export const CATALOG_PREFIX = 'curated:';
 
 export async function publishPayload(env, activityId) {
   const r = await getRoster(env.DB, activityId);
-  return { embeds: [renderActivity(r.activity, r.participants, { bungieNames: r.bungieNames, skills: r.skills, heroUrl: env.HERO_URL })], components: BUTTONS };
+  const row = await env.DB.prepare('SELECT ids FROM grade_builds WHERE activity_id = ?').bind(activityId).first().catch(() => null);
+  const builds = row ? JSON.parse(row.ids || '[]').filter(b => b && typeof b === 'object' && b.name) : [];
+  return { embeds: [renderActivity(r.activity, r.participants, { bungieNames: r.bungieNames, skills: r.skills, heroUrl: env.HERO_URL, builds, site: env.SITE_URL })], components: BUTTONS };
 }
 
 export async function refreshMessage(env, activityId) {
