@@ -7427,7 +7427,8 @@ function lyKids(P) { return [...P.children].filter(el => (el.tagName === 'SECTIO
 // roda antes de dividir em colunas: esconde, reordena e põe o ⋯ no título de cada painel
 function lyApply(P) {
   if (!lyOn() || !P || P.matches('.iv-wrap,.tr-wrap,.ad-p,.nv,.clbp')) return; const L = lyGet(), T = tab, kids = lyKids(P); if (kids.length < 2) return;
-  LYSEEN[T] = kids.map(el => ({ k: lyKey(el), n: lyName(el) }));
+  const NM = { 'c-hj-x': lang === 'pt' ? 'Destaques do dia (título mais perto, rolls, atalhos)' : 'Daily highlights' };
+  LYSEEN[T] = kids.map(el => ({ k: lyKey(el), n: NM[lyKey(el)] || lyName(el) }));
   const ord = L.ord[T] || [], rank = (el, i) => { const j = ord.indexOf(lyKey(el)); return j >= 0 ? j : 500 + i; };
   const sorted = kids.map((el, i) => [el, rank(el, i)]).sort((a, b) => a[1] - b[1]).map(a => a[0]);
   const anchor = kids[kids.length - 1].nextSibling; sorted.forEach(el => P.insertBefore(el, anchor));
