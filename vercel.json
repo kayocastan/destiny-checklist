@@ -123,6 +123,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/gerenciamento",
+      "destination": "/index.html"
+    },
+    {
       "source": "/exoticos",
       "destination": "/index.html"
     },

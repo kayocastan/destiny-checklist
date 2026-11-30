@@ -3,8 +3,23 @@
   "id": "2026-11-30",
   "de": "2026-11-22",
   "ate": "2026-11-30",
-  "titulo": "Builds do clã, Importar do DIM e telas do seu jeito",
+  "titulo": "Gerenciamento, rolls em massa e builds do clã",
   "itens": [
+   [
+    "🗂️",
+    "Gerenciamento no lugar do Cofre",
+    "Arsenal › Gerenciamento mostra todas as armas de uma vez, do cofre e dos personagens. Tem o filtro Onde, Agrupar por Onde, selo da classe e contorno dourado nas equipadas. Quem entrar por /cofre cai lá."
+   ],
+   [
+    "↻",
+    "Melhorar rolls em massa",
+    "Com Avaliar rolls ligado, cada arma mostra a nota atual e um selo →A ou →S quando sobe só ativando vantagens que já tem. Em \"Só com upgrade\" você marca quais armas quer, confere todas as trocas e melhora de uma vez. Em \"Repetidas\", o DPI sugere qual cópia guardar e quais marcar como lixo."
+   ],
+   [
+    "🎯",
+    "Detalhe da arma como no jogo",
+    "Vantagens em linha com ícones, a descrição de cada uma, prévia ao tocar numa opção e atributos mais simples. O ✓ verde marca o melhor roll possível com aquela cópia. Também corrigimos o erro ao ativar vantagem quando ela já estava ativa no jogo."
+   ],
    [
     "🛠️",
     "Builds do clã",

@@ -113,31 +113,33 @@ async function runOne(name, { path = '/', auth = true, ls = {}, orla = 200, admi
   if (!owner && await page.$('#vcbar')) fail.push('barra "ver como" apareceu para quem não é dono');
   if (process.env.SHOTS) { await page.waitForTimeout(3000); await page.screenshot({ path: `${process.env.SHOTDIR}/${process.env.SHOTS}.png`, fullPage: true }); }
   if (arm && !steps) {
-    await page.evaluate(() => { localStorage.setItem('dc-tab', JSON.stringify('inv')); }); await page.evaluate(() => document.querySelector('[data-rap]')?.click());
-    for (let t = 0; t < 20; t++) { if (await page.$('.ap-r')) break; await page.waitForTimeout(500); }
-    const st = await page.evaluate(() => ({ rows: [...document.querySelectorAll('.ap-r')].map(r => r.querySelector('.ap-g')?.textContent + '|' + (r.querySelector('.ap-fix')?.textContent || '')), no: document.querySelector('.ap-no summary')?.textContent || '', all: !!document.querySelector('[data-apall]') }));
-    if (!st.rows.some(r => r.startsWith('≈B'))) fail.push('avaliar: família (só 1 das 2 principais) devia dar ≈B · ' + JSON.stringify(st.rows));
-    if (st.rows.length !== 3) fail.push('avaliar: esperava 3 linhas com nota, veio ' + JSON.stringify(st.rows));
-    if (!st.rows.some(r => r.startsWith('B|') && r.includes('C→B'))) fail.push('avaliar: arma A (sem as principais ativas) devia mostrar B com ↻ C→B · ' + JSON.stringify(st.rows));
-    if (!st.rows.some(r => r.startsWith('S|'))) fail.push('avaliar: gêmea por nome devia ter nota S · ' + JSON.stringify(st.rows));
-    if (!/1/.test(st.no)) fail.push('avaliar: exótica devia ir para "Sem nota"');
-    if (!st.all) fail.push('avaliar: faltou "Otimizar todas"');
-    await page.evaluate(() => document.querySelector('[data-apopen]')?.click()); await page.waitForTimeout(800);
-    if (process.env.SHOT) { await page.screenshot({ path: process.env.SHOT + '-d.png', fullPage: true }); await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(400); await page.evaluate(() => window.dispatchEvent(new Event('resize'))); await page.screenshot({ path: process.env.SHOT + '-m.png', fullPage: true }); await page.setViewportSize({ width: 1366, height: 900 }); }
-    if (!(await page.$('.ap-x'))) fail.push('avaliar: linha não abriu');
-    await page.evaluate(() => document.querySelector('[data-apall]')?.click()); await page.waitForTimeout(300); await page.evaluate(() => document.querySelector('[data-apgo]')?.click());
-    for (let t = 0; t < 40; t++) { if (await page.$('[data-apbx]')) break; await page.waitForTimeout(500); }
-    const dn = await page.evaluate(() => document.querySelector('.lkb')?.textContent || ''); if (!/1 (otimizada|optimized)/.test(dn)) fail.push('avaliar: otimizar todas não terminou · ' + dn.slice(0, 80));
+    await page.evaluate(() => document.querySelector('[data-rap]')?.click());
+    for (let t = 0; t < 30; t++) { if (await page.$('.gm-sum') && await page.$('.vl-tiles .rl-t')) break; await page.waitForTimeout(500); }
+    if (!(await page.$('.gm-sum'))) fail.push('gerenciamento: avaliação ligada não mostrou o resumo');
+    const st = await page.evaluate(() => ({ url: location.pathname, up: [...document.querySelectorAll('.iv-up')].map(e => e.textContent), tiers: [...document.querySelectorAll('.vl-tiles .rl-t')].map(e => e.textContent).sort().join('') }));
+    if (st.url !== '/gerenciamento') fail.push('avaliar: devia ir para /gerenciamento, foi ' + st.url);
+    if (!st.up.includes('→B')) fail.push('avaliar: arma A (sem as principais ativas) devia ter selo →B · ' + JSON.stringify(st));
+    if (!/S/.test(st.tiers)) fail.push('avaliar: gêmea por nome devia ter nota S · ' + JSON.stringify(st));
+    await page.evaluate(() => document.querySelector('.gm-mode [data-gm="up"]')?.click()); await page.waitForTimeout(400);
+    const rows = await page.evaluate(() => [...document.querySelectorAll('.gm-r')].map(r => r.querySelector('.gm-tt')?.textContent));
+    if (rows.length !== 1 || rows[0] !== 'C→B') fail.push('só com upgrade: esperava 1 linha C→B · ' + JSON.stringify(rows));
+    await page.evaluate(() => document.querySelector('[data-gmall]')?.click()); await page.waitForTimeout(300);
+    await page.evaluate(() => document.querySelector('[data-gmgo]')?.click()); await page.waitForTimeout(300);
+    if (!(await page.$('.gm-conf [data-apgo]'))) fail.push('melhorar selecionadas: faltou a confirmação com as trocas');
+    await page.evaluate(() => document.querySelector('[data-apgo]')?.click());
+    for (let t = 0; t < 40; t++) { if (await page.$('[data-apbx]') && !(await page.$('[data-apbstop]'))) break; await page.waitForTimeout(500); }
+    const dn = await page.evaluate(() => document.querySelector('.gm-conf')?.textContent || ''); if (!/1 arma melhorada|1 improved/.test(dn)) fail.push('melhorar selecionadas não terminou · ' + dn.slice(0, 80));
     await page.evaluate(() => document.querySelector('[data-apbx]')?.click()); await page.waitForTimeout(300);
+    await page.evaluate(() => document.querySelector('.gm-mode [data-gm="all"]')?.click()); await page.waitForTimeout(300);
     await page.evaluate(() => document.querySelector('[data-aplkall]')?.click()); await page.waitForTimeout(300);
     if (!(await page.$('[data-aplkgo]'))) fail.push('trancar S e A: faltou a confirmação');
     await page.evaluate(() => document.querySelector('[data-aplkgo]')?.click());
     for (let t = 0; t < 30; t++) { if (await page.$('[data-aplkx]')) break; await page.waitForTimeout(300); }
-    const lk = await page.evaluate(() => document.querySelector('.lkb')?.textContent || ''); if (!/1 (trancada|locked)/.test(lk)) fail.push('trancar S e A (só a gêmea é S): ' + lk.slice(0, 80));
-    if ((await page.$$('.ap-lki')).length < 1) fail.push('trancar: cadeado não apareceu nas linhas');
-    await page.evaluate(() => document.querySelector('[data-aplkx]')?.click()); await page.evaluate(() => document.querySelector('[data-apf="junk"]')?.click()); await page.waitForTimeout(400);
-    if (!(await page.$('.ap-junk'))) fail.push('pode desmontar: faltou o aviso da lista');
-        await page.evaluate(() => document.querySelector('[data-rap]')?.click()); await page.waitForTimeout(500); if (await page.$('.ap')) fail.push('avaliar: botão não desligou a tela');
+    const lk = await page.evaluate(() => document.querySelector('.lkb')?.textContent || ''); if (!/\d (trancada|trancadas|locked)/.test(lk)) fail.push('trancar S e A: ' + lk.slice(0, 80));
+    await page.evaluate(() => document.querySelector('[data-aplkx]')?.click());
+    await page.evaluate(() => document.querySelector('.gm-mode [data-gm="dup"]')?.click()); await page.waitForTimeout(300); await blank('repetidas');
+    await page.evaluate(() => document.querySelector('[data-vw="v"]')?.click()); await page.waitForTimeout(300); await blank('onde: cofre');
+    await page.evaluate(() => document.querySelector('[data-rap]')?.click()); await page.waitForTimeout(500); if (await page.$('.gm-sum')) fail.push('avaliar: botão não desligou');
     await blank('avaliar desligado');
   }
   if (steps) { await page.evaluate(() => { window.__noReload = 1; }); try { await steps(page, fail); } catch (e) { fail.push('passo do teste quebrou: ' + String(e.message || e).split('\n')[0]); } }
@@ -173,7 +175,7 @@ R.push(run('/grade: inglês', { path: '/grade', ls: { 'dc-lang': 'en' }, clicks:
 R.push(run('/beta ver como: membro comum (admin real)', { path: '/beta', owner: true, admin: true, vc: 'm', ls: { 'dc-ownchk': { o: true, t: Date.now() } }, noSub: ['clan', 'gcla'], expectBar: true }));
 R.push(run('/beta ver como: sem clã', { path: '/beta', owner: true, vc: 'n', ls: { 'dc-ownchk': { o: true, t: Date.now() } }, expectBar: true }));
 R.push(run('/beta ver como: agenda recusada', { path: '/beta', owner: true, vc: 'a', ls: { 'dc-ownchk': { o: true, t: Date.now() }, 'dc-tab': 'gcl' }, clicks: false, expectBar: true }));
-R.push(run('avaliar rolls (nota, gêmea, família, exótica, otimizar)', { path: '/', arm: true, clicks: false, ls: { 'dc-tab': 'inv' } }));
+R.push(run('gerenciamento: avaliação, só com upgrade, melhorar em massa, trancar, repetidas', { path: '/', arm: true, clicks: false, ls: { 'dc-tab': 'inv' } }));
 R.push(run('/grade: bot recusa a sessão (401) mostra aviso', { path: '/grade', auth: true, orla: 401, clicks: false, ls: { 'dc-lang': 'pt' }, expectText: 'Entrar de novo' }));
 R.push(run('/grade: fora do clã (403) mostra aviso', { path: '/grade', auth: true, orla: 403, clicks: false, ls: { 'dc-lang': 'pt' }, expectText: 'Orla Emaranhada' }));
 R.push(run('/grade: bot fora do ar (503) mostra aviso', { path: '/grade', auth: true, orla: 503, clicks: false, ls: { 'dc-lang': 'pt' }, expectText: 'Tentar de novo' }));
@@ -184,7 +186,7 @@ const url = p => p.evaluate(() => location.pathname + location.search), act = p 
 const same = async (p, fail, w) => { if (!(await p.evaluate(() => window.__noReload === 1))) fail.push(`${w}: a página recarregou (devia trocar sem recarregar)`); };
 const clickSub = async (p, g, sub) => { if (!(await p.$(`#subtabs .sub[data-sub="${sub}"]`))) { await p.evaluate(g => document.querySelector(`#tabs .tab[data-group="${g}"]`)?.click(), g); await p.waitForTimeout(400); } await p.evaluate(sub => document.querySelector(`#subtabs .sub[data-sub="${sub}"]`)?.click(), sub); };
 const kidClick = (p, k) => p.evaluate(k => document.querySelector(`[data-kid="${k}"]`)?.click(), k);
-R.push(run('endereço: /cofre abre o Cofre', { path: '/cofre', clicks: false, steps: async (p, fail) => { await p.waitForTimeout(1500); if (!(await p.$('.vl-wrap, .iv-wrap'))) fail.push('/cofre não abriu o cofre'); if (await url(p) !== '/cofre') fail.push('endereço mudou: ' + await url(p)); } }));
+R.push(run('endereço: /cofre (antigo) abre o Gerenciamento', { path: '/cofre', clicks: false, steps: async (p, fail) => { await p.waitForTimeout(1500); if (!(await p.$('.vl-wrap, .iv-wrap'))) fail.push('/cofre não abriu o cofre'); if (await url(p) !== '/gerenciamento') fail.push('endereço mudou: ' + await url(p)); } }));
 R.push(run('endereço: "/" retoma a última aba e mostra o endereço dela', { path: '/', clicks: false, ls: { 'dc-tab': 'vend' }, steps: async (p, fail) => { await p.waitForTimeout(800); if (await url(p) !== '/vendedores') fail.push('esperava /vendedores, veio ' + await url(p)); } }));
 R.push(run('endereço: trocar de aba muda o endereço e Voltar/Avançar funcionam', { path: '/hoje', clicks: false, steps: async (p, fail) => {
   await clickSub(p, 'drops', 'vend'); await p.waitForTimeout(600); if (await url(p) !== '/vendedores') fail.push('clique em Vendedores: endereço ' + await url(p));
@@ -264,13 +266,13 @@ R.push(run('permissão: /administracao sem ser admin cai em Membros', { path: '/
   await p.waitForTimeout(1500); if (await url(p) !== '/membros') fail.push('esperava /membros, veio ' + await url(p)); if (await p.$('#subtabs .sub[data-sub="gcla"]')) fail.push('aba Administração apareceu para não-admin'); } }));
 R.push(run('permissão: /administracao como admin abre', { path: '/administracao', admin: true, clicks: false, steps: async (p, fail) => {
   await p.waitForTimeout(1500); if (await url(p) !== '/administracao') fail.push('admin: esperava /administracao, veio ' + await url(p)); } }));
-R.push(run('endereço: sem login em /cofre mostra a entrada e guarda a volta', { path: '/cofre', auth: false, clicks: false, steps: async (p, fail) => {
-  await p.waitForTimeout(800); if (await url(p) !== '/cofre') fail.push('sem login: endereço mudou para ' + await url(p));
+R.push(run('endereço: sem login em /gerenciamento mostra a entrada e guarda a volta', { path: '/gerenciamento', auth: false, clicks: false, steps: async (p, fail) => {
+  await p.waitForTimeout(800); if (await url(p) !== '/gerenciamento') fail.push('sem login: endereço mudou para ' + await url(p));
   await p.route('https://www.bungie.net/**/OAuth/**', r => r.abort());
   await p.evaluate(() => { setTimeout(() => document.getElementById('loginbtn')?.click(), 0); }); await p.waitForTimeout(1200);
-  const st = await p.context().storageState(), ls2 = st.origins.find(o => o.origin === 'http://dpi.test')?.localStorage || [], r = (() => { try { return JSON.parse(ls2.find(x => x.name === 'dc-ret2')?.value || 'null')?.r; } catch { return null; } })(); if (r !== '/cofre') fail.push('entrar: não guardou a volta para /cofre (' + r + ')'); } }));
-R.push(run('endereço: /beta/cofre (dono) mantém o /beta', { path: '/beta/cofre', owner: true, clicks: false, ls: { 'dc-ownchk': { o: true, t: Date.now() } }, steps: async (p, fail) => {
-  await p.waitForTimeout(1200); if (await url(p) !== '/beta/cofre') fail.push('beta: endereço ' + await url(p)); await clickSub(p, 'drops', 'vend'); await p.waitForTimeout(600); if (await url(p) !== '/beta/vendedores') fail.push('beta: aba nova foi para ' + await url(p)); } }));
+  const st = await p.context().storageState(), ls2 = st.origins.find(o => o.origin === 'http://dpi.test')?.localStorage || [], r = (() => { try { return JSON.parse(ls2.find(x => x.name === 'dc-ret2')?.value || 'null')?.r; } catch { return null; } })(); if (r !== '/gerenciamento') fail.push('entrar: não guardou a volta para /gerenciamento (' + r + ')'); } }));
+R.push(run('endereço: /beta/gerenciamento (dono) mantém o /beta', { path: '/beta/gerenciamento', owner: true, clicks: false, ls: { 'dc-ownchk': { o: true, t: Date.now() } }, steps: async (p, fail) => {
+  await p.waitForTimeout(1200); if (await url(p) !== '/beta/gerenciamento') fail.push('beta: endereço ' + await url(p)); await clickSub(p, 'drops', 'vend'); await p.waitForTimeout(600); if (await url(p) !== '/beta/vendedores') fail.push('beta: aba nova foi para ' + await url(p)); } }));
 R.push(run('endereço: link "Marcar grade" (/grade?a=) abre a Grade sem recarregar', { path: '/hoje', clicks: false, steps: async (p, fail) => {
   await p.evaluate(() => { const a = document.createElement('a'); a.href = '/grade?a=teste'; a.id = 'tlink'; document.body.append(a); a.click(); }); await p.waitForTimeout(1500);
   if (!(await url(p)).startsWith('/grade')) fail.push('link Marcar grade: ' + await url(p)); await same(p, fail, 'Marcar grade'); } }));
