@@ -5415,6 +5415,8 @@ async function ivLoadDet(iid) {
     const plugs = [...new Set([...so.map(s => s.plugHash), ...Object.values(rp).flat().map(p => p.plugItemHash)].filter(Boolean))];
     const L = lang === 'pt' ? 'pt' : 'en', en = await entities('DestinyInventoryItemDefinition', plugs, L, true), sd = await entities('DestinyStatDefinition', Object.keys(st).map(Number), lang).catch(() => ({}));
     INV.det[iid] = { so, rp, st, en, sd, inst: r.instance?.data || null };
+    // a nota/plano usam as opções de cada encaixe; sem elas (perfil não trouxe) o avaliador só via as ativas
+    RAPP[iid] = Object.fromEntries(Object.entries(rp).map(([k, v]) => [k, v.filter(p => p.canInsert !== false && p.enabled !== false).map(p => p.plugItemHash)])); if (ov) (RL.so ||= {})[iid] = { sockets: so }; apClear(iid);
     const xi = ivFind(iid); if (xi && xi.slot < 3) siLoad(iid);
   } catch { INV.det[iid] = { err: true }; }
   if ($('ivdlg')?.open) ivDraw();
