@@ -2874,3 +2874,5 @@ dialog.pf#clbdlg{width:min(460px,calc(100vw - 32px))}
 .lbi-base{margin:0 0 10px;padding:8px 12px;border-radius:10px;border:1px dashed color-mix(in srgb,var(--acc) 55%,var(--line));background:color-mix(in srgb,var(--acc) 7%,transparent);font-size:13.5px;line-height:1.45}
 .clb-cp{font-size:13px;padding:6px 12px}
 .clb-base,.clb-vers{align-self:flex-start;font-size:12.5px;color:var(--muted);text-align:left}.clb-base:disabled{text-decoration:none;cursor:default}
+.clb-use{font:inherit;font-size:13px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--fg);cursor:pointer;white-space:nowrap}
+.clb-use.on{border-color:#7fe08f;color:#7fe08f;background:rgba(127,224,143,.12)}.clb-use:disabled{cursor:default;opacity:.75}
