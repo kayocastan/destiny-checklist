@@ -1283,7 +1283,7 @@ async function shareStats(C, ch) {
   const arm = items => (items || []).filter(i => ARMOR_B.includes(i.bucketHash)).map(i => i.itemInstanceId).filter(Boolean).sort();
   const mine = arm(profile.characterEquipment?.data?.[C.cid]?.items), theirs = arm(C.p.characterEquipment?.data?.[C.cid]?.items);
   if (!theirs.length || mine.join() === theirs.join()) return ch.stats;
-  let S = RL.sts; if (!S || [...mine, ...theirs].some(id => !S[id])) { const r = await bungie(`/Destiny2/${member.type}/Profile/${member.id}/?components=304`).catch(() => null); S = { ...(S || {}), ...(r?.itemComponents?.stats?.data || {}) }; if (RL.sts) Object.assign(RL.sts, S); }
+  let S = RL.sts; if (!S || [...mine, ...theirs].some(id => !S[id])) { const r = await bungie(`/Destiny2/${member.type}/Profile/${member.id}/?components=102,201,205,304`).catch(() => null); S = { ...(S || {}), ...(r?.itemComponents?.stats?.data || {}) }; if (RL.sts) Object.assign(RL.sts, S); }
   const sum = ids => { const o = {}; for (const id of ids) for (const [h, v] of Object.entries(S[id]?.stats || {})) o[h] = (o[h] || 0) + (v.value || 0); return o; };
   const a = sum(mine), b = sum(theirs), out = {};
   for (const h of STAT_ORDER) if (ch.stats[h] != null) out[h] = Math.max(0, ch.stats[h] - (a[h] || 0) + (b[h] || 0));
@@ -6191,7 +6191,7 @@ function rlFor(h) {
 // perks de todas as cópias numa chamada só (componente 310), guardados como no detalhe
 function apAvLoad(force) {
   if (!member || (AP.av && !force && AP.av !== 'err')) return; if (AP.av === 'load') return; AP.av = 'load';
-  bungie(`/Destiny2/${member.type}/Profile/${member.id}/?components=305,310`).then(r => {
+  bungie(`/Destiny2/${member.type}/Profile/${member.id}/?components=102,201,205,305,310`).then(r => { // sem os inventários (102/201/205) a Bungie não devolve os componentes dos itens
     const rp = r.itemComponents?.reusablePlugs?.data || {}, so = r.itemComponents?.sockets?.data || {};
     for (const [iid, v] of Object.entries(rp)) RAPP[iid] = Object.fromEntries(Object.entries(v.plugs || {}).map(([k, l]) => [k, l.filter(p => p.canInsert !== false && p.enabled !== false).map(p => p.plugItemHash)]));
     for (const [iid, v] of Object.entries(so)) { (RL.so ||= {})[iid] = v; if (!RAPP[iid]) RAPP[iid] = {}; }
@@ -7071,7 +7071,7 @@ document.addEventListener('click', e => {
 });
 
 /* depuração: só com localStorage dc-debug = 1 (no aparelho do próprio usuário) */
-try { if (localStorage.getItem('dc-debug') === '1') window.__dpi = { invAll: () => invAll(), apEval: x => apEval(x), rlGrade: (i, h) => rlGrade(i, h), tierOf: x => tierOf(x), RL: () => RL, AP: () => AP, RAPP: () => RAPP, gmAlign: x => gmAlign(x, apEval(x)), ent: h => entCache[lang]?.['DestinyInventoryItemDefinition:' + h], apKey: h => apKey(h), get: p => bungie(p) }; } catch {}
+try { if (localStorage.getItem('dc-debug') === '1') window.__dpi = { invAll: () => invAll(), apEval: x => apEval(x), rlGrade: (i, h) => rlGrade(i, h), tierOf: x => tierOf(x), RL: () => RL, AP: () => AP, RAPP: () => RAPP, gmAlign: x => gmAlign(x, apEval(x)), ent: h => entCache[lang]?.['DestinyInventoryItemDefinition:' + h], apKey: h => apKey(h) }; } catch {}
 /* melhor Poder por espaço (0–7) para cada classe: armas valem para todas; armadura só da classe. Usado pela sessão para mostrar o que subiu */
 function pwSlots() {
   if (!have?.c || !profile?.characters?.data) return null; const all = invAll(), out = {};
