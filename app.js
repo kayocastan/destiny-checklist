@@ -5403,11 +5403,15 @@ async function ivDo(iid, to, equip) {
 }
 function ivRefresh() { if (tab === 'inv' || tab === 'vlt' || tab === 'novo') render(); if ($('ivdlg')?.open) ivDraw(); renderBuild?.(); }
 /* detalhe do item: vantagens (com as outras opções), atributos, etiqueta, anotação e ações */
+var IVOV = {}; // trocas de vantagem recentes { iid: { at, p:[[socket, plug]] } }
 async function ivLoadDet(iid) {
   if (INV.det[iid]) return; INV.det[iid] = { busy: true };
   try {
     const r = await bungie(`/Destiny2/${member.type}/Profile/${member.id}/Item/${iid}/?components=300,302,304,305,310`);
     const so = r.sockets?.data?.sockets || [], rp = r.reusablePlugs?.data?.plugs || {}, st = r.stats?.data?.stats || {};
+    // a Bungie demora a refletir a troca de vantagem (cache de ~30s): mostra a troca feita e confere de novo depois
+    const ov = IVOV[iid]; let stale = false;
+    if (ov && Date.now() - ov.at < 150000) { for (const [si, h] of ov.p) if (so[si] && so[si].plugHash !== h) { so[si] = { ...so[si], plugHash: h }; stale = true; } if (stale) setTimeout(() => { if (INV.det[iid] && !INV.det[iid].busy) { delete INV.det[iid]; ivLoadDet(iid); } }, 12000); else delete IVOV[iid]; } else if (ov) delete IVOV[iid];
     const plugs = [...new Set([...so.map(s => s.plugHash), ...Object.values(rp).flat().map(p => p.plugItemHash)].filter(Boolean))];
     const L = lang === 'pt' ? 'pt' : 'en', en = await entities('DestinyInventoryItemDefinition', plugs, L, true), sd = await entities('DestinyStatDefinition', Object.keys(st).map(Number), lang).catch(() => ({}));
     INV.det[iid] = { so, rp, st, en, sd, inst: r.instance?.data || null };
@@ -7546,10 +7550,10 @@ function ivwRecHTML(x, det, e2, rlL) {
     ${e2.e[2] ? `<small class="ivw-note">${P ? 'Nota da lista' : 'List note'}: ${esc(String(e2.e[2]).slice(0, 220))}</small>` : ''}</div>`;
 }
 async function ivPerkSwap(iid, col, h) { const x = ivFind(iid); if (!x || INV.busy) return; const P = lang === 'pt'; INV.busy = true; INV.msg = { t: P ? 'Ativando a vantagem…' : 'Activating perk…' }; ivDraw();
-  const r = await rapApply(x, [[col, h]]); INV.busy = false; apClear(x.iid); delete INV.det[x.iid]; INV.perk = null; INV.pcol = null;
+  const r = await rapApply(x, [[col, h]]); if (r.ok) IVOV[x.iid] = { at: Date.now(), p: [[col, h]] }; INV.busy = false; apClear(x.iid); delete INV.det[x.iid]; INV.perk = null; INV.pcol = null;
   INV.msg = r.ok ? { t: P ? 'Vantagem ativa no jogo (a tela foi atualizada com o que está no jogo agora).' : 'Perk active in game (screen refreshed).' } : { bad: true, t: wMsg(r.err) }; await ivLoadDet(x.iid); ivDraw(); render(); }
 async function ivRecGo(iid) { const x = ivFind(iid); if (!x || INV.busy) return; const e2 = apEval(x); if (!e2?.plan?.length) return; const P = lang === 'pt'; INV.busy = true; INV.msg = { t: P ? 'Trocando para o roll recomendado…' : 'Switching…' }; ivDraw();
-  const r = await apOpt(x, e2); INV.busy = false; delete INV.det[x.iid]; INV.msg = r.ok ? { t: P ? `Pronto: ${r.ok} ${r.ok === 1 ? 'vantagem ativada' : 'vantagens ativadas'}.` : 'Done.' } : { bad: true, t: wMsg(r.err) }; await ivLoadDet(x.iid); ivDraw(); }
+  const r = await apOpt(x, e2); if (r.ok && !r.err) IVOV[x.iid] = { at: Date.now(), p: e2.plan.map(([si, h]) => [+si, h]) }; INV.busy = false; delete INV.det[x.iid]; INV.msg = r.ok ? { t: P ? `Pronto: ${r.ok} ${r.ok === 1 ? 'vantagem ativada' : 'vantagens ativadas'}.` : 'Done.' } : { bad: true, t: wMsg(r.err) }; await ivLoadDet(x.iid); ivDraw(); }
 
 // deslizar para o lado na lista troca de subaba; puxar para baixo no topo atualiza (só toque, só /beta)
 (() => {
