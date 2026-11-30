@@ -7658,11 +7658,18 @@ document.addEventListener('click', e => {
 document.addEventListener('toggle', e => { const d = e.target; if (!(d instanceof HTMLElement) || !d.matches?.('details.ivw-d') || d.classList.contains('pv')) return; INV.dop ||= new Set(); const k = +d.dataset.ivdc; d.open ? INV.dop.add(k) : INV.dop.delete(k); }, true);
 
 /* ---------- Clã › Armas do clã (beta): o que os membros usam equipado (leitura diária do servidor, perfis públicos, 14 dias) × o que você tem ---------- */
-var CW = { ty: '', no: false, so: 'n', mn: 2, defs: null, busy: false };
+var CW = { ty: '', no: false, so: 'n', mn: 2, vw: LS.get('dc-cwvw', 'l'), defs: null, busy: false };
 function cwLoad() {
   const cl = RAP.cl; if (!cl || CW.busy || CW.defs) return; const hs = new Set(Object.keys(cl).map(Number));
   for (const o of Object.values(cl)) for (const k of Object.keys(o.p || {})) hs.add(+k);
   CW.busy = true; entities('DestinyInventoryItemDefinition', [...hs], lang, true).then(r => { CW.defs = r; }).catch(() => { CW.defs = {}; }).finally(() => { CW.busy = false; if (tab === 'gclw') render(); });
+}
+function cwSlotsHTML(ws, m, perks, have) {
+  const P = lang === 'pt', S = [[1498876634, P ? 'Cinética' : 'Kinetic'], [2465295065, P ? 'Energia' : 'Energy'], [953998645, P ? 'Pesada' : 'Power']];
+  const row = w => { const pk = perks(w), fixed = pk.length && pk.every(x => x[1] === w.o.n) && w.o.n > 1;
+    return `<div class="cw-s">${w.d.ic ? `<img src="${BNET}${w.d.ic}" alt="" loading="lazy">` : '<span></span>'}<div class="cw-n"><b>${esc(w.d.n)}</b><small>${esc(w.d.tl || '')}</small></div><em class="cw-c" title="${P ? `${w.o.n} de ${m} membros` : `${w.o.n} of ${m}`}">${w.o.n}<small>/${m}</small></em>${have(w)}
+      <div class="cw-pk">${fixed ? `<small>${P ? 'roll fixo' : 'fixed roll'}</small>` : pk.map(([k, n, pd, pc]) => `<span class="cw-p${pc === 'frames' ? ' t' : ''}" title="${esc(pd.n)} · ${Math.round(100 * n / w.o.n)}%">${pd.ic ? `<img src="${BNET}${pd.ic}" alt="${esc(pd.n)}">` : ''}<b>${Math.round(100 * n / w.o.n)}</b></span>`).join('')}</div></div>`; };
+  return `<div class="cw-cols">${S.map(([b, t]) => { const l = ws.filter(w => w.d.b === b); return `<div class="cw-col"><div class="cw-gh">${esc(t)} <small>${l.length}</small></div>${l.map(row).join('') || `<p class="empty-msg">—</p>`}</div>`; }).join('')}</div>`;
 }
 function cwPage() {
   const P = lang === 'pt'; if (!member) return `<p class="empty-msg">${P ? 'Entre com a sua conta.' : 'Sign in first.'}</p>`;
@@ -7686,17 +7693,18 @@ function cwPage() {
   const have = w => { const xs = (w.hs || [w.h]).flatMap(h => mine[h] || []).filter(Boolean); if (!xs.length) return `<span class="cw-me no">${P ? 'não tenho' : 'not owned'}</span>`; if (!xs) return `<span class="cw-me no">${P ? 'não tenho' : 'not owned'}</span>`;
     const ev = AP.av === 'ok' ? xs.map(x => [x, apEval(x)]) : [], rk = g => g ? 'SABC'.indexOf(g) : 9, best = ev.sort((a, b) => rk(a[1].gc) - rk(b[1].gc) || b[0].pw - a[0].pw)[0], bx = best?.[0] || xs[0], up = best && best[1].g && best[1].gc && best[1].g !== best[1].gc && best[1].plan?.length;
     return `<button type="button" class="cw-me has" data-iv="${bx.iid}" title="${esc(gmLoc(bx))}">✓ ${P ? (xs.length > 1 ? `tenho ${xs.length}` : 'tenho') : (xs.length > 1 ? `own ${xs.length}` : 'own')}${best?.[1].gc ? ` ${tierBadge(best[1].gc)}${up ? `→${tierBadge(best[1].g)}` : ''}` : ''}</button>`; };
-  return `<div class="cw-tb"><label class="cw-f">${P ? 'Tipo' : 'Type'}<select id="cwty"><option value="">${P ? 'Todos' : 'All'}</option>${types.map(t => `<option${CW.ty === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+  return `<div class="cw-tb"><div class="vl-seg cw-vw">${[['l', P ? 'Lista' : 'List'], ['s', P ? 'Cinética · Energia · Pesada' : 'Kinetic · Energy · Power']].map(([k, t]) => `<button type="button" data-cwvw="${k}" aria-pressed="${CW.vw === k}">${esc(t)}</button>`).join('')}</div><label class="cw-f">${P ? 'Tipo' : 'Type'}<select id="cwty"><option value="">${P ? 'Todos' : 'All'}</option>${types.map(t => `<option${CW.ty === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
       <label class="cw-f">${P ? 'Ordenar' : 'Sort'}<select id="cwso"><option value="n"${CW.so === 'n' ? ' selected' : ''}>${P ? 'Mais usadas' : 'Most used'}</option><option value="a"${CW.so === 'a' ? ' selected' : ''}>${P ? 'Nome' : 'Name'}</option></select></label>
       <label class="cw-f">${P ? 'Usada por' : 'Used by'}<select id="cwmn">${[1, 2, 3, 5].map(n => `<option value="${n}"${CW.mn === n ? ' selected' : ''}>${n === 1 ? (P ? 'qualquer um' : 'anyone') : (P ? `${n}+ membros` : `${n}+ members`)}</option>`).join('')}</select></label>
       <label class="cw-ck"><input type="checkbox" id="cwno"${CW.no ? ' checked' : ''}> ${P ? 'Só as que eu não tenho' : 'Only ones I don\'t have'}</label>
-      <small>${P ? `${m} ${m === 1 ? 'membro' : 'membros'} com perfil público · ${tot} armas · equipadas nos últimos 14 dias · atualiza 1× por dia` : `${m} public members · ${tot} weapons · equipped in the last 14 days · daily`}</small></div>
-    ${gl.length ? `<div class="cw-list">${gl.map(([t, l]) => `<div class="cw-gh">${esc(t)} <small>${l.length}</small></div>${l.map(w => { const pct = Math.round(100 * w.o.n / Math.max(1, m)), pk = perks(w), fixed = pk.length && pk.every(x => x[1] === w.o.n) && w.o.n > 1;
+      <small>${P ? `${m} ${m === 1 ? 'membro' : 'membros'} · ${tot} armas · o que cada um tinha equipado nas leituras diárias dos últimos 14 dias` : `${m} members · ${tot} weapons · what each had equipped in daily reads over the last 14 days`}</small></div>
+    ${gl.length && CW.vw === 's' ? cwSlotsHTML(ws, m, perks, have) : gl.length ? `<div class="cw-list">${gl.map(([t, l]) => `<div class="cw-gh">${esc(t)} <small>${l.length}</small></div>${l.map(w => { const pct = Math.round(100 * w.o.n / Math.max(1, m)), pk = perks(w), fixed = pk.length && pk.every(x => x[1] === w.o.n) && w.o.n > 1;
       return `<div class="cw-r">${w.d.ic ? `<img src="${BNET}${w.d.ic}" alt="" loading="lazy">` : '<span></span>'}<div class="cw-n"><b>${esc(w.d.n)}</b><small>${esc(w.d.tl || '')}</small></div>
         <div class="cw-use" title="${P ? `${w.o.n} de ${m} membros` : `${w.o.n} of ${m} members`}"><span class="cw-bar"><u style="width:${Math.max(3, pct)}%"></u></span><em>${w.o.n}<small>/${m}</small></em></div>
         <div class="cw-pk">${fixed ? `<small>${P ? 'roll fixo' : 'fixed roll'}</small>` : pk.map(([k, n, pd, pc]) => `<span class="cw-p${pc === 'frames' ? ' t' : ''}" title="${esc(pd.n)} · ${Math.round(100 * n / w.o.n)}%">${pd.ic ? `<img src="${BNET}${pd.ic}" alt="${esc(pd.n)}">` : esc(pd.n.slice(0, 2))}<b>${Math.round(100 * n / w.o.n)}</b></span>`).join('')}</div>${have(w)}</div>`; }).join('')}`).join('')}</div>` : `<p class="empty-msg">${P ? 'Nada com esses filtros.' : 'Nothing with these filters.'}</p>`}
     <p class="cw-leg">${P ? 'Ícones = vantagem mais comum de cada coluna (passe o mouse ou segure para ver o nome); contorno roxo = as duas principais; número = % de quem usa a arma que tem a vantagem.' : 'Purple = main perks (traits). % = share of members using the weapon who had the perk.'}</p>`;
 }
+document.addEventListener('click', e => { const b = e.target.closest('[data-cwvw]'); if (!b || tab !== 'gclw') return; CW.vw = b.dataset.cwvw; LS.set('dc-cwvw', CW.vw); render(); });
 document.addEventListener('change', e => { if (tab !== 'gclw') return; const t = e.target; if (t.id === 'cwty') { CW.ty = t.value; render(); } else if (t.id === 'cwso') { CW.so = t.value; render(); } else if (t.id === 'cwno') { CW.no = t.checked; render(); } else if (t.id === 'cwmn') { CW.mn = +t.value; render(); } });
 
 // deslizar para o lado na lista troca de subaba; puxar para baixo no topo atualiza (só toque, só /beta)

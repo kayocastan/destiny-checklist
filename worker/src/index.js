@@ -386,7 +386,8 @@ async function clanRollsDaily(env) {
     const fake = { headers: new Headers({ 'X-API-Key': key }) }, m = await bungie(fake, `/GroupV2/${g}/Members/?currentpage=1`).catch(() => null); if (!m) return;
     const mem = (m.results || []).map(x => x.destinyUserInfo).filter(u => u?.membershipId), st = [], W = new Set([1498876634, 2465295065, 953998645]); // cinética, energia, pesada
     let i = 0; await Promise.all(Array.from({ length: 6 }, async () => { while (i < mem.length) { const u = mem[i++];
-      const pr = await bungie(fake, `/Destiny2/${u.membershipType}/Profile/${u.membershipId}/?components=205,305`).catch(() => null); if (!pr) continue;
+      const pr = await bungie(fake, `/Destiny2/${u.membershipType}/Profile/${u.membershipId}/?components=100,205,305`).catch(() => null); if (!pr) continue;
+      const lp = Date.parse(pr.profile?.data?.dateLastPlayed || '') || 0; if (lp && now - lp > 14 * 864e5) continue; // quem não joga há 14 dias não conta (o equipamento dele está parado)
       const so = pr.itemComponents?.sockets?.data || {};
       for (const c of Object.values(pr.characterEquipment?.data || {})) for (const it of c.items || []) {
         if (!W.has(it.bucketHash) || !it.itemInstanceId) continue; const pk = (so[it.itemInstanceId]?.sockets || []).map(x => x.plugHash).filter(Boolean); if (!pk.length) continue;
