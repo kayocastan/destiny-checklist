@@ -7071,7 +7071,7 @@ document.addEventListener('click', e => {
 });
 
 /* depuração: só com localStorage dc-debug = 1 (no aparelho do próprio usuário) */
-try { if (localStorage.getItem('dc-debug') === '1') window.__dpi = { invAll: () => invAll(), apEval: x => apEval(x), rlGrade: (i, h) => rlGrade(i, h), tierOf: x => tierOf(x), RL: () => RL, AP: () => AP, RAPP: () => RAPP, gmAlign: x => gmAlign(x, apEval(x)), ent: h => entCache[lang]?.['DestinyInventoryItemDefinition:' + h], apKey: h => apKey(h) }; } catch {}
+try { if (localStorage.getItem('dc-debug') === '1') window.__dpi = { invAll: () => invAll(), apEval: x => apEval(x), rlGrade: (i, h) => rlGrade(i, h), tierOf: x => tierOf(x), RL: () => RL, AP: () => AP, RAPP: () => RAPP, gmAlign: x => gmAlign(x, apEval(x)), ent: h => entCache[lang]?.['DestinyInventoryItemDefinition:' + h], apKey: h => apKey(h), get: p => bungie(p) }; } catch {}
 /* melhor Poder por espaço (0–7) para cada classe: armas valem para todas; armadura só da classe. Usado pela sessão para mostrar o que subiu */
 function pwSlots() {
   if (!have?.c || !profile?.characters?.data) return null; const all = invAll(), out = {};
