@@ -2937,7 +2937,7 @@ dialog.pf#lydlg{width:min(560px,calc(100vw - 32px))}
 /* popularidade no clã (tela da arma) */
 .ivw-popb{font:inherit;font-size:12.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--fg);cursor:pointer}
 .ivw-popb[aria-pressed=true]{border-color:#b48cff;color:#cbb1ff;background:rgba(180,140,255,.14)}
-.ivw-pop{margin-left:auto;flex:none;font-style:normal;font:600 11px var(--mono);padding:1px 6px;border-radius:6px;color:#cbb1ff;background:linear-gradient(90deg,rgba(180,140,255,.28) var(--v),rgba(180,140,255,.08) var(--v))}
+.ivw-pop{display:inline-block;margin-top:2px;font-style:normal;font:600 11px var(--mono);padding:1px 6px;border-radius:6px;color:#cbb1ff;background:linear-gradient(90deg,rgba(180,140,255,.28) var(--v),rgba(180,140,255,.08) var(--v))}
 .ivw-pop.hi{color:#fff}
-.ivw-p:has(.ivw-ck) .ivw-pop{margin-right:8px}
+
 .ivw-popn{margin:6px 0 0;font-size:12.5px;color:var(--muted)}
