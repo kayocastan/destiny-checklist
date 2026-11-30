@@ -116,9 +116,9 @@ async function runOne(name, { path = '/', auth = true, ls = {}, orla = 200, admi
     await page.evaluate(() => { localStorage.setItem('dc-tab', JSON.stringify('inv')); }); await page.evaluate(() => document.querySelector('[data-rap]')?.click());
     for (let t = 0; t < 20; t++) { if (await page.$('.ap-r')) break; await page.waitForTimeout(500); }
     const st = await page.evaluate(() => ({ rows: [...document.querySelectorAll('.ap-r')].map(r => r.querySelector('.ap-g')?.textContent + '|' + (r.querySelector('.ap-fix')?.textContent || '')), no: document.querySelector('.ap-no summary')?.textContent || '', all: !!document.querySelector('[data-apall]') }));
-    if (!st.rows.some(r => r.startsWith('≈A'))) fail.push('avaliar: família devia dar ≈A · ' + JSON.stringify(st.rows));
+    if (!st.rows.some(r => r.startsWith('≈B'))) fail.push('avaliar: família (só 1 das 2 principais) devia dar ≈B · ' + JSON.stringify(st.rows));
     if (st.rows.length !== 3) fail.push('avaliar: esperava 3 linhas com nota, veio ' + JSON.stringify(st.rows));
-    if (!st.rows.some(r => r.startsWith('A|') && r.includes('B→A'))) fail.push('avaliar: arma A devia mostrar A com ↻ B→A · ' + JSON.stringify(st.rows));
+    if (!st.rows.some(r => r.startsWith('B|') && r.includes('C→B'))) fail.push('avaliar: arma A (sem as principais ativas) devia mostrar B com ↻ C→B · ' + JSON.stringify(st.rows));
     if (!st.rows.some(r => r.startsWith('S|'))) fail.push('avaliar: gêmea por nome devia ter nota S · ' + JSON.stringify(st.rows));
     if (!/1/.test(st.no)) fail.push('avaliar: exótica devia ir para "Sem nota"');
     if (!st.all) fail.push('avaliar: faltou "Otimizar todas"');
@@ -133,8 +133,8 @@ async function runOne(name, { path = '/', auth = true, ls = {}, orla = 200, admi
     if (!(await page.$('[data-aplkgo]'))) fail.push('trancar S e A: faltou a confirmação');
     await page.evaluate(() => document.querySelector('[data-aplkgo]')?.click());
     for (let t = 0; t < 30; t++) { if (await page.$('[data-aplkx]')) break; await page.waitForTimeout(300); }
-    const lk = await page.evaluate(() => document.querySelector('.lkb')?.textContent || ''); if (!/2 (trancadas|locked)/.test(lk)) fail.push('trancar S e A: ' + lk.slice(0, 80));
-    if ((await page.$$('.ap-lki')).length < 2) fail.push('trancar: cadeado não apareceu nas linhas');
+    const lk = await page.evaluate(() => document.querySelector('.lkb')?.textContent || ''); if (!/1 (trancada|locked)/.test(lk)) fail.push('trancar S e A (só a gêmea é S): ' + lk.slice(0, 80));
+    if ((await page.$$('.ap-lki')).length < 1) fail.push('trancar: cadeado não apareceu nas linhas');
     await page.evaluate(() => document.querySelector('[data-aplkx]')?.click()); await page.evaluate(() => document.querySelector('[data-apf="junk"]')?.click()); await page.waitForTimeout(400);
     if (!(await page.$('.ap-junk'))) fail.push('pode desmontar: faltou o aviso da lista');
         await page.evaluate(() => document.querySelector('[data-rap]')?.click()); await page.waitForTimeout(500); if (await page.$('.ap')) fail.push('avaliar: botão não desligou a tela');
