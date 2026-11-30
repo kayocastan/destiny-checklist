@@ -3055,3 +3055,5 @@ details.ivw-d[open] .ivw-dc{transform:rotate(180deg)}
 .cw-me .rl-t{position:static;display:inline-grid;width:17px;height:17px;font-size:11px}
 .cw-leg{color:var(--muted);font-size:12.5px;margin-top:10px}
 @media (max-width:760px){.cw-r{grid-template-columns:36px minmax(0,1fr) auto;row-gap:6px}.cw-use{grid-column:2/-1;grid-row:2}.cw-pk{grid-column:2/-1;grid-row:3}.cw-me{grid-column:3;grid-row:1}}
+#list>.panel.cwp{display:block}
+.cw-r{grid-template-columns:36px minmax(150px,1fr) 150px minmax(0,1.7fr) auto}

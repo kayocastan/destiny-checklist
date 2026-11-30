@@ -7671,16 +7671,19 @@ function cwPage() {
   cwLoad(); const D = CW.defs; if (!D) return `<p class="empty-msg wait">${P ? 'Carregando os nomes…' : 'Loading names…'}</p>`;
   if (AP.av !== 'ok' && !AP.av) setTimeout(() => apAvLoad()); if (RL.st !== 'ok' && !RL.st) setTimeout(rlLoad);
   const m = RAP.clm || Math.max(...Object.values(cl).map(o => o.n)), mine = {}; for (const x of invAll()) if (x.slot < 3) (mine[x.h] ||= []).push(x);
-  let ws = Object.entries(cl).map(([h, o]) => ({ h: +h, o, d: D[h] || {} })).filter(w => w.d.n);
+  let ws = []; { const byN = new Map(); // relançadas (mesmo nome, hash diferente) viram uma linha só
+    for (const [h, o] of Object.entries(cl)) { const d = D[h] || {}; if (!d.n) continue; const k = d.n + '|' + (d.tl || ''), w = byN.get(k);
+      if (!w) { byN.set(k, { h: +h, hs: [+h], o: { n: o.n, p: { ...o.p } }, d }); continue; } w.hs.push(+h); w.o.n = Math.min(w.o.n + o.n, RAP.clm || 1e9); for (const [pk, c] of Object.entries(o.p || {})) w.o.p[pk] = (w.o.p[pk] || 0) + c; if (o.n > (cl[w.h]?.n || 0)) { w.h = +h; w.d = d; } }
+    ws = [...byN.values()]; }
   const types = [...new Set(ws.map(w => w.d.tl).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  const tot = ws.length; ws = ws.filter(w => w.o.n >= CW.mn); if (CW.ty) ws = ws.filter(w => w.d.tl === CW.ty); if (CW.no) ws = ws.filter(w => !mine[w.h]);
+  const tot = ws.length; ws = ws.filter(w => w.o.n >= CW.mn); if (CW.ty) ws = ws.filter(w => w.d.tl === CW.ty); if (CW.no) ws = ws.filter(w => !(w.hs || [w.h]).some(h => mine[h]));
   ws.sort((a, b) => CW.so === 'a' ? a.d.n.localeCompare(b.d.n) : b.o.n - a.o.n || a.d.n.localeCompare(b.d.n));
   const grp = {}; for (const w of ws) (grp[w.d.tl || '?'] ||= []).push(w);
   const gl = Object.entries(grp).sort((a, b) => CW.so === 'a' ? a[0].localeCompare(b[0]) : Math.max(...b[1].map(w => w.o.n)) - Math.max(...a[1].map(w => w.o.n)));
   const perks = w => { const by = {}; for (const [k, n] of Object.entries(w.o.p || {})) { const pd = D[k]; if (!pd?.n || !LC_PERK.test(pd.pc || '')) continue; (by[pd.pc] ||= []).push([+k, n, pd]); }
     const order = ['barrels', 'scopes', 'tubes', 'arrows', 'blades', 'hafts', 'bowstrings', 'magazines', 'magazines_gl', 'batteries', 'guards', 'grips', 'stocks', 'frames', 'origins'];
     return Object.keys(by).sort((a, b) => order.indexOf(a) - order.indexOf(b)).flatMap(pc => by[pc].sort((a, b) => b[1] - a[1]).slice(0, pc === 'frames' ? 2 : 1).map(x => [...x, pc])); };
-  const have = w => { const xs = mine[w.h]; if (!xs) return `<span class="cw-me no">${P ? 'não tenho' : 'not owned'}</span>`;
+  const have = w => { const xs = (w.hs || [w.h]).flatMap(h => mine[h] || []).filter(Boolean); if (!xs.length) return `<span class="cw-me no">${P ? 'não tenho' : 'not owned'}</span>`; if (!xs) return `<span class="cw-me no">${P ? 'não tenho' : 'not owned'}</span>`;
     const ev = AP.av === 'ok' ? xs.map(x => [x, apEval(x)]) : [], rk = g => g ? 'SABC'.indexOf(g) : 9, best = ev.sort((a, b) => rk(a[1].gc) - rk(b[1].gc) || b[0].pw - a[0].pw)[0], bx = best?.[0] || xs[0], up = best && best[1].g && best[1].gc && best[1].g !== best[1].gc && best[1].plan?.length;
     return `<button type="button" class="cw-me has" data-iv="${bx.iid}" title="${esc(gmLoc(bx))}">✓ ${P ? (xs.length > 1 ? `tenho ${xs.length}` : 'tenho') : (xs.length > 1 ? `own ${xs.length}` : 'own')}${best?.[1].gc ? ` ${tierBadge(best[1].gc)}${up ? `→${tierBadge(best[1].g)}` : ''}` : ''}</button>`; };
   return `<div class="cw-tb"><label class="cw-f">${P ? 'Tipo' : 'Type'}<select id="cwty"><option value="">${P ? 'Todos' : 'All'}</option>${types.map(t => `<option${CW.ty === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
