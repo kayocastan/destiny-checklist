@@ -343,6 +343,9 @@ R.push(run('loadouts do jogo: editar a build do espaço (beta)', { path: '/beta/
   if (!(await p.$('#ledlg .le-ln.ch')) || await p.$('#ledlg [data-lesave][disabled]')) fail.push('troca não marcou a mudança / Gravar não ligou');
   await p.evaluate(() => [...document.querySelectorAll('#ledlg [data-lep]')].pop()?.click()); for (let t = 0; t < 10; t++) { if (await p.$('#ledlg .le-ar[data-leo]')) break; await p.waitForTimeout(300); }
   const ar = (await p.$$('#ledlg .le-ar[data-leo]')).length; if (ar !== 3) fail.push('armadura: esperava lista com 3 peças, veio ' + ar);
+  if (!(await p.$('#ledlg .le-st b'))) fail.push('editor: faltaram os atributos da build');
+  const r = await p.evaluate(() => { const e = document.querySelector('#ledlg .le-ar[data-letip]').getBoundingClientRect(); return [e.left + 20, e.top + 10]; }); await p.mouse.move(r[0], r[1]); await p.waitForTimeout(500);
+  if (!(await p.evaluate(() => { const t = document.getElementById('letip'); return t && !t.hidden; }))) fail.push('cartão de descrição não abriu ao parar o mouse');
   if (process.env.SHOT2) await (await p.$('#ledlg .le-box')).screenshot({ path: process.env.SHOT2 });
   await p.evaluate(() => document.querySelector('#ledlg [data-lex]')?.click()); } }));
 R.push(run('/grade: sem login', { path: '/grade', auth: false, clicks: false }));

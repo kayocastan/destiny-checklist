@@ -7995,7 +7995,7 @@ function clrNoticeHTML() { if (!BETA || !member) return ''; clrLoad(); const N =
 document.addEventListener('click', e => { if (!e.target.closest('[data-clrgo]')) return; CLR.view = 'r'; LS.set('dc-clrv', 'r'); go('gclbd'); });
 
 // Loadouts do jogo › Editar: troca arma, peça ou mod de um espaço e grava de volta no mesmo espaço (equipa, grava, volta ao que estava)
-var LE = null, LE_ST = null, LE_PS = null;
+var LE = null, LE_ST = null, LE_PS = null, LE_INV = {};
 const LE_SUB = /\.(supers|aspects|totems|fragments|trinkets|class_abilities|movement|melee|grenades)$/;
 function leDef(h) { const C = LE?.C; return C?.B?.loc?.[h] || C?.B?.en?.[h] || INVD[h] || entCache[lang]?.['DestinyInventoryItemDefinition:' + h] || {}; }
 function leOpen(i) {
@@ -8005,8 +8005,29 @@ function leOpen(i) {
   const sid = plan.sub?.id, ss = sid ? (sk[sid]?.sockets || []).map((s, k) => LE_SUB.test(C.B.en[s.plugHash]?.pc || '') ? k : -1).filter(k => k >= 0) : [];
   LE_PS = null; LE_ST = null;
   LE = { i, C, plan, orig: JSON.parse(JSON.stringify(plan)), ms, ss, pick: null, q: '', av: {}, msg: '' };
-  let d = $('ledlg'); if (!d) { d = document.createElement('dialog'); d.id = 'ledlg'; d.className = 'pf wr le'; document.body.append(d); d.addEventListener('click', leClick); d.addEventListener('input', e => { if (e.target.id === 'leq' && LE) { LE.q = e.target.value; leDraw(true); } }); }
-  leDraw(); if (!d.open) d.showModal(); ldcLoad()?.then?.(() => leDraw());
+  let d = $('ledlg'); if (!d) { d = document.createElement('dialog'); d.id = 'ledlg'; d.className = 'pf wr le'; document.body.append(d); d.addEventListener('click', leClick); d.addEventListener('pointerover', leTipOver); d.addEventListener('pointerout', e => { const a = e.target.closest?.('[data-letip]'); if (a && !a.contains(e.relatedTarget)) leTipHide(); }); d.addEventListener('scroll', leTipHide, true); d.addEventListener('input', e => { if (e.target.id === 'leq' && LE) { LE.q = e.target.value; leDraw(true); } }); }
+  leDraw(); if (!d.open) d.showModal(); ldcLoad()?.then?.(() => leDraw()); leStLoad();
+}
+function leStLoad() { if (LE_ST) return; LE_ST = 'load'; bungie(`/Destiny2/${member.type}/Profile/${member.id}/?components=102,201,205,304`).then(r => { LE_ST = r?.itemComponents?.stats?.data || {}; }).catch(() => { LE_ST = {}; }).finally(() => { if (LE && $('ledlg')?.open) leDraw(!!document.activeElement?.closest?.('#leq')); }); }
+// atributos da build: armadura (componente 304, já com os mods que estão na peça) − mods atuais da peça + mods do plano + fragmentos
+function leStats(plan) {
+  if (!LE_ST || LE_ST === 'load') return null; const L = LE, sk = profile.itemComponents?.sockets?.data || {}, need = new Set(), tot = CA_ST.map(() => 0);
+  const inv = h => { if (!h) return null; if (!(h in LE_INV)) { need.add(h); return null; } return LE_INV[h]; }, add = (h, sg) => { const v = inv(h); if (v) CA_ST.forEach(([sh], k) => { tot[k] += sg * (v[sh] || 0); }); };
+  for (const it of plan.items) if (ARMOR_B.includes(it.b)) { const st = LE_ST[it.id]?.stats || {}; CA_ST.forEach(([sh], k) => { tot[k] += st[sh]?.value || 0; }); const cur = sk[it.id]?.sockets || []; for (const k of L.ms[it.id] || []) { const ph = plan.mods[it.id]?.[k], ch = cur[k]?.plugHash; if (ph != null && ch && ph !== ch) { add(ch, -1); add(ph, 1); } } }
+  for (const [k, h] of Object.entries(plan.sub?.so || {})) if (/fragments|trinkets/.test(leDef(L.C.p.itemComponents?.sockets?.data?.[plan.sub.id]?.sockets?.[k]?.plugHash || h).pc || leDef(h).pc || '')) add(h, 1);
+  if (need.size) leInvLoad([...need]);
+  return tot;
+}
+async function leInvLoad(hs) {
+  const todo = hs.filter(h => !(h in LE_INV) && !leInvLoad.q.has(h)); if (!todo.length) return; todo.forEach(h => leInvLoad.q.add(h));
+  await pool(todo, async h => { try { const d = await bungie(`/Destiny2/Manifest/DestinyInventoryItemDefinition/${h >>> 0}/`, false); LE_INV[h] = Object.fromEntries((d?.investmentStats || []).map(x => [x.statTypeHash, x.value])); } catch { LE_INV[h] = {}; } leInvLoad.q.delete(h); }, 6);
+  if (LE && $('ledlg')?.open) leDraw(!!document.activeElement?.closest?.('#leq'));
+}
+leInvLoad.q = new Set();
+function leStatsHTML() {
+  const P = lang === 'pt', a = leStats(LE.plan), o = leStats(LE.orig);
+  if (!a) return `<div class="le-st"><p class="wait">${P ? 'Lendo os atributos…' : 'Reading stats…'}</p></div>`;
+  return `<div class="le-st" title="${P ? 'Armadura + mods + fragmentos (sem artefato)' : 'Armor + mods + fragments (no artifact)'}">${CA_ST.map(([, pt, en], k) => { const dv = o ? a[k] - o[k] : 0; return `<span><small>${esc(P ? pt : en)}</small><b>${a[k]}</b>${dv ? `<i class="${dv > 0 ? 'up' : 'dn'}">${dv > 0 ? '+' : ''}${dv}</i>` : ''}</span>`; }).join('')}<span class="t"><small>Total</small><b>${a.reduce((x, y) => x + y, 0)}</b></span></div>`;
 }
 function leWhere(x) { const P = lang === 'pt'; if (x.where === 'v') return P ? 'no cofre' : 'in vault'; if (x.where === LE.C.cid) return x.eq ? (P ? 'equipada' : 'equipped') : ''; return u().classes[profile.characters?.data?.[x.where]?.classType] || ''; }
 function leGrade(x) { try { return x.slot < 3 && !x.ex && RL.st === 'ok' && AP.av === 'ok' ? apEval(x).gc || '' : ''; } catch { return ''; } }
@@ -8022,20 +8043,20 @@ function leDraw(keepFocus) {
   const cls = u().classes[profile.characters?.data?.[L.C.cid]?.classType] || '';
   const row = it => {
     const o = L.orig.items.find(x => x.b === it.b), ch = o?.id !== it.id, dd = leDef(it.h), arm = ARMOR_B.includes(it.b), op = L.pick?.b === it.b;
-    const mods = arm ? `<div class="le-mods">${(L.ms[it.id] || []).map(k => { const h = L.plan.mods[it.id]?.[k], oh = o?.id === it.id ? L.orig.mods[o.id]?.[k] : h; return `<button type="button" class="le-md${h ? '' : ' e'}${h !== oh ? ' ch' : ''}${L.pick?.m === it.id + ':' + k ? ' on' : ''}" data-lem="${it.id}:${k}" title="${esc(h ? leDef(h).n || '' : (P ? 'Vazio' : 'Empty'))}">${h ? img(h) : ''}</button>`; }).join('')}</div>` : '';
+    const mods = arm ? `<div class="le-mods">${(L.ms[it.id] || []).map(k => { const h = L.plan.mods[it.id]?.[k], oh = o?.id === it.id ? L.orig.mods[o.id]?.[k] : h; return `<button type="button" class="le-md${h ? '' : ' e'}${h !== oh ? ' ch' : ''}${L.pick?.m === it.id + ':' + k ? ' on' : ''}" data-lem="${it.id}:${k}"${h ? ` data-letip="${h}"` : ''} aria-label="${esc(h ? leDef(h).n || '' : (P ? 'Vazio' : 'Empty'))}">${h ? img(h) : ''}</button>`; }).join('')}</div>` : '';
     const mch = arm && o?.id === it.id ? Object.entries(L.plan.mods[it.id] || {}).filter(([k, h]) => (L.orig.mods[o.id] || {})[k] !== h).map(([k, h]) => `<span class="le-was">${esc(leDef((L.orig.mods[o.id] || {})[k]).n || (P ? 'vazio' : 'empty'))}</span>${esc(leDef(h).n || '')} <i class="le-new">${P ? 'NOVO' : 'NEW'}</i>`).join(' · ') : '';
     const x = invAll().find(y => y.iid === it.id), wh = x ? leWhere(x) : '';
     const pick = op ? lePickHTML(it) : L.pick?.m?.startsWith(it.id + ':') ? leModHTML(it) : '';
-    return `<div class="le-ln${ch || mch ? ' ch' : ''}"><span class="le-ic${wExo(it.h) ? ' ex' : ''}">${img(it.h)}</span><div class="le-t">${ch ? `<span class="le-was">${esc(leDef(o?.h).n || '')}</span>` : ''}<b>${esc(dd.n || '…')}</b>${ch ? ` <i class="le-new">${P ? 'NOVA' : 'NEW'}</i>` : ''}<small>${mch || esc([dd.tl, wh].filter(Boolean).join(' · '))}</small></div>${mods}<button type="button" class="lbd-btn${op ? ' on' : ''}" data-lep="${it.b}">${P ? 'Trocar' : 'Swap'}</button></div>${pick}`;
+    return `<div class="le-ln${ch || mch ? ' ch' : ''}"><span class="le-ic${wExo(it.h) ? ' ex' : ''}" data-letip="${it.h}">${img(it.h)}</span><div class="le-t">${ch ? `<span class="le-was">${esc(leDef(o?.h).n || '')}</span>` : ''}<b>${esc(dd.n || '…')}</b>${ch ? ` <i class="le-new">${P ? 'NOVA' : 'NEW'}</i>` : ''}<small>${mch || esc([dd.tl, wh].filter(Boolean).join(' · '))}</small></div>${mods}<button type="button" class="lbd-btn${op ? ' on' : ''}" data-lep="${it.b}">${P ? 'Trocar' : 'Swap'}</button></div>${pick}`;
   };
   const ord = bs => bs.map(b => L.plan.items.find(x => x.b === b)).filter(Boolean).map(row).join('');
   const c = leChanges(), n = c.w + c.m + c.a, what = [c.w ? (P ? `${c.w} ${c.w === 1 ? 'item' : 'itens'}` : `${c.w} item${c.w === 1 ? '' : 's'}`) : '', c.m ? `${c.m} mod${c.m === 1 ? '' : 's'}` : '', c.a ? (P ? `${c.a} na subclasse` : `${c.a} in subclass`) : ''].filter(Boolean).join(', ');
   const subRow = () => { const S = L.plan.sub; if (!S || !L.ss.length) return ''; const dd = leDef(S.h), os = L.orig.sub?.so || {}, sch = L.ss.some(k => os[k] !== S.so[k]);
-    const chips = L.ss.map(k => { const h = S.so[k], kd = leDef(h || L.C.p.itemComponents?.sockets?.data?.[S.id]?.sockets?.[k]?.plugHash), emp = !h || SKIP_NAME.test(leDef(h).n || ''), ki = pKind(kd); return `<button type="button" class="le-md${emp ? ' e' : ''}${h !== os[k] ? ' ch' : ''}${ki ? ' k-' + ki : ''}${L.pick?.s === k ? ' on' : ''}" data-les="${k}" title="${esc(emp ? (P ? 'Vazio' : 'Empty') : leDef(h).n || '')}">${!emp ? img(h) : ''}</button>`; }).join('');
-    return `<span class="wr-k">${P ? 'Subclasse · toque para trocar habilidade, aspecto ou fragmento' : 'Subclass · tap to change ability, aspect or fragment'}</span><div class="le-ln le-sub${sch ? ' ch' : ''}"><span class="le-ic">${img(S.h)}</span><div class="le-t"><b>${esc(dd.n || '…')}</b><div class="le-mods le-sm">${chips}</div></div></div>${L.pick?.s != null ? leSubHTML() : ''}`; };
+    const chips = L.ss.map(k => { const h = S.so[k], kd = leDef(h || L.C.p.itemComponents?.sockets?.data?.[S.id]?.sockets?.[k]?.plugHash), emp = !h || SKIP_NAME.test(leDef(h).n || ''), ki = pKind(kd); return `<button type="button" class="le-md${emp ? ' e' : ''}${h !== os[k] ? ' ch' : ''}${ki ? ' k-' + ki : ''}${L.pick?.s === k ? ' on' : ''}" data-les="${k}"${emp ? '' : ` data-letip="${h}"`} aria-label="${esc(emp ? (P ? 'Vazio' : 'Empty') : leDef(h).n || '')}">${!emp ? img(h) : ''}</button>`; }).join('');
+    return `<span class="wr-k">${P ? 'Subclasse · toque para trocar habilidade, aspecto ou fragmento' : 'Subclass · tap to change ability, aspect or fragment'}</span><div class="le-ln le-sub${sch ? ' ch' : ''}"><span class="le-ic" data-letip="${S.h}">${img(S.h)}</span><div class="le-t"><b>${esc(dd.n || '…')}</b><div class="le-mods le-sm">${chips}</div></div></div>${L.pick?.s != null ? leSubHTML() : ''}`; };
   const name = loadoutNames[R.nameHash]?.n || `Loadout ${L.i + 1}`, sub = L.plan.sub ? leDef(L.plan.sub.h).n || '' : '';
   d.innerHTML = `<div class="pf-box wr-box le-box"${lc ? ` style="--lc:url('${BNET}${lc}')"` : ''}><button type="button" class="pf-x" data-lex aria-label="${P ? 'Fechar' : 'Close'}">✕</button>
-    <header class="le-hd"><span class="le-big">${li ? `<img src="${BNET}${li}" alt="">` : L.i + 1}</span><div><small>${P ? 'Loadout do jogo · espaço' : 'In-game loadout · slot'} ${L.i + 1} · beta</small><h1>${esc(name)} · ${esc(charTitle(cls, sub))}</h1></div></header>
+    <header class="le-hd"><span class="le-big">${li ? `<img src="${BNET}${li}" alt="">` : L.i + 1}</span><div><small>${P ? 'Loadout do jogo · espaço' : 'In-game loadout · slot'} ${L.i + 1} · beta</small><h1>${esc(name)} · ${esc(charTitle(cls, sub))}</h1></div></header>${leStatsHTML()}
     <div class="le-bd">${subRow()}<span class="wr-k">${P ? 'Armas' : 'Weapons'}</span>${ord(WEAPON_B)}${L.plan.items.some(x => ARMOR_B.includes(x.b)) ? `<span class="wr-k">${P ? 'Armadura · toque num mod para trocar' : 'Armor · tap a mod to change it'}</span>${ord(ARMOR_B)}` : ''}</div>
     ${L.msg ? `<p class="lde-m bad" role="status">${esc(L.msg)}</p>` : ''}
     <div class="le-ft"><div class="le-a"><button type="button" class="lb-run" data-lesave${n ? '' : ' disabled'}>${P ? 'Gravar no espaço' : 'Save to slot'} ${L.i + 1}</button><button type="button" class="lbd-btn" data-leeq>${P ? 'Equipar agora' : 'Equip now'}</button><button type="button" class="lbd-btn" data-leid>${P ? 'Nome, cor e ícone' : 'Name, color and icon'}</button><button type="button" class="lbd-btn" data-lex>${P ? 'Cancelar' : 'Cancel'}</button></div>
@@ -8047,7 +8068,7 @@ function lePickHTML(it) {
   const rk = g => g ? 'SABC'.indexOf(g) : 4;
   const all = invAll().filter(x => x.slot === sl && (sl < 3 || x.cls === 3 || x.cls === ct)).filter(x => !q || ivName(x).toLowerCase().includes(q)).map(x => ({ x, g: leGrade(x) })).sort((a, b) => (b.x.iid === it.id) - (a.x.iid === it.id) || rk(a.g) - rk(b.g) || b.x.pw - a.x.pw);
   if (sl >= 3) return leArmHTML(it, all);
-  const opts = all.slice(0, 36).map(({ x, g }) => { const dd = leDef(x.h); return `<button type="button" class="le-op${x.iid === it.id ? ' on' : ''}" data-leo="${x.iid}"><span class="le-ic${x.ex ? ' ex' : ''}">${dd.ic ? `<img src="${BNET}${dd.ic}" alt="" loading="lazy">` : ''}</span><span>${esc(dd.n || '…')}</span><i>${esc([x.iid === it.id ? (P ? 'atual' : 'current') : g, x.ex ? (P ? 'exótica' : 'exotic') : '', leWhere(x)].filter(Boolean).join(' · '))}</i></button>`; }).join('');
+  const opts = all.slice(0, 36).map(({ x, g }) => { const dd = leDef(x.h); return `<button type="button" class="le-op${x.iid === it.id ? ' on' : ''}" data-leo="${x.iid}" data-letip="${x.h}"><span class="le-ic${x.ex ? ' ex' : ''}">${dd.ic ? `<img src="${BNET}${dd.ic}" alt="" loading="lazy">` : ''}</span><span>${esc(dd.n || '…')}</span><i>${esc([x.iid === it.id ? (P ? 'atual' : 'current') : g, x.ex ? (P ? 'exótica' : 'exotic') : '', leWhere(x)].filter(Boolean).join(' · '))}</i></button>`; }).join('');
   return `<div class="le-pick"><input id="leq" type="search" placeholder="${P ? 'Buscar nas suas' : 'Search your'} ${esc(leDef(it.h).tl || '')}…" value="${esc(L.q)}"><div class="le-opts">${opts || `<p class="lbd-n">${P ? 'Nada encontrado.' : 'Nothing found.'}</p>`}</div>${all.length > 36 ? `<small class="lbd-n">${P ? `+${all.length - 36}: use a busca` : `+${all.length - 36}: use search`}</small>` : ''}</div>`;
 }
 function leModHTML(it) {
@@ -8056,7 +8077,7 @@ function leModHTML(it) {
   if (av.err) return `<div class="le-pick"><p class="lbd-n">${P ? 'A Bungie não respondeu. Tente de novo.' : 'Bungie did not answer. Try again.'}</p></div>`;
   const cur = L.plan.mods[it.id]?.[k], q = L.q.trim().toLowerCase();
   const list = (av[k] || []).filter(h => { const n = (leDef(h).n || '').toLowerCase(); return !q || n.includes(q); });
-  return `<div class="le-pick"><input id="leq" type="search" placeholder="${P ? 'Buscar mod…' : 'Search mod…'}" value="${esc(L.q)}"><div class="le-opts m">${list.map(h => `<button type="button" class="le-op${h === cur ? ' on' : ''}" data-lemo="${h}"><span class="le-ic">${leDef(h).ic ? `<img src="${BNET}${leDef(h).ic}" alt="" loading="lazy">` : ''}</span><span>${esc(leDef(h).n || '…')}</span></button>`).join('') || `<p class="lbd-n">${P ? 'Nenhum mod disponível neste encaixe.' : 'No mods for this socket.'}</p>`}</div></div>`;
+  return `<div class="le-pick"><input id="leq" type="search" placeholder="${P ? 'Buscar mod…' : 'Search mod…'}" value="${esc(L.q)}"><div class="le-opts m">${list.map(h => `<button type="button" class="le-op${h === cur ? ' on' : ''}" data-lemo="${h}" data-letip="${h}"><span class="le-ic">${leDef(h).ic ? `<img src="${BNET}${leDef(h).ic}" alt="" loading="lazy">` : ''}</span><span>${esc(leDef(h).n || '…')}</span></button>`).join('') || `<p class="lbd-n">${P ? 'Nenhum mod disponível neste encaixe.' : 'No mods for this socket.'}</p>`}</div></div>`;
 }
 function leSubHTML() {
   const P = lang === 'pt', L = LE, S = L.plan.sub, k = L.pick.s, av = L.av[S.id];
@@ -8064,16 +8085,16 @@ function leSubHTML() {
   if (av.err) return `<div class="le-pick"><p class="lbd-n">${P ? 'A Bungie não respondeu. Tente de novo.' : 'Bungie did not answer. Try again.'}</p></div>`;
   const cur = S.so[k], used = new Set(Object.entries(S.so).filter(([i]) => +i !== k).map(([, h]) => h)), q = L.q.trim().toLowerCase();
   const list = (av[k] || []).filter(h => !used.has(h) && (!q || (leDef(h).n || '').toLowerCase().includes(q)));
-  return `<div class="le-pick"><input id="leq" type="search" placeholder="${P ? 'Buscar…' : 'Search…'}" value="${esc(L.q)}"><div class="le-opts m">${list.map(h => `<button type="button" class="le-op${h === cur ? ' on' : ''}" data-leso="${h}" title="${esc(leDef(h).d || '')}"><span class="le-ic">${leDef(h).ic ? `<img src="${BNET}${leDef(h).ic}" alt="" loading="lazy">` : ''}</span><span>${esc(leDef(h).n || '…')}</span></button>`).join('') || `<p class="lbd-n">${P ? 'Nada disponível neste encaixe.' : 'Nothing available for this socket.'}</p>`}</div><small class="lbd-n">${P ? 'Se os aspectos novos derem menos espaços de fragmento, os que não couberem ficam de fora (aviso de parcial).' : 'If the new aspects give fewer fragment slots, the extra fragments are left out (partial).'}</small></div>`;
+  return `<div class="le-pick"><input id="leq" type="search" placeholder="${P ? 'Buscar…' : 'Search…'}" value="${esc(L.q)}"><div class="le-opts m">${list.map(h => `<button type="button" class="le-op${h === cur ? ' on' : ''}" data-leso="${h}" data-letip="${h}"><span class="le-ic">${leDef(h).ic ? `<img src="${BNET}${leDef(h).ic}" alt="" loading="lazy">` : ''}</span><span>${esc(leDef(h).n || '…')}</span></button>`).join('') || `<p class="lbd-n">${P ? 'Nada disponível neste encaixe.' : 'Nothing available for this socket.'}</p>`}</div><small class="lbd-n">${P ? 'Se os aspectos novos derem menos espaços de fragmento, os que não couberem ficam de fora (aviso de parcial).' : 'If the new aspects give fewer fragment slots, the extra fragments are left out (partial).'}</small></div>`;
 }
 function leArmHTML(it, all) {
   const P = lang === 'pt', L = LE;
-  if (!LE_ST) { LE_ST = 'load'; bungie(`/Destiny2/${member.type}/Profile/${member.id}/?components=102,201,205,304`).then(r => { LE_ST = r?.itemComponents?.stats?.data || {}; }).catch(() => { LE_ST = {}; }).finally(() => { if (LE) leDraw(true); }); }
+  leStLoad();
   if (LE_ST === 'load') return `<div class="le-pick"><p class="wait">${P ? 'Lendo os atributos das suas peças…' : 'Reading your armor stats…'}</p></div>`;
   const sv = id => CA_ST.map(([h]) => LE_ST[id]?.stats?.[h]?.value || 0), base = sv(it.id), tot = a => a.reduce((x, y) => x + y, 0);
   const rows = all.map(({ x }) => ({ x, v: sv(x.iid) })).sort((a, b) => (b.x.iid === it.id) - (a.x.iid === it.id) || tot(b.v) - tot(a.v)).slice(0, 60);
   const hd = `<div class="le-ar le-arh"><span></span><span>${P ? 'Peça' : 'Piece'}</span>${CA_ST.map(([, pt, en]) => `<span title="${esc(P ? pt : en)}">${esc((P ? pt : en).slice(0, 4))}</span>`).join('')}<span>Total</span></div>`;
-  return `<div class="le-pick"><input id="leq" type="search" placeholder="${P ? 'Buscar nas suas' : 'Search your'} ${esc(leDef(it.h).tl || '')}…" value="${esc(L.q)}"><div class="le-arl">${hd}${rows.map(({ x, v }) => { const dd = leDef(x.h), cur = x.iid === it.id; return `<button type="button" class="le-ar${cur ? ' on' : ''}" data-leo="${x.iid}"><span class="le-ic${x.ex ? ' ex' : ''}">${dd.ic ? `<img src="${BNET}${dd.ic}" alt="" loading="lazy">` : ''}</span><span class="le-arn"><b>${esc(dd.n || '…')}</b><i>${esc([cur ? (P ? 'atual' : 'current') : '', x.ex ? (P ? 'exótica' : 'exotic') : '', leWhere(x)].filter(Boolean).join(' · '))}</i></span>${v.map((n, k) => `<span class="${!cur && n > base[k] ? 'up' : !cur && n < base[k] ? 'dn' : ''}">${n || '–'}</span>`).join('')}<span class="t">${tot(v)}</span></button>`; }).join('') || `<p class="lbd-n">${P ? 'Nada encontrado.' : 'Nothing found.'}</p>`}</div>${all.length > 60 ? `<small class="lbd-n">${P ? `+${all.length - 60}: use a busca` : `+${all.length - 60}: use search`}</small>` : ''}<small class="lbd-n">${P ? 'Verde/vermelho: maior/menor que a peça atual.' : 'Green/red: higher/lower than the current piece.'}</small></div>`;
+  return `<div class="le-pick"><input id="leq" type="search" placeholder="${P ? 'Buscar nas suas' : 'Search your'} ${esc(leDef(it.h).tl || '')}…" value="${esc(L.q)}"><div class="le-arl">${hd}${rows.map(({ x, v }) => { const dd = leDef(x.h), cur = x.iid === it.id; return `<button type="button" class="le-ar${cur ? ' on' : ''}" data-leo="${x.iid}" data-letip="${x.h}"><span class="le-ic${x.ex ? ' ex' : ''}">${dd.ic ? `<img src="${BNET}${dd.ic}" alt="" loading="lazy">` : ''}</span><span class="le-arn"><b>${esc(dd.n || '…')}</b><i>${esc([cur ? (P ? 'atual' : 'current') : '', x.ex ? (P ? 'exótica' : 'exotic') : '', leWhere(x)].filter(Boolean).join(' · '))}</i></span>${v.map((n, k) => `<span class="${!cur && n > base[k] ? 'up' : !cur && n < base[k] ? 'dn' : ''}">${n || '–'}</span>`).join('')}<span class="t">${tot(v)}</span></button>`; }).join('') || `<p class="lbd-n">${P ? 'Nada encontrado.' : 'Nothing found.'}</p>`}</div>${all.length > 60 ? `<small class="lbd-n">${P ? `+${all.length - 60}: use a busca` : `+${all.length - 60}: use search`}</small>` : ''}<small class="lbd-n">${P ? 'Verde/vermelho: maior/menor que a peça atual.' : 'Green/red: higher/lower than the current piece.'}</small></div>`;
 }
 async function leModLoad(id, idx) {
   const L = LE; if (L.av[id] && !L.av[id].err) return; delete L.av[id];
@@ -8099,7 +8120,24 @@ async function leGo(slot) {
   WR.plan = P; WR.st = 'reading'; WR.steps = []; WR.err = ''; WR.diff = null; wDraw(); const d = $('wrdlg'); if (!d.open) d.showModal();
   try { WR.fresh = await wFresh(); wRun(); } catch (er) { WR.st = 'err'; WR.err = wMsg(er); wDraw(); }
 }
+// cartão com descrição ao parar o mouse 260 ms em cima (mods, subclasse, itens); no toque não abre (o toque escolhe)
+function leTipOver(e) {
+  const t = e.target.closest?.('[data-letip]'); if (!t || e.pointerType === 'touch') return; if (leTipOver.el === t) return;
+  leTipHide(); leTipOver.el = t; leTipOver.tm = setTimeout(() => {
+    const d = $('ledlg'), h = +t.dataset.letip, x = leDef(h); if (!d?.open || !x.n || !t.isConnected) return; const P = lang === 'pt';
+    const pk = pKind(x), lab = pk === 'asp' ? (P ? 'Aspecto' : 'Aspect') : pk === 'fr' ? (P ? 'Fragmento' : 'Fragment') : pk === 'sup' ? 'Super' : x.tl || '';
+    const v = LE_INV[h], sts = v ? CA_ST.filter(([sh]) => v[sh]).map(([sh, pt, en]) => `${v[sh] > 0 ? '+' : ''}${v[sh]} ${P ? pt : en}`).join(' · ') : '';
+    if (!(h in LE_INV) && /fragments|trinkets|enhancements/.test(x.pc || '')) leInvLoad([h]);
+    let tip = $('letip'); if (!tip || tip.parentNode !== d) { tip?.remove(); tip = document.createElement('div'); tip.id = 'letip'; tip.className = 'le-tip'; tip.setAttribute('role', 'tooltip'); d.append(tip); }
+    tip.innerHTML = `${x.ic ? `<img src="${BNET}${x.ic}" alt="">` : ''}<div><b>${esc(x.n)}</b>${lab ? `<small>${esc(lab)}</small>` : ''}</div>${x.d ? `<p>${esc(x.d)}</p>` : ''}${sts ? `<p class="le-tip-s">${esc(sts)}</p>` : ''}`;
+    const r = t.getBoundingClientRect(), w = Math.min(320, innerWidth - 16); tip.style.width = w + 'px'; tip.hidden = false;
+    const hh = tip.offsetHeight, top = r.bottom + 8 + hh > innerHeight - 8 ? r.top - 8 - hh : r.bottom + 8;
+    tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px'; tip.style.top = Math.max(8, top) + 'px';
+  }, 260);
+}
+function leTipHide() { clearTimeout(leTipOver.tm); leTipOver.el = null; const t = $('letip'); if (t) t.hidden = true; }
 function leClick(e) {
+  leTipHide();
   const t = e.target, L = LE, Pt = lang === 'pt'; if (!L || !t.closest) return;
   if (t === $('ledlg') || t.closest('[data-lex]')) { $('ledlg').close(); return; }
   const p = t.closest('[data-lep]'); if (p) { const b = +p.dataset.lep; L.pick = L.pick?.b === b ? null : { b }; L.q = ''; L.msg = ''; leDraw(); return; }
