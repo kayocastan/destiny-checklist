@@ -1827,7 +1827,7 @@ function renderInner() {
   if (tab === 'obj' && have.a && member && LIVE.checked && !LIVE.on) loadSession();
   if ((tab === 'raid' || tab === 'dg' || tab === 'xm') && have.a && member) loadActHist();
   if (tab === 'xm') loadXmRec();
-  $('list').innerHTML = `<div class="panel">${tab === 'obj' ? clbNoticeHTML() + newsHTML() + sessHTML() + todoHTML() + hjExtraHTML() : ''}${tab === 'prog' ? chalHTML() + (BETA || FX ? qpHTML() : '') : ''}${tab === 'cal' ? calHTML() : ''}${tab === 'pat' ? patHTML() : ''}${wkBar}${tsBar}${!secs.length && SCR[tab]?.ov ? `<p class="empty-msg">${lang === 'pt' ? 'Nada para mostrar aqui ainda. Os dados da Bungie desta parte não vieram ou ainda estão carregando; toque em Atualizar.' : 'Nothing to show here yet. Bungie did not send this part or it is still loading; tap Refresh.'}</p>` : ''}${secs.map(sec => {
+  $('list').innerHTML = `<div class="panel">${tab === 'obj' ? clbNoticeHTML() + clrNoticeHTML() + newsHTML() + sessHTML() + todoHTML() + hjExtraHTML() : ''}${tab === 'prog' ? chalHTML() + (BETA || FX ? qpHTML() : '') : ''}${tab === 'cal' ? calHTML() : ''}${tab === 'pat' ? patHTML() : ''}${wkBar}${tsBar}${!secs.length && SCR[tab]?.ov ? `<p class="empty-msg">${lang === 'pt' ? 'Nada para mostrar aqui ainda. Os dados da Bungie desta parte não vieram ou ainda estão carregando; toque em Atualizar.' : 'Nothing to show here yet. Bungie did not send this part or it is still loading; tap Refresh.'}</p>` : ''}${secs.map(sec => {
     if (sec.html) return sec.id === 'vendors' ? vendorsHTML() : sec.id === 'goals' ? goalsHTML() : sec.id === 'post' ? postHTML() : sec.id === 'wishobj' ? wishObjHTML() : sec.id === 'focus' ? focusHTML() : sec.id === 'grank' ? grObjHTML() : '';
     if (FX && sec.id === 'week' && sec.items.length) return weekHTML(sec);
     if (sec.empty) return `<p class="empty-msg${/…$/.test(sec.note || '') ? ' wait' : ''}">${esc(sec.note)}</p>`;
@@ -7200,6 +7200,11 @@ function clbPage() {
   const C = clb(), P = lang === 'pt', F = C.f || (C.f = { cls: '', el: '', q: '', sort: 'top', mine: false, tag: '', can: '' }); clbLoad(); clbSeen();
   const intro = `<div class="clb-hd"><div><h2>${P ? 'Builds do clã' : 'Clan builds'}</h2><p class="lbd-n">${P ? 'Builds e loadouts que os membros compartilharam. Vote nas boas, comente e toque em Montar para abrir no Build Editor com as suas peças. Para compartilhar uma sua: Guardião › Loadouts, botão ↗ Clã.' : 'Builds members shared. Vote, comment and tap Build to open with your gear. To share yours: Guardian › Loadouts, ↗ Clan.'}</p></div></div>`;
   if (C.none) return intro + `<p class="lbd-n">${P ? 'Você não está em um clã.' : "You're not in a clan."}</p>`;
+  if (BETA) { clrLoad(); const seg = clrSegHTML(); if (CLR.view === 'r') return intro + seg + clrPage(); return intro + seg + clbPageBody(C, P); }
+  return intro + clbPageBody(C, P);
+}
+function clbPageBody(C, P) {
+  const F = C.f, intro = ''; // o cabeçalho vem de clbPage
   if (C.err) return intro + `<p class="lb-err">${esc(C.err)}</p>`;
   if (!C.list) return intro + `<p class="pf-msg wait">${esc(u().loadingDefs)}</p>`;
   const en = C.en || {}, EL = CLB_EL[P ? 'pt' : 'en'], subOf = x => (x.lo?.equipped || []).find(e => en[e.hash]?.it === 16), elOf = x => ELEMENTS[en[subOf(x)?.hash]?.dt] || '';
@@ -7261,7 +7266,7 @@ async function clbShare(k, tags, meta) {
   try {
     const hd = { Authorization: 'Bearer ' + await token(), 'X-API-Key': cfg.apiKey };
     const r = cur ? await fetch(`${APIW}/clan/builds?g=${C.g}&id=${encodeURIComponent(cur.id)}`, { method: 'DELETE', headers: hd })
-      : await fetch(`${APIW}/clan/builds?g=${C.g}`, { method: 'POST', headers: { ...hd, 'Content-Type': 'application/json' }, body: JSON.stringify({ id, by: String(member?.name || '').replace(/#\d+$/, ''), lo: svLo(x), tags: tags || [], name: meta?.name || '', note: meta?.note || '', am: meta?.am || 'exo', base: x.base || null }) });
+      : await fetch(`${APIW}/clan/builds?g=${C.g}`, { method: 'POST', headers: { ...hd, 'Content-Type': 'application/json' }, body: JSON.stringify({ id, req: meta?.req || undefined, by: String(member?.name || '').replace(/#\d+$/, ''), lo: svLo(x), tags: tags || [], name: meta?.name || '', note: meta?.note || '', am: meta?.am || 'exo', base: x.base || null }) });
     const j = await r.json().catch(() => ({})); if (j.error === 'limit') alertTip(lang === 'pt' ? `Limite de ${j.max} builds no clã por pessoa.` : `Limit of ${j.max} clan builds per person.`);
   } catch {}
   delete C.bz[id]; await clbLoad(true);
@@ -7289,7 +7294,7 @@ function clbTagDraw() {
   const d0 = $('clbdlg'); if ($('clbtnm')) { CLBT.nm = $('clbtnm').value; CLBT.note = $('clbtnote').value; }
   const d = d0, P = lang === 'pt', o = CLBT.o, all = [...new Set([...CLB_SUG[P ? 'pt' : 'en'], ...clbTopTags(), ...CLBT.sel])];
   d.innerHTML = `<div class="pf-box clbt-box"><button type="button" class="pf-x" aria-label="${esc(u().giClose)}">✕</button>
-    <h2>${esc(o.k ? (P ? 'Compartilhar com o clã' : 'Share with clan') : (P ? 'Editar build do clã' : 'Edit clan build'))}</h2>
+    <h2>${esc(o.req ? (P ? 'Responder ao pedido com esta build' : 'Answer the request with this build') : o.k ? (P ? 'Compartilhar com o clã' : 'Share with clan') : (P ? 'Editar build do clã' : 'Edit clan build'))}</h2>
     <label class="clbt-f"><small>${P ? 'Nome' : 'Name'}</small><input id="clbtnm" type="text" maxlength="60" value="${esc(CLBT.nm ?? o.name)}" autocomplete="off"></label>
     <label class="clbt-f"><small>${P ? 'Sobre a build (opcional)' : 'About this build (optional)'}</small><textarea id="clbtnote" maxlength="500" rows="3" placeholder="${P ? 'Como jogar, onde usa, o que trocar se não tiver o exótico…' : 'How to play it, where to use it…'}">${esc(CLBT.note ?? o.note ?? '')}</textarea></label>
     <div class="clbt-f"><small>${P ? 'Armadura' : 'Armor'}</small><div class="clbt-seg" role="group">${[['exo', P ? 'Só o exótico importa' : 'Only the exotic matters'], ['set', P ? 'O conjunto importa' : 'The set matters'], ['exact', P ? 'Peças exatas' : 'Exact pieces']].map(([k, l]) => `<button type="button" data-clbam="${k}" aria-pressed="${CLBT.am === k}">${esc(l)}</button>`).join('')}</div>
@@ -7299,7 +7304,7 @@ function clbTagDraw() {
     <div class="clb-cmf"><input id="clbtin" type="text" maxlength="60" placeholder="${P ? 'Outra tag (ex.: crota, salvacao) e Enter' : 'Another tag and Enter'}" autocomplete="off"></div>
     <div class="clbt-a"><button type="button" class="lb-run" data-clbtok>${esc(o.k ? (P ? 'Compartilhar' : 'Share') : (P ? 'Salvar' : 'Save'))}${CLBT.sel.size ? ` · ${CLBT.sel.size}` : ''}</button><button type="button" class="linkb" data-clbtx>${P ? 'Cancelar' : 'Cancel'}</button></div></div>`;
 }
-function clbTagOk() { clbTagAdd(); const o = CLBT.o, tags = [...CLBT.sel], name = ($('clbtnm')?.value || '').trim() || o.name, note = ($('clbtnote')?.value || '').trim(), am = CLBT.am; $('clbdlg').close(); if (o.k) clbShare(o.k, tags, { name, note, am }); else clbAct(o.i, 'tags', { tags, name, note, am }); }
+function clbTagOk() { clbTagAdd(); const o = CLBT.o, tags = [...CLBT.sel], name = ($('clbtnm')?.value || '').trim() || o.name, note = ($('clbtnote')?.value || '').trim(), am = CLBT.am; $('clbdlg').close(); if (o.k) clbShare(o.k, tags, { name, note, am, req: o.req }); else clbAct(o.i, 'tags', { tags, name, note, am }); }
 
 /* avisos de votos e comentários nas suas builds do clã: no Hoje e ponto na aba Clã */
 const clbSeenGet = () => LS.get('dc-clb-seen', {});
@@ -7311,7 +7316,7 @@ function clbSeen() { const C = clb(); if (!C.list || tab !== 'gclbd') return; co
   for (const x of C.list.filter(y => y.mine)) { const v = { n: x.n || 0, c: (x.cm || []).length }; if (!S[x.id] || S[x.id].n !== v.n || S[x.id].c !== v.c) { S[x.id] = v; ch = true; } }
   if (ch) { try { LS.set('dc-clb-seen', S); } catch {} setTimeout(clbDot, 0); } }
 var CLBDOT = false;
-function clbDot() { CLBDOT = !!(member && clbNews().length); document.querySelectorAll('[data-group="clan"],[data-ghtab="clan"],[data-sub="gclbd"]').forEach(b => b.classList.toggle('clb-dot', CLBDOT)); }
+function clbDot() { const RN = clrNews(); CLBDOT = !!(member && (clbNews().length || RN.mine.length || RN.open.length)); document.querySelectorAll('[data-group="clan"],[data-ghtab="clan"],[data-sub="gclbd"]').forEach(b => b.classList.toggle('clb-dot', CLBDOT)); }
 function clbNoticeHTML() {
   if (!member) return ''; const C = clb(); if (!C.list || Date.now() - C.at > 600000) clbLoad(); const N = clbNews(); if (!N.length) return ''; const P = lang === 'pt';
   const txt = o => { const a = [o.dn ? (P ? `${o.dn} ${o.dn === 1 ? 'voto' : 'votos'}` : `${o.dn} vote${o.dn === 1 ? '' : 's'}`) : '', o.dc ? (P ? `${o.dc} ${o.dc === 1 ? 'comentário' : 'comentários'}` : `${o.dc} comment${o.dc === 1 ? '' : 's'}`) : ''].filter(Boolean).join(P ? ' e ' : ' and '); return `<b>${esc(o.x.lo?.name || '')}</b> ${P ? 'recebeu' : 'got'} ${a}`; };
@@ -7851,6 +7856,104 @@ document.addEventListener('click', e => { if (tab !== 'gclr') return; const t = 
   const p = t.closest('[data-capc]'); if (p) { const i = +p.dataset.capc; CA.pc = CA.pc === i ? -1 : i; render(); return; }
   const st = t.closest('[data-caset]'); if (st) { const h = +st.dataset.caset; CA.set = CA.set === h ? 0 : h; render(); } });
 document.addEventListener('change', e => { if (tab === 'gclr' && e.target.id === 'casub') { CA.s = +e.target.value; render(); } });
+
+/* ---------- Pedidos de build (Clã › Builds › Pedidos), beta ---------- */
+var CLR = { list: null, busy: false, at: 0, err: '', view: LS.get('dc-clrv', 'b'), f: { cls: '', act: '', mine: false }, open: '' };
+const CLR_ACT = { pt: { '': 'Qualquer', raid: 'Raid', dungeon: 'Masmorra', nf: 'GM / Anoitecer', pvp: 'Crisol', trials: 'Osíris', gambit: 'Gambit', strike: 'Assaltos', other: 'Outras' }, en: { '': 'Any', raid: 'Raid', dungeon: 'Dungeon', nf: 'GM / Nightfall', pvp: 'Crucible', trials: 'Trials', gambit: 'Gambit', strike: 'Strikes', other: 'Other' } };
+const CLR_DISCORD = false; // post da Orla no Discord: PRONTO, MAS DESLIGADO (também precisa de REQ_POST=1 no worker da Orla)
+async function clrLoad(force) {
+  if (!member || !APIW || CLR.busy || (!force && Date.now() - CLR.at < 120000)) return; CLR.busy = true; CLR.at = Date.now();
+  try { const g = await clbGid(); if (!g) { CLR.list = []; return; } const r = await fetch(`${APIW}/clan/reqs?g=${g}`, { headers: { Authorization: 'Bearer ' + await token(), 'X-API-Key': cfg.apiKey } }), j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || r.status); CLR.list = j.list || []; CLR.admin = !!j.admin; CLR.err = ''; }
+  catch { CLR.err = lang === 'pt' ? 'Não deu para ler os pedidos agora.' : "Couldn't load requests."; }
+  finally { CLR.busy = false; if (tab === 'gclbd' || tab === 'obj') render(); clbDot(); }
+}
+const clrAns = id => (clb().list || []).map((x, i) => ({ x, i })).filter(o => o.x.req === id);
+function clrSegHTML() { const P = lang === 'pt', n = (CLR.list || []).filter(r => r.st !== 'done').length;
+  return `<div class="clr-seg" role="group">${[['b', P ? 'Builds' : 'Builds'], ['r', P ? 'Pedidos' : 'Requests']].map(([k, t]) => `<button type="button" data-clrv="${k}" aria-pressed="${CLR.view === k}">${esc(t)}${k === 'r' && n ? ` <b>${n} ${P ? (n === 1 ? 'aberto' : 'abertos') : 'open'}</b>` : ''}</button>`).join('')}</div>`; }
+function clrPage() {
+  const P = lang === 'pt', F = CLR.f, EL = CLB_EL[P ? 'pt' : 'en'], AC = CLR_ACT[P ? 'pt' : 'en'];
+  if (CLR.err) return `<p class="lb-err">${esc(CLR.err)}</p>`; if (!CLR.list || !clb().list) return `<p class="pf-msg wait">${esc(u().loadingDefs)}</p>`;
+  let L = CLR.list.filter(r => (!F.cls || String(r.c) === F.cls) && (!F.act || r.act === F.act) && (!F.mine || r.mine));
+  L.sort((a, b) => (a.st === 'done') - (b.st === 'done') || b.at - a.at);
+  const sel = (k, label, opts) => `<label class="clb-dd"><span>${esc(label)}</span><select data-clrsel="${k}">${opts.map(([v, t]) => `<option value="${esc(v)}"${F[k] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  const ago = t => { const h = Math.round((Date.now() - t) / 36e5); return h < 1 ? (P ? 'agora' : 'now') : h < 24 ? (P ? `há ${h} h` : `${h}h ago`) : (P ? `há ${Math.round(h / 24)} d` : `${Math.round(h / 24)}d ago`); };
+  const bar = `<div class="clr-bar">${sel('cls', P ? 'Classe' : 'Class', [['', P ? 'Todas' : 'All'], ...[0, 1, 2].map(c => [String(c), u().classes[c] || ''])])}${sel('act', P ? 'Atividade' : 'Activity', [['', P ? 'Todas' : 'All'], ...Object.entries(AC).filter(([k]) => k)])}
+    <button type="button" class="clb-mine${F.mine ? ' on' : ''}" data-clrmine aria-pressed="${!!F.mine}">${P ? 'Só os meus' : 'Only mine'}</button><button type="button" class="lb-run clr-new" data-clrnew>🙋 ${P ? 'Pedir uma build' : 'Request a build'}</button></div>`;
+  const card = r => { const a = clrAns(r.id), op = CLR.open === r.id, el = r.el, acc = (ELEMENT_ACC[el] || ['var(--line)'])[0];
+    return `<article class="clr-c${r.st === 'done' ? ' done' : ''}${op ? ' open' : ''}" style="--el:${acc}"><button type="button" class="clr-h" data-clropen="${esc(r.id)}" aria-expanded="${op}"><span class="clr-t"><b>${esc([u().classes[r.c] || (P ? 'Qualquer classe' : 'Any class'), EL[el] || ''].filter(Boolean).join(' · '))}${r.act ? ` ${P ? 'para' : 'for'} ${esc(AC[r.act])}` : ''}</b><small>${P ? 'pedido por' : 'by'} ${esc(r.by || '?')} · ${ago(r.at)}${r.st !== 'done' ? ` · ${P ? `fecha em ${Math.max(1, Math.ceil((r.exp - Date.now()) / 864e5))} d` : `closes in ${Math.max(1, Math.ceil((r.exp - Date.now()) / 864e5))}d`}` : ''}</small></span>
+      <span class="clr-st"><span class="clr-b ${r.st === 'done' ? 'closed' : 'open'}">${r.st === 'done' ? (P ? '✓ resolvido' : '✓ solved') : (P ? 'aberto' : 'open')}</span><b>${a.length}</b><small>${a.length === 1 ? (P ? 'resposta' : 'answer') : (P ? 'respostas' : 'answers')}${!a.length && r.st !== 'done' && !r.mine ? (P ? ' · seja o primeiro' : ' · be the first') : ''}</small></span></button>
+      <p class="clr-x">${esc(r.t)}</p><div class="clr-ch">${r.act ? `<span class="clr-chip act">⚔ ${esc(AC[r.act])}</span>` : ''}${el ? `<span class="clr-chip">${esc(EL[el])}</span>` : ''}${r.own ? `<span class="clr-chip own">${P ? 'só com o que eu tenho' : 'only with what I own'}</span>` : ''}</div>
+      ${op ? clrDetHTML(r, a) : ''}</article>`; };
+  return bar + (L.length ? `<div class="clr-list">${L.map(card).join('')}</div>` : `<p class="lbd-n clb-empty">${P ? 'Nenhum pedido aberto. Toque em 🙋 Pedir uma build para pedir ajuda ao clã.' : 'No requests yet.'}</p>`);
+}
+function clrDetHTML(r, a) {
+  const P = lang === 'pt', C = clb(), en = C.en || {};
+  const rows = a.sort((p, q) => (q.x.id === r.win) - (p.x.id === r.win) || (q.x.n || 0) - (p.x.n || 0)).map(({ x, i }) => { const sub = (x.lo?.equipped || []).find(e => en[e.hash]?.it === 16), win = x.id === r.win;
+    return `<div class="clr-a${win ? ' win' : ''}">${sub && en[sub.hash]?.ic ? `<img src="${BNET}${en[sub.hash].ic}" alt="">` : '<span class="clr-ai"></span>'}<div><b>${win ? '✓ ' : ''}${esc(x.lo?.name || '')}</b><small>${P ? 'resposta de' : 'answer by'} ${esc(x.by || '?')}${x.note ? ` · “${esc(x.note.slice(0, 140))}”` : ''}</small>${clbHaveHTML(x, i, true)}</div>
+      <div class="clr-aa"><button type="button" class="clb-up${x.voted ? ' on' : ''}" data-clbup="${i}"${x.mine ? ' disabled' : ''}><span>▲</span><b>${x.n || 0}</b></button><button type="button" class="lbd-btn" data-clbm="${i}">${P ? 'Montar' : 'Build'}</button>${(r.mine || CLR.admin) && r.st !== 'done' ? `<button type="button" class="lbd-btn clr-win" data-clrwin="${esc(x.id)}">✓ ${P ? 'Essa resolveu' : 'This solved it'}</button>` : ''}</div></div>`; }).join('');
+  return `<div class="clr-det">${rows || `<p class="lbd-n">${P ? 'Ainda sem respostas.' : 'No answers yet.'}</p>`}
+    <div class="clr-da">${r.st !== 'done' ? `<button type="button" class="lbd-btn" data-clrans="${esc(r.id)}">↗ ${P ? 'Responder com uma build' : 'Answer with a build'}</button>` : ''}${r.mine || CLR.admin ? (r.st === 'done' ? `<button type="button" class="linkb" data-clrreopen="${esc(r.id)}">${P ? 'Reabrir' : 'Reopen'}</button>` : `<button type="button" class="linkb" data-clrdone="${esc(r.id)}">${P ? 'Marcar como resolvido' : 'Mark solved'}</button>`) + `<button type="button" class="linkb" data-clrdel="${esc(r.id)}">${P ? 'Apagar pedido' : 'Delete'}</button>` : ''}</div></div>`;
+}
+async function clrPost(qs, body, method = 'POST') {
+  const g = await clbGid(); if (!g) return {}; try { const r = await fetch(`${APIW}/clan/reqs?g=${g}${qs}`, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await token(), 'X-API-Key': cfg.apiKey }, body: method === 'DELETE' ? undefined : JSON.stringify(body || {}) }); return await r.json().catch(() => ({})); } catch { return {}; }
+}
+function clrDlg(html) { let d = $('clrdlg'); if (!d) { d = document.createElement('dialog'); d.id = 'clrdlg'; d.className = 'pf'; document.body.append(d); d.addEventListener('click', clrDlgClick); } d.innerHTML = `<div class="pf-box clr-box"><button type="button" class="pf-x" aria-label="${esc(u().giClose)}">✕</button>${html}</div>`; if (!d.open) d.showModal(); return d; }
+function clrNewDlg() {
+  const P = lang === 'pt', EL = CLB_EL[P ? 'pt' : 'en'], AC = CLR_ACT[P ? 'pt' : 'en'], my = Object.values(profile?.characters?.data || {}).sort((a, b) => Date.parse(b.dateLastPlayed) - Date.parse(a.dateLastPlayed))[0];
+  clrDlg(`<h2>🙋 ${P ? 'Pedir uma build ao clã' : 'Request a build'}</h2>
+    <div class="clr-two"><label class="clbt-f"><small>${P ? 'Classe' : 'Class'}</small><select id="clrc">${[0, 1, 2].map(c => `<option value="${c}"${my?.classType === c ? ' selected' : ''}>${esc(u().classes[c] || '')}</option>`).join('')}<option value="3">${P ? 'Qualquer' : 'Any'}</option></select></label>
+    <label class="clbt-f"><small>${P ? 'Subclasse (opcional)' : 'Subclass (optional)'}</small><select id="clrel"><option value="">${P ? 'Qualquer' : 'Any'}</option>${Object.entries(EL).map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join('')}</select></label></div>
+    <label class="clbt-f"><small>${P ? 'Atividade' : 'Activity'}</small><select id="clract">${Object.entries(AC).map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join('')}</select></label>
+    <label class="clbt-f"><small>${P ? 'O que você quer' : 'What you want'}</small><textarea id="clrt" maxlength="300" rows="3" placeholder="${P ? 'Ex.: algo que cure o time e aguente campeão, sem precisar de Raio do Sol' : 'e.g. heals the team, no Sunbracers'}"></textarea></label>
+    <label class="clr-own"><input type="checkbox" id="clrown"> <span>${P ? 'Só com o que eu tenho' : 'Only with what I own'}<small>${P ? 'Quem responde vê o aviso; ao abrir a resposta, o DPI confere com o seu inventário.' : 'Answers are checked against your inventory.'}</small></span></label>
+    <div class="clbt-a"><button type="button" class="lb-run" data-clrok>${P ? 'Pedir' : 'Request'}</button><button type="button" class="linkb" data-clrx>${P ? 'Cancelar' : 'Cancel'}</button><small class="lbd-n">${P ? 'Fica aberto 14 dias ou até você marcar “resolvido”. Até 3 pedidos abertos por pessoa.' : 'Open for 14 days. Up to 3 open per person.'}</small></div><p class="lb-err" id="clrerr" hidden></p>`);
+  setTimeout(() => $('clrt')?.focus(), 50);
+}
+function clrAnsDlg(rid) {
+  const P = lang === 'pt', C = clb(), mine = (C.list || []).map((x, i) => ({ x, i })).filter(o => o.x.mine), sv = savedList(), gl = (typeof LOADOUTS !== 'undefined' ? LOADOUTS : []).map(l => clbGame('g:' + charId + ':' + l.i)).filter(Boolean);
+  const it = (attr, t, s) => `<button type="button" class="clr-pick" ${attr}><b>${esc(t || '')}</b>${s ? `<small>${esc(s)}</small>` : ''}</button>`;
+  clrDlg(`<h2>↗ ${P ? 'Responder com uma build' : 'Answer with a build'}</h2><p class="lbd-n">${P ? 'Escolha uma build sua. Ela aparece como resposta e também na lista de builds do clã.' : 'Pick one of your builds.'}</p>
+    ${mine.length ? `<h3 class="clr-ph">${P ? 'Já compartilhadas com o clã' : 'Already shared'}</h3><div class="clr-pl">${mine.map(({ x }) => it(`data-clrlink="${esc(x.id)}" data-rid="${esc(rid)}"`, x.lo?.name, x.req === rid ? (P ? 'já é resposta deste pedido' : 'already an answer') : '')).join('')}</div>` : ''}
+    ${sv.length ? `<h3 class="clr-ph">${P ? 'Builds salvas' : 'Saved builds'}</h3><div class="clr-pl">${sv.map(x => it(`data-clrsv="${esc(x.k)}" data-rid="${esc(rid)}"`, x.title || x.t, '')).join('')}</div>` : ''}
+    ${gl.length ? `<h3 class="clr-ph">${P ? 'Loadouts do jogo' : 'In-game loadouts'}</h3><div class="clr-pl">${gl.map(x => it(`data-clrsv="${esc(x.k)}" data-rid="${esc(rid)}"`, x.title, '')).join('')}</div>` : `<p class="lbd-n">${P ? 'Para responder com um loadout do jogo, abra Guardião › Loadouts uma vez e volte aqui.' : 'Open Guardian › Loadouts once to list in-game loadouts.'}</p>`}`);
+}
+async function clrDlgClick(e) {
+  const d = $('clrdlg'), q = s => e.target.closest(s), P = lang === 'pt';
+  if (e.target === d || q('.pf-x') || q('[data-clrx]')) { d.close(); return; }
+  if (q('[data-clrok]')) { const t = ($('clrt')?.value || '').trim(); if (!t) { $('clrt')?.focus(); return; }
+    const body = { c: +$('clrc').value, el: $('clrel').value, act: $('clract').value, t, own: !!$('clrown')?.checked, by: String(member?.name || '').replace(/#\d+$/, '') };
+    q('[data-clrok]').disabled = true; const j = await clrPost('', body);
+    if (!j.ok) { const er = $('clrerr'); if (er) { er.hidden = false; er.textContent = j.error === 'limit' ? (P ? 'Você já tem 3 pedidos abertos. Resolva ou apague um antes.' : 'You already have 3 open requests.') : (P ? 'Não deu para pedir agora.' : "Couldn't send."); } q('[data-clrok]') && (q('[data-clrok]').disabled = false); return; }
+    if (CLR_DISCORD) obApi('/clan/req', { method: 'POST', body: JSON.stringify(body) }).catch(() => {}); // post no Discord (desligado)
+    d.close(); CLR.open = j.id; CLR.f.mine = false; await clrLoad(true); return; }
+  const lk = q('[data-clrlink]'); if (lk) { const C = clb(), i = (C.list || []).findIndex(x => x.id === lk.dataset.clrlink); d.close(); if (i >= 0) { await clbAct(i, 'req', { req: lk.dataset.rid }); CLR.open = lk.dataset.rid; render(); } return; }
+  const sv = q('[data-clrsv]'); if (sv) { const k = sv.dataset.clrsv, x = savedList().find(y => y.k === k) || clbGame(k); d.close(); if (!x) return; const cur = clbMine(x);
+    if (cur) { const i = clb().list.indexOf(cur); await clbAct(i, 'req', { req: sv.dataset.rid }); render(); return; }
+    clbTagDlg({ k, name: x.title || x.t || '', lo: svLo(x), req: sv.dataset.rid }); }
+}
+document.addEventListener('click', async e => { if (tab !== 'gclbd') return; const q = s => e.target.closest(s);
+  const v = q('[data-clrv]'); if (v) { CLR.view = v.dataset.clrv; LS.set('dc-clrv', CLR.view); if (CLR.view === 'r') clrSeen(); render(); return; }
+  if (q('[data-clrnew]')) { clrNewDlg(); return; }
+  if (q('[data-clrmine]')) { CLR.f.mine = !CLR.f.mine; render(); return; }
+  const o = q('[data-clropen]'); if (o) { CLR.open = CLR.open === o.dataset.clropen ? '' : o.dataset.clropen; clrSeen(); render(); return; }
+  const an = q('[data-clrans]'); if (an) { clrAnsDlg(an.dataset.clrans); return; }
+  const w = q('[data-clrwin]'); if (w) { const r = CLR.list.find(x => x.id === CLR.open); if (r) { await clrPost(`&act=done&id=${encodeURIComponent(r.id)}`, { win: w.dataset.clrwin }); await clrLoad(true); } return; }
+  const dn = q('[data-clrdone]'); if (dn) { await clrPost(`&act=done&id=${encodeURIComponent(dn.dataset.clrdone)}`, {}); await clrLoad(true); return; }
+  const ro = q('[data-clrreopen]'); if (ro) { await clrPost(`&act=reopen&id=${encodeURIComponent(ro.dataset.clrreopen)}`, {}); await clrLoad(true); return; }
+  const dl = q('[data-clrdel]'); if (dl) { if (!confirm(lang === 'pt' ? 'Apagar este pedido? As builds que responderam continuam na lista.' : 'Delete this request?')) return; await clrPost(`&id=${encodeURIComponent(dl.dataset.clrdel)}`, null, 'DELETE'); CLR.open = ''; await clrLoad(true); } });
+document.addEventListener('change', e => { const k = e.target.dataset?.clrsel; if (!k) return; CLR.f[k] = e.target.value; render(); });
+// avisos: respostas novas aos seus pedidos; pedidos abertos de outros que você ainda não viu
+const clrSeenGet = () => LS.get('dc-clr-seen', {});
+function clrNews() { if (!BETA || !CLR.list || !clb().list) return { mine: [], open: [] }; const S = clrSeenGet(), mine = [], open = [];
+  for (const r of CLR.list) { if (r.st === 'done') continue; const n = clrAns(r.id).length; if (r.mine) { const d = n - (S[r.id] ?? 0); if (d > 0) mine.push({ r, d }); } else if (S[r.id] === undefined) open.push(r); }
+  return { mine, open }; }
+function clrSeen() { if (!CLR.list) return; const S = clrSeenGet(); for (const r of CLR.list) S[r.id] = clrAns(r.id).length; try { LS.set('dc-clr-seen', S); } catch {} setTimeout(clbDot, 0); }
+function clrNoticeHTML() { if (!BETA || !member) return ''; clrLoad(); const N = clrNews(), P = lang === 'pt'; if (!N.mine.length && !N.open.length) return '';
+  const a = N.mine.reduce((s, o) => s + o.d, 0), AC = CLR_ACT[P ? 'pt' : 'en'];
+  return `${a ? `<button type="button" class="clb-news" data-clrgo><span class="dot"></span><span>${P ? `${a} ${a === 1 ? 'resposta nova' : 'respostas novas'} ao seu pedido de build` : `${a} new answer${a === 1 ? '' : 's'} to your build request`}<br><small>${esc(N.mine.map(o => [u().classes[o.r.c], o.r.act ? AC[o.r.act] : ''].filter(Boolean).join(' · ')).join(' / '))}</small></span><span class="lk">${P ? 'ver' : 'see'}</span></button>` : ''}
+    ${N.open.length ? `<button type="button" class="clb-news clr-n2" data-clrgo><span class="dot"></span><span>${P ? `${N.open.length} ${N.open.length === 1 ? 'pedido de build aberto' : 'pedidos de build abertos'} no clã` : `${N.open.length} open build request${N.open.length === 1 ? '' : 's'} in the clan`}<br><small>“${esc(N.open[0].t.slice(0, 90))}” · ${esc(N.open[0].by || '')}</small></span><span class="lk">${P ? 'responder' : 'answer'}</span></button>` : ''}`; }
+document.addEventListener('click', e => { if (!e.target.closest('[data-clrgo]')) return; CLR.view = 'r'; LS.set('dc-clrv', 'r'); go('gclbd'); });
 
 // deslizar para o lado na lista troca de subaba; puxar para baixo no topo atualiza (só toque, só /beta)
 (() => {

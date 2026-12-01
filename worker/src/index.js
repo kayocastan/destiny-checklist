@@ -92,6 +92,7 @@ async function statInfo(req, env) {
 /* ---------- /clan/builds?g=<clã>: builds que os membros escolheram compartilhar com o clã ----------
    GET lista (só membros) · POST {id, by, lo} compartilha a sua · POST ?act=up|cm|cmdel|tags&id= voto, comentários e tags · DELETE ?id= tira (a sua; admin tira qualquer uma) */
 const CLB_MAX = 15, CLB_AM = new Set(['exo', 'set', 'exact']);
+const clbReq = r => /^\d+\|r\d{1,16}$/.test(String(r || '')) ? String(r) : null; // id de um pedido de build (uid|r<tempo>)
 const clbBase = b => b && /^\d+\|[\w|:.-]{1,40}$/.test(String(b.id || '')) ? { id: String(b.id), by: String(b.by || '').slice(0, 40), name: String(b.name || '').slice(0, 60) } : null;
 const clbNote = t => String(t || '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 500);
 const clbTags = t => [...new Set((Array.isArray(t) ? t : []).map(x => String(x || '').toLowerCase().normalize('NFC').replace(/^#+/, '').replace(/[^\p{L}\p{N}-]/gu, '').slice(0, 20)).filter(Boolean))].slice(0, 8);
@@ -109,7 +110,7 @@ async function clanBuilds(req, env, url) {
   if (req.method === 'GET') {
     const rows = (await env.DB.prepare('SELECT k, v FROM kv WHERE uid = ? ORDER BY t DESC LIMIT 300').bind(ck).all().catch(() => ({ results: [] }))).results || [];
     return json(req, { admin: role >= 3, list: rows.map(r => { try { const v = JSON.parse(r.v), up = v.up || [];
-      return { id: r.k, mine: r.k.startsWith(uid + '|'), by: v.by, lo: v.lo, at: v.at, tags: v.tags || [], note: v.note || '', am: v.am || '', base: v.base || null, pin: v.pin || null, n: up.length, voted: up.includes(uid), un: (v.use || []).length, used: (v.use || []).includes(uid), cm: (v.cm || []).map(c => ({ by: c.by, t: c.t, at: c.at, mine: c.u === uid })) }; } catch { return null; } }).filter(Boolean) });
+      return { id: r.k, mine: r.k.startsWith(uid + '|'), by: v.by, lo: v.lo, at: v.at, req: v.req || null, tags: v.tags || [], note: v.note || '', am: v.am || '', base: v.base || null, pin: v.pin || null, n: up.length, voted: up.includes(uid), un: (v.use || []).length, used: (v.use || []).includes(uid), cm: (v.cm || []).map(c => ({ by: c.by, t: c.t, at: c.at, mine: c.u === uid })) }; } catch { return null; } }).filter(Boolean) });
   }
   if (await brake(env)) return json(req, { error: 'brake' }, 503);
   if (req.method === 'DELETE') {
@@ -129,6 +130,7 @@ async function clanBuilds(req, env, url) {
     else if (act === 'tags') { if (!bid.startsWith(uid + '|') && role < 3) return json(req, { error: 'forbidden' }, 403); v.tags = clbTags(b.tags);
       if (typeof b.name === 'string' && b.name.trim() && v.lo) v.lo.name = b.name.trim().slice(0, 60); if (typeof b.note === 'string') v.note = clbNote(b.note); if (CLB_AM.has(b.am)) v.am = b.am; }
     else if (act === 'pin') { if (role < 3) return json(req, { error: 'forbidden' }, 403); v.pin = b.on ? { t: String(b.t || '').replace(/\s+/g, ' ').trim().slice(0, 140), by: String(b.by || '').slice(0, 40), at: Date.now() } : null; }
+    else if (act === 'req') { if (!bid.startsWith(uid + '|')) return json(req, { error: 'forbidden' }, 403); v.req = clbReq(b.req); }
     else if (act === 'cmdel') { const at = Number(b.at); v.cm = (v.cm || []).filter(c => !(c.at === at && (c.u === uid || role >= 3))); }
     else return json(req, { error: 'bad request' }, 400);
     await env.DB.prepare('UPDATE kv SET v = ? WHERE uid = ? AND k = ?').bind(JSON.stringify(v), ck, bid).run(); return json(req, { ok: true });
@@ -139,7 +141,48 @@ async function clanBuilds(req, env, url) {
   const k = uid + '|' + id, n = (await env.DB.prepare('SELECT count(*) n FROM kv WHERE uid = ? AND k LIKE ? AND k != ?').bind(ck, uid + '|%', k).first())?.n || 0;
   if (n >= CLB_MAX) return json(req, { error: 'limit', max: CLB_MAX }, 409);
   const old = await env.DB.prepare('SELECT v FROM kv WHERE uid = ? AND k = ?').bind(ck, k).first().then(r => r ? JSON.parse(r.v) : {}).catch(() => ({}));
-  await env.DB.prepare('INSERT INTO kv (uid, k, v, t) VALUES (?, ?, ?, ?) ON CONFLICT(uid, k) DO UPDATE SET v = excluded.v, t = excluded.t').bind(ck, k, JSON.stringify({ by: String(body.by || '').slice(0, 40), lo, at: Date.now(), tags: body.tags ? clbTags(body.tags) : old.tags || [], note: typeof body.note === 'string' ? clbNote(body.note) : old.note || '', am: CLB_AM.has(body.am) ? body.am : old.am || 'exo', base: clbBase(body.base) || old.base || null, pin: old.pin || null, use: old.use || [], up: old.up || [], cm: old.cm || [] }), Date.now()).run();
+  await env.DB.prepare('INSERT INTO kv (uid, k, v, t) VALUES (?, ?, ?, ?) ON CONFLICT(uid, k) DO UPDATE SET v = excluded.v, t = excluded.t').bind(ck, k, JSON.stringify({ req: clbReq(body.req) || old.req || null, by: String(body.by || '').slice(0, 40), lo, at: Date.now(), tags: body.tags ? clbTags(body.tags) : old.tags || [], note: typeof body.note === 'string' ? clbNote(body.note) : old.note || '', am: CLB_AM.has(body.am) ? body.am : old.am || 'exo', base: clbBase(body.base) || old.base || null, pin: old.pin || null, use: old.use || [], up: old.up || [], cm: old.cm || [] }), Date.now()).run();
+  return json(req, { ok: true, id: k });
+}
+
+/* ---------- /clan/reqs: pedidos de build do clã (kv uid 'clanr:<g>', k 'uid|r<tempo>') ---------- */
+const CLR_DAYS = 14, CLR_ACT = new Set(['', 'raid', 'dungeon', 'nf', 'pvp', 'trials', 'gambit', 'strike', 'other']), CLR_EL = new Set(['', 'arc', 'solar', 'void', 'stasis', 'strand', 'prismatic']);
+async function clanReqs(req, env, url) {
+  const g = url.searchParams.get('g') || ''; if (!/^\d{1,20}$/.test(g)) return json(req, { error: 'bad request' }, 400);
+  const { uid, role } = await clanRole(req, env, g); if (!uid) return json(req, { error: 'login' }, 401); if (!role) return json(req, { error: 'forbidden' }, 403);
+  const ck = 'clanr:' + g, old = Date.now() - CLR_DAYS * 864e5;
+  if (req.method === 'GET') {
+    const rows = (await env.DB.prepare('SELECT k, v, t FROM kv WHERE uid = ? ORDER BY t DESC LIMIT 200').bind(ck).all().catch(() => ({ results: [] }))).results || [];
+    const list = [], gone = [];
+    for (const r of rows) { let v; try { v = JSON.parse(r.v); } catch { continue; } if (v.at < old && v.st !== 'done') { gone.push(r.k); continue; } if (v.at < old - 30 * 864e5) { gone.push(r.k); continue; }
+      list.push({ id: r.k, mine: r.k.startsWith(uid + '|'), by: v.by, c: v.c, el: v.el, act: v.act, t: v.t, own: !!v.own, at: v.at, st: v.st || 'open', win: v.win || null, exp: v.at + CLR_DAYS * 864e5 }); }
+    if (gone.length) await env.DB.batch(gone.map(k => env.DB.prepare('DELETE FROM kv WHERE uid = ? AND k = ?').bind(ck, k))).catch(() => {}); // vencidos saem sozinhos
+    return json(req, { list, admin: role >= 3 });
+  }
+  if (await brake(env)) return json(req, { error: 'brake' }, 503);
+  if (req.method === 'DELETE') {
+    const id = url.searchParams.get('id') || ''; if (!/^\d+\|r\d{1,16}$/.test(id)) return json(req, { error: 'bad request' }, 400);
+    if (!id.startsWith(uid + '|') && role < 3) return json(req, { error: 'forbidden' }, 403);
+    await env.DB.prepare('DELETE FROM kv WHERE uid = ? AND k = ?').bind(ck, id).run(); return json(req, { ok: true });
+  }
+  if (req.method !== 'POST') return json(req, { error: 'method' }, 405);
+  const b = await req.json().catch(() => ({})), act = url.searchParams.get('act') || '';
+  if (act) { // resolver / reabrir (só quem pediu ou admin)
+    const id = url.searchParams.get('id') || ''; if (!/^\d+\|r\d{1,16}$/.test(id)) return json(req, { error: 'bad request' }, 400);
+    if (!id.startsWith(uid + '|') && role < 3) return json(req, { error: 'forbidden' }, 403);
+    const row = await env.DB.prepare('SELECT v FROM kv WHERE uid = ? AND k = ?').bind(ck, id).first(); if (!row) return json(req, { error: 'not found' }, 404);
+    const v = JSON.parse(row.v);
+    if (act === 'done') { v.st = 'done'; v.win = /^\d+\|[\w|:.-]{1,40}$/.test(String(b.win || '')) ? String(b.win) : null; }
+    else if (act === 'reopen') { v.st = 'open'; v.win = null; v.at = Date.now(); }
+    else return json(req, { error: 'bad request' }, 400);
+    await env.DB.prepare('UPDATE kv SET v = ?, t = ? WHERE uid = ? AND k = ?').bind(JSON.stringify(v), Date.now(), ck, id).run(); return json(req, { ok: true });
+  }
+  const t = String(b.t || '').replace(/\s+/g, ' ').trim().slice(0, 300); if (!t) return json(req, { error: 'empty' }, 400);
+  const c = [0, 1, 2].includes(Number(b.c)) ? Number(b.c) : 3, el = CLR_EL.has(b.el) ? b.el : '', ac = CLR_ACT.has(b.act) ? b.act : '';
+  const mine = (await env.DB.prepare('SELECT v FROM kv WHERE uid = ? AND k LIKE ?').bind(ck, uid + '|%').all().catch(() => ({ results: [] }))).results || [];
+  if (mine.filter(r => { try { const v = JSON.parse(r.v); return v.st !== 'done' && v.at >= old; } catch { return false; } }).length >= 3) return json(req, { error: 'limit', max: 3 }, 409);
+  const k = uid + '|r' + Date.now();
+  await env.DB.prepare('INSERT INTO kv (uid, k, v, t) VALUES (?, ?, ?, ?)').bind(ck, k, JSON.stringify({ by: String(b.by || '').slice(0, 40), c, el, act: ac, t, own: !!b.own, at: Date.now(), st: 'open' }), Date.now()).run();
   return json(req, { ok: true, id: k });
 }
 
@@ -628,6 +671,7 @@ export default {
       if (path === '/defs' && req.method === 'POST') return await defs(req, env);
       if (path === '/si' && req.method === 'POST') return await statInfo(req, env);
       if (path === '/clan/builds') return await clanBuilds(req, env, new URL(req.url));
+      if (path === '/clan/reqs') return await clanReqs(req, env, new URL(req.url));
       if (path === '/dim' && req.method === 'GET') return await dimShare(req, new URL(req.url));
       if (path === '/sync' && (req.method === 'GET' || req.method === 'PUT')) return await sync(req, env);
       if (path === '/clan/notice' || path === '/clan/hours') return await clanRoute(req, env, path, new URL(req.url));

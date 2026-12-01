@@ -4,7 +4,7 @@
    /clan/panel  – painel "Discord do clã" do DPI (só admins).
    Cron (1 min): apaga grades que começaram há mais de 1 hora. */
 import { handleInteraction } from './interactions.js';
-import { verifySignature, oauthUser, deleteMessage, DiscordError } from './discord.js';
+import { verifySignature, oauthUser, deleteMessage, postMessage, DiscordError } from './discord.js';
 import { BungieApiError, currentUser, upsertUser, userGroups, playedBetween } from './bungie.js';
 import { ActivityInputError } from './rules.js';
 import { createGrade, CATALOG_PREFIX, applySignup, editGrade, refreshMessage } from './grades.js';
@@ -151,6 +151,16 @@ async function api(req, env, url) {
     if (!isAdmin(env, me)) return json(req, { error: 'forbidden' }, 403);
     const d = [30, 90, 365].includes(Number(url.searchParams.get('days'))) ? Number(url.searchParams.get('days')) : 30;
     return json(req, await clanPanel(env, d));
+  }
+  if (path === '/clan/req' && req.method === 'POST') { // pedido de build do DPI → post no Discord do clã. PRONTO, MAS DESLIGADO: só posta com REQ_POST=1 nas variáveis do worker
+    if (env.REQ_POST !== '1') return json(req, { ok: false, off: true });
+    const b = await req.json().catch(() => ({})), t = String(b.t || '').replace(/\s+/g, ' ').trim().slice(0, 300); if (!t) return json(req, { error: 'empty' }, 400);
+    const CL = ['Titã', 'Caçador', 'Arcano'][b.c] || '', ACT = { raid: 'Raid', dungeon: 'Masmorra', nf: 'GM / Anoitecer', pvp: 'Crisol', trials: 'Osíris', gambit: 'Gambit', strike: 'Assaltos', other: 'Outras' }[b.act] || 'Qualquer', EL = { arc: 'Arco', solar: 'Solar', void: 'Vácuo', stasis: 'Estase', strand: 'Filamento', prismatic: 'Prismático' }[b.el] || '';
+    const COL = { arc: 0x7fd8ff, solar: 0xff9e45, void: 0xb48cff, stasis: 0x5d9bff, strand: 0x5fe08f, prismatic: 0xf2a1ff }[b.el] || 0xf2d36b;
+    const site = String(env.SITE_URL || 'https://destinyparallel.vercel.app').replace(/\/$/, '');
+    await postMessage(env, env.LFG_CHANNEL_ID, { embeds: [{ title: `🙋 Pedido de build: ${[CL, EL].filter(Boolean).join(' ') || 'qualquer classe'}`.slice(0, 250), description: `${t}\n\n[Responder no DPI →](${site}/builds-do-cla?pedidos=1)`, color: COL,
+      fields: [{ name: 'Atividade', value: ACT, inline: true }, { name: 'Pedido por', value: String(me.membership?.bungieName || b.by || '?').slice(0, 60), inline: true }, ...(b.own ? [{ name: 'Obs.', value: 'só com o que a pessoa tem', inline: true }] : [])] }], allowed_mentions: { parse: [] } });
+    return json(req, { ok: true });
   }
   if (path === '/me' && req.method === 'GET') {
     const row = await registered(env, me.ids);
