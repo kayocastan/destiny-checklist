@@ -333,10 +333,12 @@ async function pool(list, fn, n) { let i = 0; await Promise.all(Array.from({ len
    O que o servidor não responder (fora do ar, limite do dia) é buscado direto na Bungie, como antes. */
 const SRV_TYPES = new Set(['DestinyInventoryItemDefinition', 'DestinyObjectiveDefinition', 'DestinyLocationDefinition', 'DestinyActivityDefinition', 'DestinyMilestoneDefinition', 'DestinyLoadoutNameDefinition', 'DestinyRecordDefinition', 'DestinyCollectibleDefinition', 'DestinyPresentationNodeDefinition', 'DestinyDestinationDefinition', 'DestinyStatDefinition']);
 let srvDown = 0;
+const PDTRY = new Set();
 const entOk = (type, v, needPc) => v && (v.n || !/LoadoutName/.test(type)) && (!needPc || v.pc !== undefined);
 async function entities(type, hashes, lc, needPc, onChunk) {
   const out = {}, store = entCache[lc], need = [];
-  for (const h of new Set(hashes)) { const v = store[type + ':' + h]; if (entOk(type, v, needPc)) out[h] = v; else need.push(h); }
+  // encaixe guardado antes do dicionário trazer a descrição dos perks (pd): pede de novo uma vez por sessão
+  for (const h of new Set(hashes)) { const v = store[type + ':' + h]; if (entOk(type, v, needPc) && !(v.pc && !('pd' in v) && !PDTRY.has(h))) out[h] = v; else { if (v?.pc) PDTRY.add(h); need.push(h); } }
   if (need.length && APIW && SRV_TYPES.has(type) && Date.now() > srvDown) {
     const chunks = []; for (let i = 0; i < need.length; i += 12) chunks.push(need.slice(i, i + 12));
     await Promise.all(chunks.map(async c => {
@@ -5473,7 +5475,7 @@ async function ivLoadDet(iid) {
 /* descrição das vantagens e mods: muitos vêm sem texto no item e o texto real fica nos "perks" da Bungie; busca só o que falta e guarda no aparelho */
 const PDESC = { m: LS.get('dc-pdesc-' + (lang === 'pt' ? 'pt' : 'en'), {}), busy: new Set() };
 async function pdescLoad(hashes, max = 30) {
-  const lc = lang === 'pt' ? 'pt-br' : 'en', need = hashes.filter(h => !(h in PDESC.m) && !PDESC.busy.has(h)).slice(0, max); if (!need.length) return;
+  const lc = lang === 'pt' ? 'pt-br' : 'en', need = hashes.filter(h => !(h in PDESC.m) && !PDESC.busy.has(h) && !('pd' in (pdEnt(h) || {}))).slice(0, max); if (!need.length) return;
   need.forEach(h => PDESC.busy.add(h));
   await Promise.all(need.map(async h => {
     try {
@@ -5488,7 +5490,8 @@ async function pdescLoad(hashes, max = 30) {
   try { LS.set('dc-pdesc-' + (lang === 'pt' ? 'pt' : 'en'), PDESC.m); } catch {}
   if ($('ivdlg')?.open) ivDraw();
 }
-const pdText = (h, pd) => PDESC.m[h]?.d || pd?.d || '';
+const pdEnt = h => entCache[lang === 'pt' ? 'pt' : 'en']?.['DestinyInventoryItemDefinition:' + h];
+const pdText = (h, pd) => PDESC.m[h]?.d || pdEnt(h)?.pd || pd?.pd || pd?.d || '';
 /* trocar mods da armadura (a Bungie só deixa o que é grátis: mods sim, obra-prima e infusão não) */
 const MPT = { pt: { swap: 'Trocar mod', title: 'Escolha o mod', loading: 'Buscando os seus mods…', none: 'Este encaixe não tem outros mods disponíveis.', energy: (u, c) => `Energia: ${u}/${c} usada`, need: n => `Falta ${n} de energia para este mod.`, apply: 'Aplicar', remove: 'Esvaziar encaixe', cur: 'equipado', going: 'Aplicando…', ok: 'Mod aplicado!', cancel: 'Cancelar', act: 'Dentro de algumas atividades o jogo não deixa trocar mods. Volte para a órbita ou a Torre e tente de novo.' },
   en: { swap: 'Change mod', title: 'Pick a mod', loading: 'Fetching your mods…', none: 'No other mods available for this socket.', energy: (u, c) => `Energy: ${u}/${c} used`, need: n => `Needs ${n} more energy.`, apply: 'Apply', remove: 'Empty socket', cur: 'equipped', going: 'Applying…', ok: 'Mod applied!', cancel: 'Cancel', act: 'Some activities do not allow changing mods. Go to orbit or the Tower and try again.' } };
@@ -8013,7 +8016,7 @@ function leStLoad() { if (LE_ST) return; LE_ST = 'load'; bungie(`/Destiny2/${mem
 // atributos da build: armadura (componente 304, já com os mods que estão na peça) − mods atuais da peça + mods do plano + fragmentos
 function leStats(plan) {
   if (!LE_ST || LE_ST === 'load') return null; const L = LE, sk = profile.itemComponents?.sockets?.data || {}, need = new Set(), tot = CA_ST.map(() => 0);
-  const inv = h => { if (!h) return null; if (!(h in LE_INV)) { need.add(h); return null; } return LE_INV[h]; }, add = (h, sg) => { const v = inv(h); if (v) CA_ST.forEach(([sh], k) => { tot[k] += sg * (v[sh] || 0); }); };
+  const inv = h => { if (!h) return null; const dd = leDef(h); if (dd.iv) return dd.iv; if ('pd' in dd) return null; if (!(h in LE_INV)) { need.add(h); return null; } return LE_INV[h]; }, add = (h, sg) => { const v = inv(h); if (v) CA_ST.forEach(([sh], k) => { tot[k] += sg * (v[sh] || 0); }); };
   for (const it of plan.items) if (ARMOR_B.includes(it.b)) { const st = LE_ST[it.id]?.stats || {}; CA_ST.forEach(([sh], k) => { tot[k] += st[sh]?.value || 0; }); const cur = sk[it.id]?.sockets || []; for (const k of L.ms[it.id] || []) { const ph = plan.mods[it.id]?.[k], ch = cur[k]?.plugHash; if (ph != null && ch && ph !== ch) { add(ch, -1); add(ph, 1); } } }
   for (const [k, h] of Object.entries(plan.sub?.so || {})) if (/fragments|trinkets/.test(leDef(L.C.p.itemComponents?.sockets?.data?.[plan.sub.id]?.sockets?.[k]?.plugHash || h).pc || leDef(h).pc || '')) add(h, 1);
   if (need.size) leInvLoad([...need]);
@@ -8129,11 +8132,11 @@ function leTipOver(e) {
 function leTipShow(t) {
   const d = $('ledlg'), h = +t.dataset.letip, x = leDef(h); if (!d?.open || !x.n || !t.isConnected || leTipOver.el !== t) return; const P = lang === 'pt';
   const pk = pKind(x), lab = pk === 'asp' ? (P ? 'Aspecto' : 'Aspect') : pk === 'fr' ? (P ? 'Fragmento' : 'Fragment') : pk === 'sup' ? 'Super' : x.tl || '';
-  const v = LE_INV[h], sts = v ? CA_ST.filter(([sh]) => v[sh]).map(([sh, pt, en]) => `${v[sh] > 0 ? '+' : ''}${v[sh]} ${P ? pt : en}`).join(' · ') : '';
-  if (!(h in LE_INV) && /fragments|trinkets|enhancements/.test(x.pc || '')) leInvLoad([h]);
+  const v = x.iv || ('pd' in x ? {} : LE_INV[h]), sts = v ? CA_ST.filter(([sh]) => v[sh]).map(([sh, pt, en]) => `${v[sh] > 0 ? '+' : ''}${v[sh]} ${P ? pt : en}`).join(' · ') : '';
+  if (!('pd' in x) && !(h in LE_INV) && /fragments|trinkets|enhancements/.test(x.pc || '')) leInvLoad([h]);
   // o texto do que o mod/aspecto faz fica nos "perks" da Bungie (mesma busca da tela da arma), guardado no aparelho
-  const wait = !(h in PDESC.m); if (wait) pdescLoad([h]).then(() => leTipShow(t));
-  const dsc = pdText(h, x), en = PDESC.m[h]?.e;
+  const wait = !(h in PDESC.m) && !('pd' in x); if (wait) pdescLoad([h]).then(() => leTipShow(t));
+  const dsc = pdText(h, x), en = x.e ?? PDESC.m[h]?.e;
   let tip = $('letip'); if (!tip || tip.parentNode !== d) { tip?.remove(); tip = document.createElement('div'); tip.id = 'letip'; tip.className = 'le-tip'; tip.setAttribute('role', 'tooltip'); d.append(tip); }
   tip.innerHTML = `${x.ic ? `<img src="${BNET}${x.ic}" alt="">` : ''}<div><b>${esc(x.n)}</b>${lab || en ? `<small>${esc([lab, en ? (P ? `custo ${en}` : `cost ${en}`) : ''].filter(Boolean).join(' · '))}</small>` : ''}</div>${dsc ? `<p>${esc(dsc)}</p>` : wait ? `<p class="wait">${P ? 'Buscando a descrição…' : 'Loading description…'}</p>` : ''}${sts ? `<p class="le-tip-s">${esc(sts)}</p>` : ''}`;
   const r = t.getBoundingClientRect(), w = Math.min(320, innerWidth - 16); tip.style.width = w + 'px'; tip.hidden = false;

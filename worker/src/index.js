@@ -54,7 +54,7 @@ async function defs(req, env) {
       const L = lc === 'pt' ? 'pt-br' : 'en', d = await bungie(req, `/Destiny2/Manifest/${t}/${x}/?lc=${L}`);
       // conjunto de armadura: já vem com os bônus resolvidos (nome, descrição, ícone e peças necessárias)
       if (t === SET) out[x] = { n: d.displayProperties?.name || '', perks: (await Promise.all((d.setPerks || []).map(p => bungie(req, `/Destiny2/Manifest/DestinySandboxPerkDefinition/${p.sandboxPerkHash}/?lc=${L}`).then(sp => ({ c: p.requiredSetCount, n: sp.displayProperties?.name || '', d: sp.displayProperties?.description || '', ic: sp.displayProperties?.icon || '' })).catch(() => null)))).filter(Boolean).sort((a, b) => a.c - b.c) };
-      else out[x] = compact(t, d); fresh.push([key(x), JSON.stringify(out[x])]); }
+      else { const pm = {}; if (d.plug) await Promise.all((d.perks || []).slice(0, 4).map(p => bungie(req, `/Destiny2/Manifest/DestinySandboxPerkDefinition/${p.perkHash}/?lc=${L}`).then(sp => { pm[p.perkHash] = sp; }).catch(() => {}))); out[x] = compact(t, d, h => pm[h]); } fresh.push([key(x), JSON.stringify(out[x])]); }
     catch (e) { if (e.code === 2101 || e.code === 2102 || e.code === 2107) throw e; } // chave da API recusada: não adianta continuar
   }));
   if (fresh.length && !(await brake(env))) await env.DB.prepare(`INSERT OR REPLACE INTO defs (k, v, t) VALUES ${fresh.map(() => '(?, ?, ?)').join(',')}`).bind(...fresh.flatMap(([k, v]) => [k, v, now])).run().catch(() => {}); // sem gravar (limite do dia), ainda devolve os nomes
