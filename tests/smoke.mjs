@@ -48,7 +48,7 @@ function profile() {
 }
 const GRADES = [{ id: 1, name: 'Queda do Rei: Normal', g: null, ci: null, desc: '**Atenção**\n\nSó quem já fez.', cap: 6, rk: 0, s: iso(now + 864e5), by: 'Peter', url: null, mine: null, creator: false, p: [{ n: 'Peter', c: 'titular', r: 0 }] }, { id: 2, name: 'Fim de Crota: Normal', g: null, ci: null, desc: 'Inscrita', cap: 6, rk: 0, s: iso(now + 2 * 864e5).replace('T', ' ').slice(0, 19), by: 'Nipanga', url: 'https://discord.com/channels/1/2/3', mine: 'titular', creator: true, p: [{ n: 'Nipanga', c: 'titular', r: 0 }] }];
 
-async function runOne(name, { path = '/', auth = true, ls = {}, orla = 200, admin = false, xsave = false, expectSub = null, expired = false, mobile = false, clicks = true, steps = null, expectText = '', arm = false, owner = false, vc = '', noSub = null, expectBar = false, orlaClan = false, full = false }) {
+async function runOne(name, { path = '/', auth = true, ls = {}, orla = 200, admin = false, xsave = false, expectSub = null, expired = false, mobile = false, clicks = true, steps = null, expectText = '', arm = false, owner = false, vc = '', noSub = null, expectBar = false, orlaClan = false, full = false, ld = false }) {
   const b = await browser(), ctx = await b.newContext(mobile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1366, height: 900 } });
   const page = await ctx.newPage(), errs = [], seen = { refresh: 0 };
   page.on('pageerror', e => errs.push('pageerror: ' + e.message));
@@ -65,14 +65,14 @@ async function runOne(name, { path = '/', auth = true, ls = {}, orla = 200, admi
     if (u.hostname === 'www.bungie.net' && u.pathname.startsWith('/Platform')) { if (process.env.LAT && /Profile/.test(u.pathname)) await new Promise(z => setTimeout(z, 2000));
       const p = u.pathname.replace('/Platform', '');
       if (p.startsWith('/User/GetMembershipsForCurrentUser')) return j({ ErrorCode: 1, Response: { destinyMemberships: [{ membershipId: '4611686018400000001', membershipType: 3, displayName: 'Teste', bungieGlobalDisplayName: 'Teste', bungieGlobalDisplayNameCode: 1234 }], primaryMembershipId: '4611686018400000001', bungieNetUser: { membershipId: '99', uniqueName: 'Teste#1234' } } });
-      if (/\/Profile\/\d+\/\?/.test(p + '?') && !/Item\//.test(p)) return j({ ErrorCode: 1, Response: arm ? arsenal(profile(), full) : profile() });
+      if (/\/Profile\/\d+\/\?/.test(p + '?') && !/Item\//.test(p)) { const pr = arm ? arsenal(profile(), full) : profile(); if (ld) pr.characterLoadouts.data[C[0]].loadouts = [{ colorHash: 1, iconHash: 2, nameHash: 3, items: [{ itemInstanceId: '0', plugItemHashes: [] }, { itemInstanceId: '691', plugItemHashes: [] }, { itemInstanceId: '694', plugItemHashes: [] }] }]; return j({ ErrorCode: 1, Response: pr }); }
       if (p.startsWith('/GroupV2/User/')) return j({ ErrorCode: 1, Response: { results: [{ group: { groupId: orlaClan ? '5280120' : '4886893', name: 'Clã Teste', clanInfo: { clanCallsign: 'TST' } }, member: { memberType: admin ? 3 : 2 } }] } });
       if (/\/GroupV2\/\d+\/Members/.test(p)) return j({ ErrorCode: 1, Response: { results: [{ memberType: admin ? 3 : 2, isOnline: true, destinyUserInfo: { membershipId: xsave ? '4611686018499999999' : '4611686018400000001', membershipType: xsave ? 1 : 3, bungieGlobalDisplayName: 'Teste', bungieGlobalDisplayNameCode: 1234 } }] } });
       return j({ ErrorCode: 1, Response: {} });
     }
     if (u.hostname === 'dni-api.dni-site.workers.dev') {
       if (u.pathname === '/err' && r.request().method() === 'POST') { seen.rep = (seen.rep || []).concat(String(r.request().postData() || '').slice(0, 200)); return j({ ok: true }); }
-      if (u.pathname === '/defs') return j({});
+      if (u.pathname === '/defs') { if (!ld) return j({}); const q = JSON.parse(r.request().postData() || '{}'); return j({ d: Object.fromEntries((q.h || []).map(h => [h, { n: 'Item ' + h, d: '', ql: '', il: [], b: 0, it: 3, tl: 'Arma', su: '', ob: [], lh: 0, lr: null, ic: '/x.png', tt: h === WPN.X ? 6 : 5, pc: '' }])) }); }
       if (u.pathname === '/pat') return j({ v: 'x', l: [[9001, 'Arma Forjável', 'Fuzil de Pulso', 'Fonte: Incursão', '', 9101, 0, 5, 1], [9002, 'Outra Forjável', 'Arco', '', '', 9102, 0, 5, 2]] });
       if (u.pathname === '/twins') return j({ g: [[WPN.A, WPN.T]], f: { '13:5000': [WPN.A, WPN.F] } });
       if (u.pathname === '/videos') return j({ list: [] }); if (u.pathname === '/guias') return j({ m: {} }); if (u.pathname === '/whoami') return j({ owner, uid: owner ? 'u1' : undefined });
@@ -330,6 +330,18 @@ R.push(run('grade: sugestão de loadout no cartão em que estou inscrito', { pat
   await p.evaluate(() => document.querySelector('.ls [data-lsalt]')?.click()); await p.waitForTimeout(500);
   await p.evaluate(() => document.querySelector('.ls [data-lseq]')?.click()); await p.waitForTimeout(1500);
   if (!(await p.evaluate(() => document.getElementById('wrdlg')?.open))) fail.push('Equipar não abriu a confirmação'); } }));
+R.push(run('loadouts do jogo: editar a build do espaço (beta)', { path: '/beta/loadouts', arm: true, ld: true, owner: true, clicks: false, ls: { 'dc-lang': 'pt' }, steps: async (p, fail) => {
+  for (let t = 0; t < 30; t++) { if (await p.$('[data-lded]')) break; await p.waitForTimeout(400); }
+  await p.evaluate(() => document.querySelector('[data-lded]')?.click()); await p.waitForTimeout(600);
+  if (!(await p.evaluate(() => document.getElementById('ledlg')?.open))) { fail.push('Editar não abriu o editor da build' + (process.env.DBG ? ' · ' + await p.evaluate(() => location.pathname + ' | ' + (document.querySelector('.ld-wrap')?.innerHTML || document.getElementById('list')?.innerText || '').slice(0, 900)) : '')); return; }
+  const n = (await p.$$('#ledlg .le-ln')).length; if (n < 2) fail.push('editor: esperava 2 armas, veio ' + n);
+  if (!(await p.$('#ledlg [data-lesave][disabled]'))) fail.push('Gravar devia começar desligado (sem mudanças)');
+  await p.evaluate(() => document.querySelector('#ledlg [data-lep]')?.click()); await p.waitForTimeout(400);
+  const ops = await p.$$eval('#ledlg [data-leo]', l => l.map(x => x.dataset.leo)); if (ops.length < 2) { fail.push('trocar: esperava opções, veio ' + ops.length + (process.env.DBG ? ' · ' + await p.evaluate(() => document.getElementById('ledlg').innerText.slice(0, 600)) : '')); return; }
+  await p.evaluate(id => document.querySelector(`#ledlg [data-leo="${id}"]`)?.click(), ops.find(x => x !== '691')); await p.waitForTimeout(400);
+  if (!(await p.$('#ledlg .le-ln.ch')) || await p.$('#ledlg [data-lesave][disabled]')) fail.push('troca não marcou a mudança / Gravar não ligou');
+  if (process.env.SHOT2) await (await p.$('#ledlg .le-box')).screenshot({ path: process.env.SHOT2 });
+  await p.evaluate(() => document.querySelector('#ledlg [data-lex]')?.click()); } }));
 R.push(run('/grade: sem login', { path: '/grade', auth: false, clicks: false }));
 const RES = await Promise.all(R.map(x => typeof x === 'boolean' ? { ok: x, msg: '' } : x));
 for (const x of RES) if (x.msg) console.log(x.msg);
