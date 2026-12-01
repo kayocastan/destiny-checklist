@@ -338,7 +338,7 @@ R.push(run('loadouts do jogo: editar a build do espaço (beta)', { path: '/beta/
   if (!(await p.$('#ledlg [data-lesave][disabled]'))) fail.push('Gravar devia começar desligado (sem mudanças)');
   await p.evaluate(() => document.querySelector('#ledlg [data-lep]')?.click()); await p.waitForTimeout(400);
   const ops = await p.$$eval('#ledlg [data-leo]', l => l.map(x => x.dataset.leo)); if (ops.length < 2) { fail.push('trocar: esperava opções, veio ' + ops.length + (process.env.DBG ? ' · ' + await p.evaluate(() => document.getElementById('ledlg').innerText.slice(0, 600)) : '')); return; }
-  await p.evaluate(id => document.querySelector(`#ledlg [data-leo="${id}"]`)?.click(), ops.find(x => x !== '691')); await p.waitForTimeout(400);
+  await p.evaluate(id => document.querySelector(`#ledlg [data-leo="${id}"]`)?.click(), ops.find(x => x !== '691' && x !== '694')); await p.waitForTimeout(400);
   if (!(await p.$('#ledlg .le-ln.ch')) || await p.$('#ledlg [data-lesave][disabled]')) fail.push('troca não marcou a mudança / Gravar não ligou');
   if (process.env.SHOT2) await (await p.$('#ledlg .le-box')).screenshot({ path: process.env.SHOT2 });
   await p.evaluate(() => document.querySelector('#ledlg [data-lex]')?.click()); } }));
