@@ -5596,15 +5596,13 @@ function ivDraw() {
     if (!isW) sk.sort((a, b) => STAT_ORDER.indexOf(a.h) - STAT_ORDER.indexOf(b.h));
     stats = x.slot < 3 && det.si?.ok ? siStatsHTML(x, det, sk) : sk.length ? `<span class="sea-k">${esc(T.stats)}</span>${sk.map(s => `<div class="ivd-st"><span>${esc(s.n)}</span>${STAT_NOBAR.has(s.h) ? '<i></i>' : `<i class="sea-bar"><u style="width:${Math.min(100, s.v)}%"></u></i>`}<b>${s.v}</b></div>`).join('')}${!isW ? `<small class="lbd-n">${esc(T.mw)}</small>` : ''}` : '';
   }
-  const btn = (to, eq, label, dis) => `<button type="button" class="lbd-btn" data-ivdo="${to}" data-iveq="${eq ? 1 : ''}"${dis || INV.busy ? ' disabled' : ''}>${esc(label)}</button>`;
   const canCls = c => x.slot < 3 || x.cls === 3 || x.cls === c.classType;
   d.innerHTML = `<div class="pf-box ivd-box"><button type="button" class="pf-x" aria-label="${esc(W.giClose)}">✕</button>
     <header class="ivd-hd${x.ex ? ' ex' : ''}">${D.ic ? `<img src="${BNET}${D.ic}" alt="">` : ''}<div><small>${esc([x.ex ? 'Exótico' : '', D.tl, T.slots[x.slot]].filter(Boolean).join(' · '))}</small><h1>${esc(D.n || '…')}</h1><span class="ivd-ch">${x.slot < 3 && D.n ? wishBtn({ h: x.h, n: D.n, ic: D.ic, tl: D.tl }) : ''}${wishC}${copies > 1 ? `<span class="tag-b">${esc(T.copies(copies))}</span>` : ''}</span></div><b class="ivd-pw">${x.pw ? '✦ ' + x.pw : ''}<small>${esc(loc)}</small></b></header>
     <div class="ivd-body"><div class="ivd-main${x.slot < 3 ? ' w' : ''}"><div>${perks}</div><div>${stats}</div></div>
-    <aside class="ivd-side"><span class="sea-k">${esc(T.equip)} <small class="lb-beta">${esc(T.beta)}</small></span><div class="ivd-row">${chars.map(c => btn(c.characterId, true, W.classes[c.classType], !canCls(c) || (x.eq && x.where === c.characterId))).join('')}</div>
-      <span class="sea-k">${esc(T.move)}</span><div class="ivd-row">${x.where !== 'v' ? btn('v', false, T.vaultTo) : ''}${chars.filter(c => c.characterId !== x.where).map(c => btn(c.characterId, false, W.classes[c.classType])).join('')}</div>
+    <aside class="ivd-side">${ivCharsH(x, chars, canCls)}
       ${ivMsgH()}
-      <span class="sea-k">${esc(lkt().lockT)}</span><div class="ivd-row"><button type="button" class="lbd-btn ivd-lk${x.lk ? ' on' : ''}" data-ivlock="${x.lk ? 0 : 1}" title="${esc(x.lk ? lkt().tipU : lkt().tipL)}"${INV.busy ? ' disabled' : ''}>${esc(x.lk ? lkt().unlock : lkt().lock)}</button></div><label class="ivd-kl"><input type="checkbox" id="keeplock"${LS.get('dc-keeplock', true) ? ' checked' : ''}> ${esc(lkt().keepAuto)}</label>
+      <button type="button" class="ivc-lk${x.lk ? ' on' : ''}" data-ivlock="${x.lk ? 0 : 1}" role="switch" aria-checked="${x.lk ? 'true' : 'false'}" title="${esc(x.lk ? lkt().tipU : lkt().tipL)}"${INV.busy ? ' disabled' : ''}><span class="ivc-lki" aria-hidden="true">${x.lk ? '🔒' : '🔓'}</span><span><b>${esc(x.lk ? (lang === 'pt' ? 'Travada no jogo' : 'Locked in game') : (lang === 'pt' ? 'Destravada' : 'Unlocked'))}</b><small>${esc(x.lk ? (lang === 'pt' ? 'toque para destravar' : 'tap to unlock') : (lang === 'pt' ? 'toque para travar no jogo' : 'tap to lock in game'))}</small></span><i class="ivc-sw" aria-hidden="true"></i></button><label class="ivd-kl"><input type="checkbox" id="keeplock"${LS.get('dc-keeplock', true) ? ' checked' : ''}> ${esc(lkt().keepAuto)}</label>
       <span class="sea-k">${esc(T.tag)}</span><div class="ivd-row">${TAGS.map(t => `<button type="button" class="tag-b${tg === t ? ' t-' + t : ''}" data-ivtag="${t}">${esc(tagl()[t])}</button>`).join('')}</div>
       <label class="tr-q">${esc(T.note)}<input type="text" id="ivnote" maxlength="120" value="${esc(notes[x.iid] || '')}" placeholder="${esc(T.notePh)}"></label>
       <span class="sea-k">${lang === 'pt' ? 'Comparar' : 'Compare'}</span><div class="ivd-row">${(() => { const c = INV.cmp && INV.cmp !== x.iid ? ivFind(INV.cmp) : null, ok = c && (c.slot < 3) === (x.slot < 3); return `<button type="button" class="lbd-btn${c ? ' on' : ''}" data-ivcmp${c && !ok ? ' disabled' : ''}>${esc(c ? (lang === 'pt' ? 'Comparar com ' : 'Compare with ') + (INVD[c.h]?.n || '') : INV.cmp === x.iid ? (lang === 'pt' ? 'Escolhido: abra outro item' : 'Picked: open another item') : (lang === 'pt' ? 'Comparar com outro item' : 'Compare with another item'))}</button>`; })()}</div>
@@ -7603,6 +7601,15 @@ function ivwRecMap(det, cols, rlL) {
   const withH = h => { const k = apKey(h), m = ent.filter(x => x.ks.has(k)).sort((a, b) => b.v - a.v)[0]; if (!m) return null;
     const o = []; for (const c of cs) for (const [kk, hh] of c.k) if (m.ks.has(kk) && kk !== k) { o.push(det.en[hh]?.n || ''); break; } return { o: o.filter(Boolean), best: m.v === top }; };
   return { any, best, withH };
+}
+// tela do item: um cartão por personagem (emblema, poder, Equipar e Mover) e o cofre embaixo, como no jogo
+function ivCharsH(x, chars, canCls) {
+  const P = lang === 'pt', W = u(), dis = INV.busy ? ' disabled' : '';
+  const tag = t => `<span class="ivc-here">${esc(t)}</span>`;
+  const rows = chars.map(c => { const here = x.where === c.characterId, eqd = here && x.eq, ok = canCls(c);
+    return `<div class="ivc-ch"${c.emblemBackgroundPath ? ` style="--em:url('${BNET}${c.emblemBackgroundPath}')"` : ''}><div><b>${esc(W.classes[c.classType])}</b><small>✦ ${c.light || ''}${eqd ? ' · ' + tag(P ? 'EQUIPADA' : 'EQUIPPED') : here ? ' · ' + tag(P ? 'ESTÁ AQUI' : 'HERE') : ''}</small></div><div class="ivc-a">${eqd ? '' : `<button type="button" class="ivc-eq" data-ivdo="${c.characterId}" data-iveq="1"${!ok ? ` disabled title="${esc(P ? 'Outra classe' : 'Other class')}"` : dis}>${P ? 'Equipar' : 'Equip'}</button>`}${here ? '' : `<button type="button" class="ivc-mv" data-ivdo="${c.characterId}" data-iveq=""${dis}>${P ? 'Mover' : 'Move'}</button>`}</div></div>`; }).join('');
+  const v = x.where === 'v';
+  return `<span class="sea-k">${P ? 'Personagens' : 'Characters'} <small class="lb-beta">${esc(P ? 'equipar: beta' : 'equip: beta')}</small></span><div class="ivc">${rows}<div class="ivc-ch ivc-v"><div><b>${P ? 'Cofre' : 'Vault'}</b>${v ? `<small>${tag(P ? 'ESTÁ AQUI' : 'HERE')}</small>` : ''}</div><div class="ivc-a">${v ? '' : `<button type="button" class="ivc-mv" data-ivdo="v" data-iveq=""${dis}>${P ? 'Mover' : 'Move'}</button>`}</div></div></div>`;
 }
 function ivwColsHTML(x, det, cols, rlL, isWish) {
   const P = lang === 'pt', RM = ivwRecMap(det, cols, rlL), lab = ivwLabels(det, cols);

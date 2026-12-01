@@ -280,7 +280,8 @@ R.push(run('endereço: link "Marcar grade" (/grade?a=) abre a Grade sem recarreg
 R.push(run('inventário: abrir espaço sozinho, lote na busca e atalhos', { path: '/', arm: true, full: true, clicks: false, ls: { 'dc-tab': 'inv', 'dc-lang': 'pt' }, steps: async (p, fail) => {
   for (let t = 0; t < 30; t++) { if (await p.$('[data-iv="694"]')) break; await p.waitForTimeout(400); }
   await p.evaluate(() => document.querySelector('[data-iv="694"]')?.click()); await p.waitForTimeout(400);
-  const to = await p.evaluate(() => [...document.querySelectorAll('#ivdlg [data-ivdo]')].find(b => !b.dataset.iveq && /Tit/.test(b.textContent))?.dataset.ivdo);
+  const to = await p.evaluate(() => [...document.querySelectorAll('#ivdlg .ivc-ch')].find(r => /Tit/.test(r.querySelector('b')?.textContent || ''))?.querySelector('[data-ivdo]:not([data-iveq="1"])')?.dataset.ivdo);
+  if (process.env.SHOT3) await (await p.$('#ivdlg .ivd-side')).screenshot({ path: process.env.SHOT3 });
   if (!to) { fail.push('sem botão de mover para o Titã'); return; }
   await p.evaluate(t => document.querySelector(`#ivdlg [data-ivdo="${t}"]:not([data-iveq="1"])`)?.click(), to);
   let msg = ''; for (let t = 0; t < 30; t++) { msg = await p.evaluate(() => document.querySelector('#ivdlg .iv-msg')?.textContent || ''); if (/Para caber|Sem espaço|recusou/.test(msg)) break; await p.waitForTimeout(300); }
