@@ -7995,7 +7995,7 @@ function clrNoticeHTML() { if (!BETA || !member) return ''; clrLoad(); const N =
 document.addEventListener('click', e => { if (!e.target.closest('[data-clrgo]')) return; CLR.view = 'r'; LS.set('dc-clrv', 'r'); go('gclbd'); });
 
 // Loadouts do jogo › Editar: troca arma, peça ou mod de um espaço e grava de volta no mesmo espaço (equipa, grava, volta ao que estava)
-var LE = null, LE_ST = null;
+var LE = null, LE_ST = null, LE_PS = null;
 const LE_SUB = /\.(supers|aspects|totems|fragments|trinkets|class_abilities|movement|melee|grenades)$/;
 function leDef(h) { const C = LE?.C; return C?.B?.loc?.[h] || C?.B?.en?.[h] || INVD[h] || entCache[lang]?.['DestinyInventoryItemDefinition:' + h] || {}; }
 function leOpen(i) {
@@ -8003,6 +8003,7 @@ function leOpen(i) {
   const plan = wPlanFromCtx(C, l?.name || ''), sk = C.p.itemComponents?.sockets?.data || {}, ms = {};
   for (const it of plan.items) if (ARMOR_B.includes(it.b)) ms[it.id] = (sk[it.id]?.sockets || []).map((s, k) => pArmorMod(C.B.en[s.plugHash]) ? k : -1).filter(k => k >= 0);
   const sid = plan.sub?.id, ss = sid ? (sk[sid]?.sockets || []).map((s, k) => LE_SUB.test(C.B.en[s.plugHash]?.pc || '') ? k : -1).filter(k => k >= 0) : [];
+  LE_PS = null; LE_ST = null;
   LE = { i, C, plan, orig: JSON.parse(JSON.stringify(plan)), ms, ss, pick: null, q: '', av: {}, msg: '' };
   let d = $('ledlg'); if (!d) { d = document.createElement('dialog'); d.id = 'ledlg'; d.className = 'pf wr le'; document.body.append(d); d.addEventListener('click', leClick); d.addEventListener('input', e => { if (e.target.id === 'leq' && LE) { LE.q = e.target.value; leDraw(true); } }); }
   leDraw(); if (!d.open) d.showModal(); ldcLoad()?.then?.(() => leDraw());
@@ -8075,10 +8076,14 @@ function leArmHTML(it, all) {
   return `<div class="le-pick"><input id="leq" type="search" placeholder="${P ? 'Buscar nas suas' : 'Search your'} ${esc(leDef(it.h).tl || '')}…" value="${esc(L.q)}"><div class="le-arl">${hd}${rows.map(({ x, v }) => { const dd = leDef(x.h), cur = x.iid === it.id; return `<button type="button" class="le-ar${cur ? ' on' : ''}" data-leo="${x.iid}"><span class="le-ic${x.ex ? ' ex' : ''}">${dd.ic ? `<img src="${BNET}${dd.ic}" alt="" loading="lazy">` : ''}</span><span class="le-arn"><b>${esc(dd.n || '…')}</b><i>${esc([cur ? (P ? 'atual' : 'current') : '', x.ex ? (P ? 'exótica' : 'exotic') : '', leWhere(x)].filter(Boolean).join(' · '))}</i></span>${v.map((n, k) => `<span class="${!cur && n > base[k] ? 'up' : !cur && n < base[k] ? 'dn' : ''}">${n || '–'}</span>`).join('')}<span class="t">${tot(v)}</span></button>`; }).join('') || `<p class="lbd-n">${P ? 'Nada encontrado.' : 'Nothing found.'}</p>`}</div>${all.length > 60 ? `<small class="lbd-n">${P ? `+${all.length - 60}: use a busca` : `+${all.length - 60}: use search`}</small>` : ''}<small class="lbd-n">${P ? 'Verde/vermelho: maior/menor que a peça atual.' : 'Green/red: higher/lower than the current piece.'}</small></div>`;
 }
 async function leModLoad(id, idx) {
-  const L = LE; if (L.av[id]) return;
+  const L = LE; if (L.av[id] && !L.av[id].err) return; delete L.av[id];
   try {
-    const r = await bungie(`/Destiny2/${member.type}/Profile/${member.id}/Item/${id}/?components=305,310`), pl = r?.reusablePlugs?.data?.plugs || {}, out = {}, hs = new Set();
-    for (const k of idx || L.ms[id] || []) { out[k] = (pl[k] || []).filter(p => p.canInsert !== false && p.enabled !== false).map(p => p.plugItemHash); out[k].forEach(h => hs.add(h)); }
+    // mods, habilidades, aspectos e fragmentos vêm dos conjuntos liberados na conta (plug sets, componente 104), não da peça
+    const h = id === L.plan.sub?.id ? L.plan.sub.h : L.plan.items.find(x => x.id === id)?.h;
+    const [r, def] = await Promise.all([bungie(`/Destiny2/${member.type}/Profile/${member.id}/Item/${id}/?components=305,310`).catch(() => null), bungie(`/Destiny2/Manifest/DestinyInventoryItemDefinition/${h >>> 0}/`, false)]);
+    if (!LE_PS) LE_PS = await bungie(`/Destiny2/${member.type}/Profile/${member.id}/?components=104`);
+    const pl = r?.reusablePlugs?.data?.plugs || {}, se = def?.sockets?.socketEntries || [], pp = LE_PS?.profilePlugSets?.data?.plugs || {}, cp = LE_PS?.characterPlugSets?.data?.[L.C.cid]?.plugs || {}, ok = p => p.canInsert !== false && p.enabled !== false, out = {}, hs = new Set();
+    for (const k of idx || L.ms[id] || []) { const ps = se[k]?.reusablePlugSetHash || se[k]?.randomizedPlugSetHash; out[k] = [...(pl[k] || []), ...(ps ? [...(pp[ps] || []), ...(cp[ps] || [])] : [])].filter(ok).map(p => p.plugItemHash); out[k].forEach(x => hs.add(x)); }
     const m = await entities('DestinyInventoryItemDefinition', [...hs], lang === 'pt' ? 'pt' : 'en');
     for (const k in out) out[k] = [...new Set(out[k])].filter(h => m[h]?.n).sort((a, b) => (m[a].n || '').localeCompare(m[b].n || ''));
     if (LE === L) L.av[id] = out;
