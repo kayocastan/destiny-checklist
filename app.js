@@ -7870,7 +7870,7 @@ async function clrLoad(force) {
 }
 const clrAns = id => (clb().list || []).map((x, i) => ({ x, i })).filter(o => o.x.req === id);
 function clrSegHTML() { const P = lang === 'pt', n = (CLR.list || []).filter(r => r.st !== 'done').length;
-  return `<div class="clr-seg" role="group">${[['b', P ? 'Builds' : 'Builds'], ['r', P ? 'Pedidos' : 'Requests']].map(([k, t]) => `<button type="button" data-clrv="${k}" aria-pressed="${CLR.view === k}">${esc(t)}${k === 'r' && n ? ` <b>${n} ${P ? (n === 1 ? 'aberto' : 'abertos') : 'open'}</b>` : ''}</button>`).join('')}</div>`; }
+  return `<div class="clr-seg" role="group">${[['b', P ? '🛠️ Builds' : '🛠️ Builds'], ['r', P ? '🙋 Pedidos' : '🙋 Requests']].map(([k, t]) => `<button type="button" data-clrv="${k}" aria-pressed="${CLR.view === k}">${esc(t)}${k === 'r' && n ? ` <b>${n} ${P ? (n === 1 ? 'aberto' : 'abertos') : 'open'}</b>` : ''}</button>`).join('')}</div>`; }
 function clrPage() {
   const P = lang === 'pt', F = CLR.f, EL = CLB_EL[P ? 'pt' : 'en'], AC = CLR_ACT[P ? 'pt' : 'en'];
   if (CLR.err) return `<p class="lb-err">${esc(CLR.err)}</p>`; if (!CLR.list || !clb().list) return `<p class="pf-msg wait">${esc(u().loadingDefs)}</p>`;

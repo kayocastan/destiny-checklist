@@ -3186,3 +3186,9 @@ details.ivw-d[open] .ivw-dc{transform:rotate(180deg)}
 .clr-pick{text-align:left;border:1px solid var(--line);border-radius:9px;padding:8px 11px;background:var(--surface);color:var(--fg);font:inherit;cursor:pointer}.clr-pick:hover{border-color:var(--acc)}.clr-pick small{display:block;color:var(--muted);font-size:12px}
 .clr-n2 .dot{background:var(--acc)}
 @media (max-width:700px){.clr-a{grid-template-columns:38px minmax(0,1fr)}.clr-aa{grid-column:1/-1;justify-content:flex-start}.clr-new{margin-left:0}}
+/* Builds | Pedidos: pílula compacta (não estica na largura do painel) */
+.clr-seg{display:flex;width:max-content;max-width:100%;justify-self:start;align-self:start;gap:4px;padding:4px;margin:2px 0 14px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--fg) 4%,var(--surface));overflow:visible}
+.clr-seg button{padding:7px 18px;border-radius:999px;font:600 14px var(--sans,inherit);letter-spacing:.01em;transition:background .15s,color .15s}
+.clr-seg button:hover{color:var(--fg)}
+.clr-seg button[aria-pressed="true"]{background:var(--acc);color:#0b1017;box-shadow:0 2px 10px color-mix(in srgb,var(--acc) 35%,transparent)}
+.clr-seg button[aria-pressed="true"] b{background:#0b1017;color:#f2d36b}
