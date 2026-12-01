@@ -25,7 +25,7 @@
   .toc{display:flex;flex-wrap:wrap;gap:8px}
   .toc a{font-size:13.5px;color:var(--fg);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:var(--surface)}
   .toc a:hover{border-color:var(--acc,#6fd3ff)}
-  section{display:grid;gap:12px;scroll-margin-top:16px}
+  section{display:grid;gap:12px;scroll-margin-top:16px;background:none;border:0;border-radius:0;overflow:visible} /* styles.css transforma section em caixa sem respiro: aqui o título fica solto e os cards são as caixas */
   section>h2{margin:0;font-family:var(--display);font-size:28px;line-height:1.1}
   section>h2 small{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-left:8px;font-weight:500}
   .card{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
