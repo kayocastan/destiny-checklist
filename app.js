@@ -5477,7 +5477,11 @@ async function ivLoadDet(iid) {
 /* descrição das vantagens e mods: muitos vêm sem texto no item e o texto real fica nos "perks" da Bungie; busca só o que falta e guarda no aparelho */
 const PDESC = { m: LS.get('dc-pdesc-' + (lang === 'pt' ? 'pt' : 'en'), {}), busy: new Set() };
 async function pdescLoad(hashes, max = 30) {
-  const lc = lang === 'pt' ? 'pt-br' : 'en', need = hashes.filter(h => !(h in PDESC.m) && !PDESC.busy.has(h) && !('pd' in (pdEnt(h) || {}))).slice(0, max); if (!need.length) return;
+  const lc = lang === 'pt' ? 'pt-br' : 'en', need = []; let fromDict = 0;
+  // o dicionário do site já traz o texto (pd) e o custo (e): preenche na hora, sem pedir à Bungie
+  for (const h of hashes) { if (h in PDESC.m || PDESC.busy.has(h)) continue; const v = pdEnt(h); if (v && 'pd' in v) { PDESC.m[h] = { d: v.pd, e: v.e || 0, t: v.tl || '' }; fromDict++; } else if (need.length < max) need.push(h); }
+  if (fromDict && !need.length) { try { LS.set('dc-pdesc-' + (lang === 'pt' ? 'pt' : 'en'), PDESC.m); } catch {} if ($('ivdlg')?.open) ivDraw(); return; }
+  if (!need.length) return;
   need.forEach(h => PDESC.busy.add(h));
   await Promise.all(need.map(async h => {
     try {
@@ -7609,7 +7613,7 @@ function ivwColsHTML(x, det, cols, rlL, isWish) {
   // como na tela do jogo: colunas lado a lado, a ativa em cima (maior) e as outras opções da cópia embaixo
   return `<div class="ivg">${cols.map((o, ci) => { const opts = [...new Set([o.s.plugHash, ...(det.rp[o.i] || []).map(p => p.plugItemHash)])].filter(h => det.en[h]);
     return `<div class="ivg-c"><small>${esc(lab[ci].replace(/ · principal$/, ''))}</small>${opts.map(h => { const pd = det.en[h], on = h === o.s.plugHash, sel = INV.perk === h && INV.pcol === o.i, v = cl ? pct(h) : null;
-      return `<button type="button" class="ivg-p${on ? ' on' : ''}${sel ? ' sel' : ''}${isWish(pd) ? ' w' : ''}" data-ivperk="${h}" data-ivcol="${o.i}"${on ? ` data-ivsock="${o.i}"` : ''} title="${esc(pd.n)}${on ? (P ? ' (ativa)' : ' (active)') : ''}" aria-label="${esc(pd.n)}${on ? (P ? ', ativa' : ', active') : ''}">${pd.ic ? `<img src="${BNET}${pd.ic}" alt="">` : '<i></i>'}${ck(h)}${v != null ? `<em class="ivg-pop${v >= 50 ? ' hi' : ''}">${v}%</em>` : ''}</button>`; }).join('')}</div>`; }).join('')}</div>
+      return `<button type="button" class="ivg-p${on ? ' on' : ''}${sel ? ' sel' : ''}${isWish(pd) ? ' w' : ''}" data-ivperk="${h}" data-ivcol="${o.i}"${on ? ` data-ivsock="${o.i}"` : ''} data-letip="${h}" aria-label="${esc(pd.n)}${on ? (P ? ', ativa' : ', active') : ''}">${pd.ic ? `<img src="${BNET}${pd.ic}" alt="">` : '<i></i>'}${ck(h)}${v != null ? `<em class="ivg-pop${v >= 50 ? ' hi' : ''}">${v}%</em>` : ''}</button>`; }).join('')}</div>`; }).join('')}</div>
     ${INV.perk ? '' : `<p class="ivg-hint">${P ? 'Toque numa opção de baixo para ver o que ela faz, a prévia nos atributos e o botão de ativar.' : 'Tap another option to see what it does, a stat preview and the activate button.'}</p>`}
     ${popOn ? `<p class="ivw-popn">👥 ${RAP.cl === null ? (P ? 'Carregando a popularidade no clã…' : 'Loading…') : cl ? (P ? `% = quantos dos ${cl.n} ${cl.n === 1 ? 'membro' : 'membros'} do clã que usaram esta arma nos últimos 14 dias tinham a vantagem (armas equipadas, perfis públicos).` : `% of the ${cl.n} clan members who used this weapon in the last 14 days.`) : (P ? 'Ninguém do clã usou esta arma equipada nos últimos 14 dias.' : 'No clan member used it in the last 14 days.')}</p>` : ''}
     <div class="ivw-leg"><span><i class="a"></i>${P ? 'ativa' : 'active'}</span><span><i class="b"></i>${P ? 'outra opção da cópia' : 'other option on this copy'}</span><span><b class="ivw-ck">✓</b>${P ? 'no melhor roll desta cópia' : 'in best roll for this copy'}</span><span><b class="ivw-ck dim">✓</b>${P ? 'recomendada, mas não combina com as outras desta cópia' : 'recommended, but not with this copy'}</span></div>`;
@@ -8010,7 +8014,7 @@ function leOpen(i) {
   const sid = plan.sub?.id, ss = sid ? (sk[sid]?.sockets || []).map((s, k) => LE_SUB.test(C.B.en[s.plugHash]?.pc || '') ? k : -1).filter(k => k >= 0) : [];
   LE_PS = null; LE_ST = null;
   LE = { i, C, plan, orig: JSON.parse(JSON.stringify(plan)), ms, ss, pick: null, q: '', av: {}, msg: '' };
-  let d = $('ledlg'); if (!d) { d = document.createElement('dialog'); d.id = 'ledlg'; d.className = 'pf wr le'; document.body.append(d); d.addEventListener('click', leClick); d.addEventListener('pointerover', leTipOver); d.addEventListener('pointerout', e => { const a = e.target.closest?.('[data-letip]'); if (a && !a.contains(e.relatedTarget)) leTipHide(); }); d.addEventListener('scroll', leTipHide, true); d.addEventListener('input', e => { if (e.target.id === 'leq' && LE) { LE.q = e.target.value; leDraw(true); } }); }
+  let d = $('ledlg'); if (!d) { d = document.createElement('dialog'); d.id = 'ledlg'; d.className = 'pf wr le'; document.body.append(d); d.addEventListener('click', leClick); d.addEventListener('input', e => { if (e.target.id === 'leq' && LE) { LE.q = e.target.value; leDraw(true); } }); }
   leDraw(); if (!d.open) d.showModal(); ldcLoad()?.then?.(() => leDraw()); leStLoad();
   pdescLoad([...Object.values(plan.sub?.so || {}), ...Object.values(plan.mods).flatMap(m => Object.values(m))].filter(Boolean), 40);
 }
@@ -8132,7 +8136,7 @@ function leTipOver(e) {
   leTipHide(); leTipOver.el = t; leTipOver.tm = setTimeout(() => leTipShow(t), 260);
 }
 function leTipShow(t) {
-  const d = $('ledlg'), h = +t.dataset.letip, x = leDef(h); if (!d?.open || !x.n || !t.isConnected || leTipOver.el !== t) return; const P = lang === 'pt';
+  const d = t.closest('dialog') || document.body, h = +t.dataset.letip, x = leDef(h); if ((d.tagName === 'DIALOG' && !d.open) || !x.n || !t.isConnected || leTipOver.el !== t) return; const P = lang === 'pt';
   const pk = pKind(x), lab = pk === 'asp' ? (P ? 'Aspecto' : 'Aspect') : pk === 'fr' ? (P ? 'Fragmento' : 'Fragment') : pk === 'sup' ? 'Super' : x.tl || '';
   const v = x.iv || ('pd' in x ? {} : LE_INV[h]), sts = v ? CA_ST.filter(([sh]) => v[sh]).map(([sh, pt, en]) => `${v[sh] > 0 ? '+' : ''}${v[sh]} ${P ? pt : en}`).join(' · ') : '';
   if (!('pd' in x) && !(h in LE_INV) && /fragments|trinkets|enhancements/.test(x.pc || '')) leInvLoad([h]);
@@ -8145,6 +8149,10 @@ function leTipShow(t) {
   const hh = tip.offsetHeight, top = r.bottom + 8 + hh > innerHeight - 8 ? r.top - 8 - hh : r.bottom + 8;
   tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px'; tip.style.top = Math.max(8, top) + 'px';
 }
+// cartão de descrição vale para qualquer [data-letip] (editor de loadout e vantagens da tela da arma)
+document.addEventListener('pointerover', leTipOver);
+document.addEventListener('pointerout', e => { const a = e.target.closest?.('[data-letip]'); if (a && !a.contains(e.relatedTarget)) leTipHide(); });
+document.addEventListener('scroll', () => leTipHide(), true); document.addEventListener('click', () => leTipHide(), true);
 function leTipHide() { clearTimeout(leTipOver.tm); leTipOver.el = null; const t = $('letip'); if (t) t.hidden = true; }
 function leClick(e) {
   leTipHide();
