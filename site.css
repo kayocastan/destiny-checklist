@@ -3282,3 +3282,9 @@ dialog.wr.le{width:min(720px,calc(100vw - 24px))}
 .ivc-lk.on .ivc-sw{background:#f2d36b}.ivc-lk.on .ivc-sw::after{left:19px;background:#111}
 .ivc-lk.on{border-color:rgba(242,211,107,.5)}
 .ivc-v .ivc-here{color:var(--fg);background:transparent;border-color:var(--line)}
+/* vantagens: escolher várias e aplicar de uma vez */
+.ivg-p.out{opacity:.5;filter:grayscale(.6)}
+.ivg-bar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(242,211,107,.55);background:linear-gradient(90deg,rgba(242,211,107,.12),transparent 70%),color-mix(in srgb,var(--fg) 3%,transparent);position:sticky;bottom:8px;z-index:2;backdrop-filter:blur(6px)}
+.ivg-bar b{font-weight:700}.ivg-bar small{display:block;color:var(--muted);font-size:12.5px;line-height:1.4;margin-top:2px}.ivg-bar small b{color:var(--fg);font-weight:600}
+.ivw-inst{display:block;margin-top:6px;color:var(--muted);font-size:12.5px}.ivw-inst b{color:var(--fg)}
+@media (max-width:560px){.ivg-bar{grid-template-columns:1fr 1fr}.ivg-bar>div{grid-column:1/-1}}
