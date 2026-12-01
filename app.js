@@ -8078,10 +8078,10 @@ function leArmHTML(it, all) {
 async function leModLoad(id, idx) {
   const L = LE; if (L.av[id] && !L.av[id].err) return; delete L.av[id];
   try {
-    // mods, habilidades, aspectos e fragmentos vêm dos conjuntos liberados na conta (plug sets, componente 104), não da peça
+    // mods, habilidades, aspectos e fragmentos vêm dos conjuntos liberados na conta (plug sets, que a Bungie manda junto com o componente 305), não da peça
     const h = id === L.plan.sub?.id ? L.plan.sub.h : L.plan.items.find(x => x.id === id)?.h;
     const [r, def] = await Promise.all([bungie(`/Destiny2/${member.type}/Profile/${member.id}/Item/${id}/?components=305,310`).catch(() => null), bungie(`/Destiny2/Manifest/DestinyInventoryItemDefinition/${h >>> 0}/`, false)]);
-    if (!LE_PS) LE_PS = await bungie(`/Destiny2/${member.type}/Profile/${member.id}/?components=104`);
+    if (!LE_PS) LE_PS = await bungie(`/Destiny2/${member.type}/Profile/${member.id}/?components=305`); // plug sets da conta vêm junto com ItemSockets
     const pl = r?.reusablePlugs?.data?.plugs || {}, se = def?.sockets?.socketEntries || [], pp = LE_PS?.profilePlugSets?.data?.plugs || {}, cp = LE_PS?.characterPlugSets?.data?.[L.C.cid]?.plugs || {}, ok = p => p.canInsert !== false && p.enabled !== false, out = {}, hs = new Set();
     for (const k of idx || L.ms[id] || []) { const ps = se[k]?.reusablePlugSetHash || se[k]?.randomizedPlugSetHash; out[k] = [...(pl[k] || []), ...(ps ? [...(pp[ps] || []), ...(cp[ps] || [])] : [])].filter(ok).map(p => p.plugItemHash); out[k].forEach(x => hs.add(x)); }
     const m = await entities('DestinyInventoryItemDefinition', [...hs], lang === 'pt' ? 'pt' : 'en');
