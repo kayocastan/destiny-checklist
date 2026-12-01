@@ -4251,7 +4251,8 @@ const WR = { plan: null, steps: [], st: 'idle', err: '', pending: null, fresh: n
 const wSleep = ms => new Promise(r => setTimeout(r, ms));
 const wErr = (code, msg) => Object.assign(new Error(msg || String(code)), { code });
 const wMsg = e => wt().e[e?.code] || wt().e[e?.why] || ((e?.message && !/^\d+$/.test(e.message) ? e.message : wt().e.other) + (e?.code && e.code !== 'http' ? ` (${lang === 'pt' ? 'código' : 'code'} ${e.code})` : ''));
-const wExo = h => { const c = ITEMS?.[h]; return c != null ? c % 2 === 1 : LB.en?.[h]?.tt === 6; };
+// exótico? a lista do site (ITEMS) não tem os itens mais novos: aí vale o dicionário do jogo (tt 6 = exótico)
+const wExo = h => { const c = ITEMS?.[h]; if (c != null) return c % 2 === 1; const d = LB.en?.[h] || entCache.pt?.['DestinyInventoryItemDefinition:' + h] || entCache.en?.['DestinyInventoryItemDefinition:' + h] || entCache[lang]?.['DestinyInventoryItemDefinition:' + h]; return d?.tt === 6; };
 // POST de ação com espera quando a Bungie pede calma
 async function wPost(path, body) {
   for (let t = 0; t < 6; t++) {
@@ -4325,6 +4326,8 @@ async function wMove(F, i, cid, keep) {
 }
 async function wRun() {
   const T = wt(), plan = WR.plan, F = WR.fresh || await wFresh(), cid = plan.cid; WR.st = 'run'; WR.steps = []; wDraw();
+  // garante a raridade de tudo que entra e do que está equipado (item novo fora da lista do site era tratado como comum e brigava com o exótico)
+  await entities('DestinyInventoryItemDefinition', [...new Set([...(plan.items || []).map(i => i.h), ...Object.values(F.eq?.[cid] || {}).map(it => it.itemHash)].filter(h => h && ITEMS?.[h] == null))], lang).catch(() => {});
   const keep = new Set([...(plan.items || []).map(i => i.id), plan.sub?.id].filter(Boolean));
   const prevEq = Object.values(F.eq?.[cid] || {}).map(it => it.itemInstanceId), undo = []; // para voltar ao que estava equipado (gravar no jogo)
   let inAct = false;
@@ -4481,6 +4484,7 @@ async function copyToMe(C, title, from) {
   // o mesmo item pode ter outro número (versões diferentes): compara pelo número e, se não achar, pelo nome no mesmo espaço e classe
   const mine = Object.values(F.loc).filter(L => { const c = ITEMS[L.it.itemHash]; if (c == null) return false; const sl = Math.floor(c / 100), k = Math.floor(c / 10) % 10; return sl <= 2 || k === 3 || k === cls; });
   const MN = await entities('DestinyInventoryItemDefinition', [...new Set([...mine.map(L => L.it.itemHash), ...Object.values(F.eq[cid] || {}).map(i => i.itemHash)])], lang === 'pt' ? 'pt' : 'en').catch(() => ({}));
+  await entities('DestinyInventoryItemDefinition', theirs.map(i => i.itemHash).filter(h => ITEMS?.[h] == null), lang).catch(() => {}); // raridade dos itens novos (wExo)
   const key = n => String(n || '').toLowerCase().replace(/\s*\((adept|adepta|aprimorad[ao])\)$/, '').trim();
   const pick = l => l.sort((a, b) => (b.w === cid) - (a.w === cid) || (b.eq ? 1 : 0) - (a.eq ? 1 : 0))[0];
   const mineByHash = (h, b) => { const sl = ITEMS[h] != null ? Math.floor(ITEMS[h] / 100) : null, sameSlot = L => sl == null || Math.floor(ITEMS[L.it.itemHash] / 100) === sl;
