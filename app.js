@@ -4356,7 +4356,11 @@ async function wRun() {
       for (const id of exo) { if (inAct) break; const it = F.loc[id]?.it; if (!it) continue; const isW = WEAPON_B.includes(it.bucketHash);
         try {
           for (const [b, cur] of Object.entries(eqNow)) { if (+b === it.bucketHash || !cur || !wExo(cur.itemHash) || WEAPON_B.includes(+b) !== isW || (!isW && !ARMOR_B.includes(+b))) continue;
-            const alt = (F.inv[cid]?.[b] || []).find(x => !wExo(x.itemHash) && F.loc[x.itemInstanceId]?.w === cid && !F.loc[x.itemInstanceId]?.eq); if (!alt) throw wErr(1641);
+            let alt = (F.inv[cid]?.[b] || []).find(x => !wExo(x.itemHash) && F.loc[x.itemInstanceId]?.w === cid && !F.loc[x.itemInstanceId]?.eq);
+            if (!alt) { // nenhuma comum desse espaço no personagem: traz uma do cofre antes (senão o exótico novo briga com o que está lá)
+              const cls0 = profile.characters.data[cid]?.classType, V = Object.values(F.loc).find(L => L.w === 'v' && !wExo(L.it.itemHash) && ITEMS[L.it.itemHash] != null && (isW ? WEAPON_B[Math.floor(ITEMS[L.it.itemHash] / 100)] : ARMOR_B[Math.floor(ITEMS[L.it.itemHash] / 100) - 3]) === +b && (isW || [3, cls0].includes(Math.floor(ITEMS[L.it.itemHash] / 10) % 10)));
+              if (V) { await wMove(F, { id: V.it.itemInstanceId, h: V.it.itemHash, b: +b }, cid, keep); alt = V.it; } }
+            if (!alt) throw wErr(1641);
             await wPost('/Destiny2/Actions/Items/EquipItem/', { itemId: alt.itemInstanceId, characterId: cid }); eqNow[b] = alt; }
           await wPost('/Destiny2/Actions/Items/EquipItem/', { itemId: id, characterId: cid }); mark(id);
         } catch (e) { bad++; er = er || wMsg(e); if (e.code === 1671) inAct = true; }
@@ -4482,9 +4486,18 @@ async function copyToMe(C, title, from) {
   const mineByHash = (h, b) => { const sl = ITEMS[h] != null ? Math.floor(ITEMS[h] / 100) : null, sameSlot = L => sl == null || Math.floor(ITEMS[L.it.itemHash] / 100) === sl;
     return pick(mine.filter(L => L.it.itemHash === h)) || pick(mine.filter(L => sameSlot(L) && key(MN[L.it.itemHash]?.n) && key(MN[L.it.itemHash]?.n) === key(nm(h)))); };
   const rows = [], items = [], so = {}, io = {}; let missing = 0;
+  // armadura lendária que você não tem: no lugar, a sua peça daquele espaço com os atributos mais parecidos com os da build
+  // (pela peça original se a foto tiver os atributos dela; senão pelo total do personagem da build, ex.: corpo a corpo e super altos)
+  let MS = null; const tStats = C.p.itemComponents?.stats?.data || {}, tChar = C.p.characters.data[C.cid]?.stats || {};
+  const wOf = src => { const v = STAT_ORDER.map(h => +(src?.[h]?.value ?? src?.[h] ?? 0)), ord = v.map((x, k) => [x, k]).sort((a, b) => b[0] - a[0]), w = new Array(6).fill(0); ord.forEach(([x, k], r) => { if (x > 0) w[k] = [32, 16, 8, 4, 2, 1][r]; }); return w; };
+  const likeArmor = async (t, b) => { if (!MS) MS = (await bungie(`/Destiny2/${member.type}/Profile/${member.id}/?components=102,201,205,304`).catch(() => null))?.itemComponents?.stats?.data || {};
+    const w = wOf(tStats[t.itemInstanceId]?.stats || tChar), sc = it => { const st = MS[it.itemInstanceId]?.stats || {}; return STAT_ORDER.reduce((a, h, k) => a + (st[h]?.value || 0) * w[k], 0) * 1000 + STAT_ORDER.reduce((a, h) => a + (st[h]?.value || 0), 0); };
+    const pool = mine.filter(M => !wExo(M.it.itemHash) && (M.it.bucketHash === b || (M.w === 'v' && ITEMS[M.it.itemHash] != null && ARMOR_B[Math.floor(ITEMS[M.it.itemHash] / 100) - 3] === b)) && Math.floor(ITEMS[M.it.itemHash] / 10) % 10 === cls);
+    return pool.sort((p, q) => sc(q.it) - sc(p.it) || (q.w === cid) - (p.w === cid))[0] || null; };
   for (const b of [SUB_BUCKET, ...WEAPON_B, ...ARMOR_B]) {
     const t = theirs.find(i => i.bucketHash === b); if (!t) continue;
     let L = b === SUB_BUCKET ? Object.values(F.loc).find(x => x.it.itemHash === t.itemHash && x.w === cid) : mineByHash(t.itemHash, b), got = !!L;
+    if (!L && ARMOR_B.includes(b) && !wExo(t.itemHash)) { const M = await likeArmor(t, b); if (M) { missing++; rows.push({ n: nm(t.itemHash), ok: false, e: (MN[M.it.itemHash]?.n || '?') + (lang === 'pt' ? ' (atributos mais parecidos)' : ' (closest stats)') }); L = M; } }
     if (!L) { let cur = F.eq[cid]?.[b]; missing++;
       // a build original já tem exótico desse tipo (arma/armadura)? então não completa com o seu exótico: usa uma peça comum desse espaço
       const isW = WEAPON_B.includes(b), theirExo = theirs.some(i => i.bucketHash !== b && (isW ? WEAPON_B : ARMOR_B).includes(i.bucketHash) && wExo(i.itemHash));
@@ -7112,7 +7125,7 @@ function lbImpHTML() {
   const li = (t, a, cls) => a.length ? `<div class="lbi-g ${cls}"><small>${esc(t)}</small><span>${a.map(h => `<i>${nm(h)}</i>`).join('')}</span></div>` : '';
   return bar + baseH + `<div class="lbi-r"><div class="lbi-h"><b>${esc(I.name || 'DIM')}</b><span class="lbd-n">${esc(P ? `${I.ok.length} aplicados · ${I.sw?.length || 0} trocados · ${I.miss.length} faltando` : `${I.ok.length} applied · ${I.sw?.length || 0} swapped · ${I.miss.length} missing`)}</span><button type="button" class="linkb" data-lbimpx>${P ? 'fechar' : 'close'}</button></div>
     ${I.cls ? `<p class="lb-err">${esc(I.cls)}</p>` : ''}
-    ${li(P ? 'Aplicado' : 'Applied', I.ok, 'ok')}${I.sw?.length ? `<div class="lbi-g sw"><small>${esc(P ? 'Trocado pelo que você tem (mesmo tipo)' : 'Swapped for what you own (same type)')}</small><span>${I.sw.map(([h, n]) => `<i>${nm(h)} → ${esc(n)}</i>`).join('')}</span></div>` : ''}${li(P ? 'Você não tem (troque por outro)' : "You don't have (pick another)", I.miss, 'miss')}${li(P ? 'Armaduras lendárias da build (o DPI escolhe pelas estatísticas)' : 'Build legendary armor (DPI picks by stats)', I.leg, '')}${li(P ? 'Mods para pôr no jogo' : 'Mods to slot in game', I.mods, '')}</div>`;
+    ${li(P ? 'Aplicado' : 'Applied', I.ok, 'ok')}${I.sw?.length ? `<div class="lbi-g sw"><small>${esc(P ? 'Trocado pelo que você tem (mesmo tipo)' : 'Swapped for what you own (same type)')}</small><span>${I.sw.map(([h, n]) => `<i>${nm(h)} → ${esc(n)}</i>`).join('')}</span></div>` : ''}${li(P ? 'Você não tem (troque por outro)' : "You don't have (pick another)", I.miss, 'miss')}${I.legSub?.length ? `<div class="lbi-g sw"><small>${esc(P ? `Armadura que você não tem → a sua com atributos mais parecidos${I.pri ? ` (prioridade da build: ${I.pri})` : ' (pela sua prioridade de atributos)'}` : `Armor you don't own → yours with the closest stats${I.pri ? ` (build priority: ${I.pri})` : ''}`)}</small><span>${I.legSub.map(([h, n]) => `<i>${nm(h)} → ${esc(n)}</i>`).join('')}</span></div>` : ''}${li(P ? 'Armaduras lendárias da build (o DPI escolhe pelas estatísticas)' : 'Build legendary armor (DPI picks by stats)', I.leg, '')}${li(P ? 'Mods para pôr no jogo' : 'Mods to slot in game', I.mods, '')}</div>`;
 }
 async function lbImport() {
   const P = lang === 'pt', raw = ($('lbimpu')?.value || '').trim(); let lo = null;
@@ -7145,16 +7158,26 @@ async function lbApplyDim(lo, raw, opt = {}) {
     if (!isExo(h) && nm[h]?.it === 2) { leg.push(h); continue; }
     miss.push(h);
   }
-  // com o exótico da build aplicado, outro exótico de armadura nas outras peças sai: entra a lendária com mais atributos no total
+  // prioridade de atributos da build (DIM: statConstraints, na ordem) vira a prioridade do editor; sem ela, fica a sua
+  const sc = (lo.parameters?.statConstraints || []).map(c => +c.statHash).filter(h => STAT_ORDER.includes(h)); let pri = '';
+  if (sc.length) { LB.prio = [...new Set([...sc, ...LB.prio.filter(h => !sc.includes(h)), ...STAT_ORDER.filter(h => !sc.includes(h))])].slice(0, 6); pri = sc.slice(0, 3).map(h => { const x = CA_ST.find(y => y[0] === h); return x ? x[P ? 1 : 2] : ''; }).filter(Boolean).join(' › '); }
+  // peça lendária que você não tem: no lugar, a sua peça daquele espaço com os atributos mais parecidos com o que a build prioriza (o mesmo peso do otimizador)
+  const W8 = [32, 16, 8, 4, 2, 1], wt = new Array(6).fill(0); LB.prio.forEach((h, r) => { const k = STAT_ORDER.indexOf(h); if (k >= 0) wt[k] = W8[r]; });
+  const score = p => (p.st || []).reduce((t, v, k) => t + v * (wt[k] || 0), 0) * 1000 + (p.st || []).reduce((t, v) => t + v, 0);
+  const legSub = [];
+  if (LB.a) for (const h of leg) { const sl = ARMOR_BUCKETS.indexOf(nm[h]?.b); if (sl < 0) continue; if (exP && sl === exP.slot) continue;
+    const best = LB.pieces.filter(p => p.k === ch?.classType && p.slot === sl && !p.exo).sort((a, b) => score(b) - score(a) || (b.pw || 0) - (a.pw || 0))[0];
+    if (best) { LB.a[sl] = best.id; legSub.push([h, best.n || LB.en[best.h]?.n || '…']); } }
+  // com o exótico da build aplicado, outro exótico de armadura nas outras peças sai: entra a lendária com os atributos mais parecidos com a prioridade
   const exA = LB.a && exP;
   if (exA) for (let sl = 0; sl < 5; sl++) { if (sl === exA.slot) continue; const cur = LB.pieces.find(p => p.id === LB.a[sl]) || LB.pieces.find(p => p.slot === sl && p.eqc === LB.cid && p.k === ch?.classType); if (!cur || !cur.exo) continue;
-    const tot = p => (p.st || []).reduce((t, v) => t + v, 0), best = LB.pieces.filter(p => p.k === ch?.classType && p.slot === sl && !p.exo).sort((a, b) => tot(b) - tot(a) || (b.pw || 0) - (a.pw || 0))[0]; if (best) LB.a[sl] = best.id; }
+    const best = LB.pieces.filter(p => p.k === ch?.classType && p.slot === sl && !p.exo).sort((a, b) => score(b) - score(a) || (b.pw || 0) - (a.pw || 0))[0]; if (best) LB.a[sl] = best.id; }
   // build do clã com "o conjunto importa": em cada espaço, a peça do conjunto (o mesmo ou o parecido) com mais atributos
-  if (opt.arm && LB.a) for (const [sl, S] of Object.entries(opt.arm)) { const tot = p => (p.st || []).reduce((t, v) => t + v, 0), b = LB.pieces.filter(p => p.k === ch?.classType && p.slot === +sl && p.set === S && !p.exo).sort((a, c) => tot(c) - tot(a))[0]; if (b) LB.a[sl] = b.id; }
+  if (opt.arm && LB.a) for (const [sl, S] of Object.entries(opt.arm)) { const b = LB.pieces.filter(p => p.k === ch?.classType && p.slot === +sl && p.set === S && !p.exo).sort((a, c) => score(c) - score(a))[0]; if (b) LB.a[sl] = b.id; }
   // exótico de armadura que falta: deixa o otimizador livre
   if (!ok.some(h => LB.pieces.some(p => p.h === h && p.exo)) && miss.some(h => isExo(h))) LB.exo = 'any';
   const cls = lo.classType != null && ch && lo.classType !== 3 && lo.classType !== ch.classType ? (P ? `Essa build é de ${u().classes[lo.classType] || '?'}; troque de personagem acima e importe de novo.` : `This build is for ${u().classes[lo.classType] || '?'}; switch character and import again.`) : '';
-  LB.imp = { u: raw, name: String(lo.name || '').replace(/\+/g, ' '), ok, miss, leg, sw, mods: [...new Set(mods)].filter(h => !nm[h] || (pArmorMod(nm[h]) && pShow(nm[h]))), nm, cls };
+  LB.imp = { u: raw, name: String(lo.name || '').replace(/\+/g, ' '), ok, miss, leg: leg.filter(h => !legSub.some(x => x[0] === h)), legSub, pri, sw, mods: [...new Set(mods)].filter(h => !nm[h] || (pArmorMod(nm[h]) && pShow(nm[h]))), nm, cls };
   LB.res = null; LB.mres = null; LB.msaved = false; lbDraw();
 }
 
