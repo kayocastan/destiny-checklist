@@ -8007,6 +8007,7 @@ function leOpen(i) {
   LE = { i, C, plan, orig: JSON.parse(JSON.stringify(plan)), ms, ss, pick: null, q: '', av: {}, msg: '' };
   let d = $('ledlg'); if (!d) { d = document.createElement('dialog'); d.id = 'ledlg'; d.className = 'pf wr le'; document.body.append(d); d.addEventListener('click', leClick); d.addEventListener('pointerover', leTipOver); d.addEventListener('pointerout', e => { const a = e.target.closest?.('[data-letip]'); if (a && !a.contains(e.relatedTarget)) leTipHide(); }); d.addEventListener('scroll', leTipHide, true); d.addEventListener('input', e => { if (e.target.id === 'leq' && LE) { LE.q = e.target.value; leDraw(true); } }); }
   leDraw(); if (!d.open) d.showModal(); ldcLoad()?.then?.(() => leDraw()); leStLoad();
+  pdescLoad([...Object.values(plan.sub?.so || {}), ...Object.values(plan.mods).flatMap(m => Object.values(m))].filter(Boolean), 40);
 }
 function leStLoad() { if (LE_ST) return; LE_ST = 'load'; bungie(`/Destiny2/${member.type}/Profile/${member.id}/?components=102,201,205,304`).then(r => { LE_ST = r?.itemComponents?.stats?.data || {}; }).catch(() => { LE_ST = {}; }).finally(() => { if (LE && $('ledlg')?.open) leDraw(!!document.activeElement?.closest?.('#leq')); }); }
 // atributos da build: armadura (componente 304, já com os mods que estão na peça) − mods atuais da peça + mods do plano + fragmentos
@@ -8123,17 +8124,21 @@ async function leGo(slot) {
 // cartão com descrição ao parar o mouse 260 ms em cima (mods, subclasse, itens); no toque não abre (o toque escolhe)
 function leTipOver(e) {
   const t = e.target.closest?.('[data-letip]'); if (!t || e.pointerType === 'touch') return; if (leTipOver.el === t) return;
-  leTipHide(); leTipOver.el = t; leTipOver.tm = setTimeout(() => {
-    const d = $('ledlg'), h = +t.dataset.letip, x = leDef(h); if (!d?.open || !x.n || !t.isConnected) return; const P = lang === 'pt';
-    const pk = pKind(x), lab = pk === 'asp' ? (P ? 'Aspecto' : 'Aspect') : pk === 'fr' ? (P ? 'Fragmento' : 'Fragment') : pk === 'sup' ? 'Super' : x.tl || '';
-    const v = LE_INV[h], sts = v ? CA_ST.filter(([sh]) => v[sh]).map(([sh, pt, en]) => `${v[sh] > 0 ? '+' : ''}${v[sh]} ${P ? pt : en}`).join(' · ') : '';
-    if (!(h in LE_INV) && /fragments|trinkets|enhancements/.test(x.pc || '')) leInvLoad([h]);
-    let tip = $('letip'); if (!tip || tip.parentNode !== d) { tip?.remove(); tip = document.createElement('div'); tip.id = 'letip'; tip.className = 'le-tip'; tip.setAttribute('role', 'tooltip'); d.append(tip); }
-    tip.innerHTML = `${x.ic ? `<img src="${BNET}${x.ic}" alt="">` : ''}<div><b>${esc(x.n)}</b>${lab ? `<small>${esc(lab)}</small>` : ''}</div>${x.d ? `<p>${esc(x.d)}</p>` : ''}${sts ? `<p class="le-tip-s">${esc(sts)}</p>` : ''}`;
-    const r = t.getBoundingClientRect(), w = Math.min(320, innerWidth - 16); tip.style.width = w + 'px'; tip.hidden = false;
-    const hh = tip.offsetHeight, top = r.bottom + 8 + hh > innerHeight - 8 ? r.top - 8 - hh : r.bottom + 8;
-    tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px'; tip.style.top = Math.max(8, top) + 'px';
-  }, 260);
+  leTipHide(); leTipOver.el = t; leTipOver.tm = setTimeout(() => leTipShow(t), 260);
+}
+function leTipShow(t) {
+  const d = $('ledlg'), h = +t.dataset.letip, x = leDef(h); if (!d?.open || !x.n || !t.isConnected || leTipOver.el !== t) return; const P = lang === 'pt';
+  const pk = pKind(x), lab = pk === 'asp' ? (P ? 'Aspecto' : 'Aspect') : pk === 'fr' ? (P ? 'Fragmento' : 'Fragment') : pk === 'sup' ? 'Super' : x.tl || '';
+  const v = LE_INV[h], sts = v ? CA_ST.filter(([sh]) => v[sh]).map(([sh, pt, en]) => `${v[sh] > 0 ? '+' : ''}${v[sh]} ${P ? pt : en}`).join(' · ') : '';
+  if (!(h in LE_INV) && /fragments|trinkets|enhancements/.test(x.pc || '')) leInvLoad([h]);
+  // o texto do que o mod/aspecto faz fica nos "perks" da Bungie (mesma busca da tela da arma), guardado no aparelho
+  const wait = !(h in PDESC.m); if (wait) pdescLoad([h]).then(() => leTipShow(t));
+  const dsc = pdText(h, x), en = PDESC.m[h]?.e;
+  let tip = $('letip'); if (!tip || tip.parentNode !== d) { tip?.remove(); tip = document.createElement('div'); tip.id = 'letip'; tip.className = 'le-tip'; tip.setAttribute('role', 'tooltip'); d.append(tip); }
+  tip.innerHTML = `${x.ic ? `<img src="${BNET}${x.ic}" alt="">` : ''}<div><b>${esc(x.n)}</b>${lab || en ? `<small>${esc([lab, en ? (P ? `custo ${en}` : `cost ${en}`) : ''].filter(Boolean).join(' · '))}</small>` : ''}</div>${dsc ? `<p>${esc(dsc)}</p>` : wait ? `<p class="wait">${P ? 'Buscando a descrição…' : 'Loading description…'}</p>` : ''}${sts ? `<p class="le-tip-s">${esc(sts)}</p>` : ''}`;
+  const r = t.getBoundingClientRect(), w = Math.min(320, innerWidth - 16); tip.style.width = w + 'px'; tip.hidden = false;
+  const hh = tip.offsetHeight, top = r.bottom + 8 + hh > innerHeight - 8 ? r.top - 8 - hh : r.bottom + 8;
+  tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px'; tip.style.top = Math.max(8, top) + 'px';
 }
 function leTipHide() { clearTimeout(leTipOver.tm); leTipOver.el = null; const t = $('letip'); if (t) t.hidden = true; }
 function leClick(e) {
