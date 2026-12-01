@@ -162,7 +162,7 @@ const SCREENS = [
   { id: 'raid', g: 'act', k: 'acts', r: 'incursoes', part: 'a', ov: 1 }, { id: 'dg', g: 'act', k: 'acts', r: 'masmorras', part: 'a', ov: 1 }, { id: 'camp', g: 'act', k: 'acts', r: 'campanhas', part: 'q', ov: 1 }, { id: 'xm', g: 'act', k: 'acts', r: 'missoes-exoticas', part: 'a', ov: 1 }, { id: 'tit', g: 'act', k: 'tt', r: 'titulos', part: 'b', ov: 1 }, { id: 'tri', g: 'act', k: 'tt', r: 'triunfos', part: 'b' }, { id: 'colx', g: 'act', r: 'colecionaveis', part: 'a' },
   { id: 'inv', g: 'drops', k: 'invp', r: 'personagens', part: 'c' }, { id: 'vlt', g: 'drops', k: 'invp', r: 'gerenciamento', part: 'c' }, { id: 'exo', g: 'drops', k: 'coll', r: 'exoticos', part: 'a', ov: 1 }, { id: 'cat', g: 'drops', k: 'coll', r: 'catalisadores', part: 'b', ov: 1 }, { id: 'pat', g: 'drops', r: 'padroes', part: 'b' }, { id: 'vend', g: 'drops', r: 'vendedores', part: 'a' },
   { id: 'gd', g: 'gd', r: 'builds', part: 'a', gdArea: 1 }, { id: 'ld', g: 'gd', r: 'loadouts', part: 'c', ov: 1 }, { id: 'grep', g: 'gd', r: 'relatorios', gdArea: 1 }, { id: 'gst', g: 'gd', r: 'estatisticas', gdArea: 1 },
-  { id: 'gcl', g: 'clan', r: 'membros', gdArea: 1 }, { id: 'gclg', g: 'clan', r: 'grupos', gdArea: 1 }, { id: 'gclbd', g: 'clan', r: 'builds-do-cla', part: 'c', gdArea: 1 }, { id: 'gclw', g: 'clan', r: 'armas-do-cla', part: 'c', gdArea: 1 }, { id: 'gclr', g: 'clan', r: 'armaduras-do-cla', who: 'beta', part: 'c', gdArea: 1 }, { id: 'gcla', g: 'clan', r: 'administracao', who: 'admin', gdArea: 1 }, { id: 'gcld', g: 'clan', r: 'discord', who: 'admin', gdArea: 1 },
+  { id: 'gcl', g: 'clan', r: 'membros', gdArea: 1 }, { id: 'gclg', g: 'clan', r: 'grupos', gdArea: 1 }, { id: 'gclbd', g: 'clan', r: 'builds-do-cla', part: 'c', gdArea: 1 }, { id: 'gclw', g: 'clan', r: 'armas-do-cla', part: 'c', gdArea: 1 }, { id: 'gclr', g: 'clan', r: 'armaduras-do-cla', part: 'c', gdArea: 1 }, { id: 'gcla', g: 'clan', r: 'administracao', who: 'admin', gdArea: 1 }, { id: 'gcld', g: 'clan', r: 'discord', who: 'admin', gdArea: 1 },
   // fora das abas (layout de 25/11): abrem pelo endereço e por "Mais telas" no menu
   { id: 'cal', g: null, r: 'calendario' }, { id: 'gar', g: null, r: 'armaduras', who: 'beta' }, { id: 'gclb', g: null, r: 'placar', gdArea: 1 },
   { id: 'gclo', g: null, r: 'grade' } // Grade do Orla Bot: aba sem grupo (botão Grade no topo), visual próprio
@@ -6591,7 +6591,7 @@ async function ldeRun(kind) {
 }
 document.addEventListener('click', e => {
   const t = e.target; if (!t.closest) return;
-  const o = t.closest('[data-lded]'); if (o) { e.stopPropagation(); const i = +o.dataset.lded; if (BETA && LDCTX[charId + ':' + i + ':' + lang]?.B) leOpen(i); else ldeOpen(i); return; }
+  const o = t.closest('[data-lded]'); if (o) { e.stopPropagation(); const i = +o.dataset.lded; if ((BETA || FX) && LDCTX[charId + ':' + i + ':' + lang]?.B) leOpen(i); else ldeOpen(i); return; }
   if (!t.closest('#ldedlg') || !LDE) return;
   if (t.closest('[data-ldex]')) { $('ldedlg').close(); return; }
   const c = t.closest('[data-ldec]'); if (c) { LDE.c = +c.dataset.ldec; ldeDraw(); return; }
@@ -7244,7 +7244,7 @@ function clbPage() {
   const C = clb(), P = lang === 'pt', F = C.f || (C.f = { cls: '', el: '', q: '', sort: 'top', mine: false, tag: '', can: '' }); clbLoad(); clbSeen();
   const intro = `<div class="clb-hd"><div><h2>${P ? 'Builds do clã' : 'Clan builds'}</h2><p class="lbd-n">${P ? 'Builds e loadouts que os membros compartilharam. Vote nas boas, comente e toque em Montar para abrir no Build Editor com as suas peças. Para compartilhar uma sua: Guardião › Loadouts, botão ↗ Clã.' : 'Builds members shared. Vote, comment and tap Build to open with your gear. To share yours: Guardian › Loadouts, ↗ Clan.'}</p></div></div>`;
   if (C.none) return intro + `<p class="lbd-n">${P ? 'Você não está em um clã.' : "You're not in a clan."}</p>`;
-  if (BETA) { clrLoad(); const seg = clrSegHTML(); if (CLR.view === 'r') return intro + seg + clrPage(); return intro + seg + clbPageBody(C, P); }
+  if (BETA || FX) { clrLoad(); const seg = clrSegHTML(); if (CLR.view === 'r') return intro + seg + clrPage(); return intro + seg + clbPageBody(C, P); }
   return intro + clbPageBody(C, P);
 }
 function clbPageBody(C, P) {
@@ -7989,11 +7989,11 @@ document.addEventListener('click', async e => { if (tab !== 'gclbd') return; con
 document.addEventListener('change', e => { const k = e.target.dataset?.clrsel; if (!k) return; CLR.f[k] = e.target.value; render(); });
 // avisos: respostas novas aos seus pedidos; pedidos abertos de outros que você ainda não viu
 const clrSeenGet = () => LS.get('dc-clr-seen', {});
-function clrNews() { if (!BETA || !CLR.list || !clb().list) return { mine: [], open: [] }; const S = clrSeenGet(), mine = [], open = [];
+function clrNews() { if (!(BETA || FX) || !CLR.list || !clb().list) return { mine: [], open: [] }; const S = clrSeenGet(), mine = [], open = [];
   for (const r of CLR.list) { if (r.st === 'done') continue; const n = clrAns(r.id).length; if (r.mine) { const d = n - (S[r.id] ?? 0); if (d > 0) mine.push({ r, d }); } else if (S[r.id] === undefined) open.push(r); }
   return { mine, open }; }
 function clrSeen() { if (!CLR.list) return; const S = clrSeenGet(); for (const r of CLR.list) S[r.id] = clrAns(r.id).length; try { LS.set('dc-clr-seen', S); } catch {} setTimeout(clbDot, 0); }
-function clrNoticeHTML() { if (!BETA || !member) return ''; clrLoad(); const N = clrNews(), P = lang === 'pt'; if (!N.mine.length && !N.open.length) return '';
+function clrNoticeHTML() { if (!(BETA || FX) || !member) return ''; clrLoad(); const N = clrNews(), P = lang === 'pt'; if (!N.mine.length && !N.open.length) return '';
   const a = N.mine.reduce((s, o) => s + o.d, 0), AC = CLR_ACT[P ? 'pt' : 'en'];
   return `${a ? `<button type="button" class="clb-news" data-clrgo><span class="dot"></span><span>${P ? `${a} ${a === 1 ? 'resposta nova' : 'respostas novas'} ao seu pedido de build` : `${a} new answer${a === 1 ? '' : 's'} to your build request`}<br><small>${esc(N.mine.map(o => [u().classes[o.r.c], o.r.act ? AC[o.r.act] : ''].filter(Boolean).join(' · ')).join(' / '))}</small></span><span class="lk">${P ? 'ver' : 'see'}</span></button>` : ''}
     ${N.open.length ? `<button type="button" class="clb-news clr-n2" data-clrgo><span class="dot"></span><span>${P ? `${N.open.length} ${N.open.length === 1 ? 'pedido de build aberto' : 'pedidos de build abertos'} no clã` : `${N.open.length} open build request${N.open.length === 1 ? '' : 's'} in the clan`}<br><small>“${esc(N.open[0].t.slice(0, 90))}” · ${esc(N.open[0].by || '')}</small></span><span class="lk">${P ? 'responder' : 'answer'}</span></button>` : ''}`; }
