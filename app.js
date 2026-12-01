@@ -4407,9 +4407,12 @@ async function wRun() {
     const mods0 = Object.entries(plan.mods || {}).flatMap(([id, m]) => Object.entries(m).map(([k, h]) => [id, +k, h])).filter(([id, k, h]) => F.sk[id]?.sockets?.[k]?.plugHash !== h), mods = mods0.filter(([, , h]) => iOwnPlug(h) !== false), lackM = [...new Set(mods0.filter(([, , h]) => iOwnPlug(h) === false).map(x => x[2]))];
     if (mods0.length && !inAct) { const s = wStep(T.mods(mods0.length)); s.st = 'run'; wDraw();
       for (const [id, k] of mods) { const was = F.sk[id]?.sockets?.[k]?.plugHash; if (was && prevEq.includes(id)) undo.push([id, k, was]); }
-      // esvazia os encaixes que vão mudar (libera a energia da peça)
-      for (const [id, k] of mods) { if (inAct) break; const e = await emptyOf(F.loc[id]?.it?.itemHash, k); if (e && F.sk[id]?.sockets?.[k]?.plugHash !== e) { try { await ins(id, k, e); } catch (er2) { if (er2.code === 1671) inAct = true; } } }
-      const r = await fill(s, mods, T.mods(mods0.length));
+      // mais rápido: coloca direto (3 passadas: o que sai libera energia para o próximo); só esvazia os encaixes que ainda assim não entraram e tenta de novo
+      let r = await fill(s, mods, T.mods(mods0.length));
+      if (r.ok < mods.length && !inAct) { const G = await bungie(`/Destiny2/${member.type}/Profile/${member.id}/?components=305`).then(x => x.itemComponents?.sockets?.data || {}).catch(() => ({}));
+        const left = mods.filter(([id, k, h]) => (G[id]?.sockets?.[k]?.plugHash ?? F.sk[id]?.sockets?.[k]?.plugHash) !== h);
+        for (const [id, k] of left) { if (inAct) break; const e = await emptyOf(F.loc[id]?.it?.itemHash, k); if (e) { try { await ins(id, k, e); } catch (er2) { if (er2.code === 1671) inAct = true; } } }
+        const r2 = await fill(s, left, T.mods(mods0.length)); r = { ok: mods.length - left.length + r2.ok, er: r2.er }; }
       let er = r.er; if (lackM.length) { const en = await entities('DestinyInventoryItemDefinition', lackM, lang).catch(() => ({})); er = lw().lack(lackM.map(h => en[h]?.n).filter(Boolean)); }
       s.st = er ? (r.ok ? 'part' : 'fail') : 'ok'; s.m = er; wDraw(); }
     // 5. gravar no loadout do jogo (o que está equipado agora vira aquele loadout)
@@ -5260,6 +5263,9 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
     if (cfgOld) cfgNet.then(j => { if (j?.apiKey) cfg = j; }).catch(() => {});
     [cfg, defs, ITEMS, APIW] = await Promise.all([cfgOld || cfgNet, fetch('/data/defs.json', { cache: 'no-cache' }).then(r => r.json()), fetch('/data/items.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => ({})), fetch('/data/api.json', { cache: 'no-cache' }).then(r => r.json()).then(j => j.api || null).catch(() => null)]);
   } catch { cfg = { configured: false }; showMessage(`<p class="notice">${esc(u().notConfigured)}</p>`); return; }
+  // itens novos do jogo (lista gerada do dicionário a cada atualização): soma à lista fixa; usa a cópia guardada na hora e confere em segundo plano
+  { const c = LS.get('dc-items2', null); if (c?.m) Object.assign(ITEMS, c.m);
+    if (APIW && (!c || Date.now() - c.at > 864e5)) fetch(APIW + '/items').then(r => r.json()).then(j => { if (!j?.m || !Object.keys(j.m).length) return; Object.assign(ITEMS, j.m); try { LS.set('dc-items2', { at: Date.now(), m: j.m }); } catch { try { LS.set('dc-items2', { at: Date.now(), m: {} }); } catch {} } if (profile) render(); }).catch(() => {}); }
   // login que não deu certo: se já havia uma sessão salva, segue com ela em vez de travar a página
   if (h?.error && !LS.get('dc-auth', null)) { render(); $('list').insertAdjacentHTML('afterbegin', `<p class="notice">${esc(u().authError(h.error))} <button type="button" class="linkb" data-login>${lang === 'pt' ? 'Entrar de novo' : 'Sign in again'}</button></p>`); return; }
   if (h?.auth) { auth = h.auth; LS.set('dc-auth', auth); try { let r2 = null; try { r2 = JSON.parse(localStorage.getItem('dc-ret2') || 'null'); localStorage.removeItem('dc-ret2'); } catch {} const dest = sessionStorage.getItem('dc-ret') === '/grade' ? routePath('gclo') : r2?.r && Date.now() - r2.t < 20 * 6e4 ? r2.r : null; sessionStorage.removeItem('dc-ret'); if (dest && dest.split('?')[0] !== location.pathname) { LS.set('dc-authv', 2); location.replace(dest); return; } } catch {} }

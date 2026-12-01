@@ -45,8 +45,14 @@ async function main() {
     // famílias: mesmo tipo de arma e mesmo frame (perk intrínseco), para estimar a nota de arma sem roll no Voltron
     const fam = {}; for (const [h, d] of Object.entries(defs)) { if (d.itemType !== 3 || d.inventory?.tierType !== 5 || d.redacted) continue; const fr = d.sockets?.socketEntries?.[0]?.singleInitialItemHash; if (!fr) continue; (fam[`${d.itemSubType}:${fr >>> 0}`] ||= []).push(+h >>> 0); }
     const f = Object.fromEntries(Object.entries(fam).filter(([, l]) => l.length > 1));
-    const g = Object.values(by).filter(x => x.length > 1); await q("INSERT OR REPLACE INTO meta (k, v) VALUES ('twins', ?)", [JSON.stringify({ v: version, g, f })]); log('gêmeos por nome:', g.length, 'grupos · famílias:', Object.keys(f).length); };
-  const twinsOld = tw?.v !== version || !tw?.f;
+    const g = Object.values(by).filter(x => x.length > 1); await q("INSERT OR REPLACE INTO meta (k, v) VALUES ('twins', ?)", [JSON.stringify({ v: version, g, f })]); log('gêmeos por nome:', g.length, 'grupos · famílias:', Object.keys(f).length);
+    // lista de armas/armaduras lendárias e exóticas (espaço, classe, exótico) que o site usa no inventário e para aplicar builds: código = espaço*100 + classe*10 + exótico
+    const SL = [1498876634, 2465295065, 953998645, 3448274439, 3551918588, 14239492, 20886954, 1585787867], m = {};
+    for (const [h, d] of Object.entries(defs)) { if (d.redacted || !d.equippable || ![5, 6].includes(d.inventory?.tierType)) continue; const sl = SL.indexOf(d.inventory?.bucketTypeHash >>> 0); if (sl < 0) continue;
+      m[+h >>> 0] = sl * 100 + (sl <= 2 ? 3 : [0, 1, 2, 3].includes(d.classType) ? d.classType : 3) * 10 + (d.inventory.tierType === 6 ? 1 : 0); }
+    await q("INSERT OR REPLACE INTO meta (k, v) VALUES ('items', ?)", [JSON.stringify({ v: version, m })]); log('itens (armas/armaduras):', Object.keys(m).length); };
+  const it0 = (await q("SELECT substr(v, 1, 120) AS v FROM meta WHERE k = 'items'")).results?.[0]?.v || '';
+  const twinsOld = tw?.v !== version || !tw?.f || !it0.includes(`"v":"${version}"`);
   // colecionáveis: listas de coleta já enxutas por idioma (o site baixava ~MBs da Bungie a cada atualização do jogo)
   for (const lc of Object.keys(LC)) {
     const old = (await q("SELECT substr(v, 1, 80) AS v FROM meta WHERE k = ?", ['chk:' + lc])).results?.[0]?.v || '';
