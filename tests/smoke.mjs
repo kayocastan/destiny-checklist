@@ -48,7 +48,7 @@ function profile() {
 }
 const GRADES = [{ id: 1, name: 'Queda do Rei: Normal', g: null, ci: null, desc: '**Atenção**\n\nSó quem já fez.', cap: 6, rk: 0, s: iso(now + 864e5), by: 'Peter', url: null, mine: null, creator: false, p: [{ n: 'Peter', c: 'titular', r: 0 }] }, { id: 2, name: 'Fim de Crota: Normal', g: null, ci: null, desc: 'Inscrita', cap: 6, rk: 0, s: iso(now + 2 * 864e5).replace('T', ' ').slice(0, 19), by: 'Nipanga', url: 'https://discord.com/channels/1/2/3', mine: 'titular', creator: true, p: [{ n: 'Nipanga', c: 'titular', r: 0 }] }];
 
-async function runOne(name, { path = '/', auth = true, ls = {}, orla = 200, admin = false, xsave = false, expectSub = null, expired = false, mobile = false, clicks = true, steps = null, expectText = '', arm = false, owner = false, vc = '', noSub = null, expectBar = false, orlaClan = false, full = false, ld = false }) {
+async function runOne(name, { path = '/', auth = true, ls = {}, orla = 200, admin = false, xsave = false, expectSub = null, expired = false, mobile = false, clicks = true, steps = null, expectText = '', arm = false, owner = false, vc = '', noSub = null, expectBar = false, orlaClan = false, full = false, ld = false, lang2 = false }) {
   const b = await browser(), ctx = await b.newContext(mobile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1366, height: 900 } });
   const page = await ctx.newPage(), errs = [], seen = { refresh: 0 };
   page.on('pageerror', e => errs.push('pageerror: ' + e.message));
@@ -73,7 +73,7 @@ async function runOne(name, { path = '/', auth = true, ls = {}, orla = 200, admi
     }
     if (u.hostname === 'dni-api.dni-site.workers.dev') {
       if (u.pathname === '/err' && r.request().method() === 'POST') { seen.rep = (seen.rep || []).concat(String(r.request().postData() || '').slice(0, 200)); return j({ ok: true }); }
-      if (u.pathname === '/defs') { if (!ld) return j({}); const q = JSON.parse(r.request().postData() || '{}'); return j({ d: Object.fromEntries((q.h || []).map(h => [h, { n: 'Item ' + h, d: '', ql: '', il: [], b: 0, it: 3, tl: 'Arma', su: '', ob: [], lh: 0, lr: null, ic: '/x.png', tt: h === WPN.X ? 6 : 5, pc: '' }])) }); }
+      if (u.pathname === '/defs') { if (!ld && !lang2) return j({}); const q = JSON.parse(r.request().postData() || '{}'); return j({ d: Object.fromEntries((q.h || []).map(h => [h, { n: (lang2 ? (q.lc === 'pt' ? 'PT ' : 'EN ') : 'Item ') + h, d: '', ql: '', il: [], b: 0, it: 3, tl: 'Arma', su: '', ob: [], lh: 0, lr: null, ic: '/x.png', tt: h === WPN.X ? 6 : 5, pc: '' }])) }); }
       if (u.pathname === '/pat') return j({ v: 'x', l: [[9001, 'Arma Forjável', 'Fuzil de Pulso', 'Fonte: Incursão', '', 9101, 0, 5, 1], [9002, 'Outra Forjável', 'Arco', '', '', 9102, 0, 5, 2]] });
       if (u.pathname === '/twins') return j({ g: [[WPN.A, WPN.T]], f: { '13:5000': [WPN.A, WPN.F] } });
       if (u.pathname === '/videos') return j({ list: [] }); if (u.pathname === '/guias') return j({ m: {} }); if (u.pathname === '/whoami') return j({ owner, uid: owner ? 'u1' : undefined });
@@ -348,6 +348,10 @@ R.push(run('loadouts do jogo: editar a build do espaço (beta)', { path: '/beta/
   if (!(await p.evaluate(() => { const t = document.getElementById('letip'); return t && !t.hidden; }))) fail.push('cartão de descrição não abriu ao parar o mouse');
   if (process.env.SHOT2) await (await p.$('#ledlg .le-box')).screenshot({ path: process.env.SHOT2 });
   await p.evaluate(() => document.querySelector('#ledlg [data-lex]')?.click()); } }));
+R.push(run('trocar idioma: nenhum nome fica no idioma antigo', { path: '/beta', arm: true, ld: true, lang2: true, owner: true, clicks: false, ls: { 'dc-lang': 'en' }, steps: async (p, fail) => {
+  const old = /\bEN \d{4,}/g, scan = async where => { await p.waitForTimeout(900); const t = await p.evaluate(() => document.getElementById('list')?.innerText || ''); const m = t.match(/\bEN \d{4,}/g); if (m) fail.push(`${where}: ${m.length} nome(s) em inglês depois de trocar para português (${[...new Set(m)].slice(0, 3).join(', ')})`); };
+  const tour = async (pre, check) => { const groups = await p.$$eval('#tabs .tab', t => t.map(x => x.dataset.group)); for (const g of groups) { await p.evaluate(g => document.querySelector(`#tabs .tab[data-group="${g}"]`)?.click(), g); await p.waitForTimeout(500); const subs = await p.$$eval('#subtabs .sub', t => t.map(x => x.dataset.sub)); for (const s of subs) { await p.evaluate(s => document.querySelector(`#subtabs .sub[data-sub="${s}"]`)?.click(), s); if (check) await scan(`${pre} ${g} › ${s}`); else await p.waitForTimeout(700); } } };
+  await p.waitForTimeout(1500); if (!/EN \d{4,}/.test(await p.evaluate(() => document.body.innerText))) { await tour('en', false); } await p.evaluate(() => document.getElementById('langbtn')?.click()); await p.waitForTimeout(2500); if (await p.evaluate(() => document.documentElement.lang || '') === 'en') fail.push('idioma não trocou'); await tour('pt', true); void old; } }));
 R.push(run('/grade: sem login', { path: '/grade', auth: false, clicks: false }));
 const RES = await Promise.all(R.map(x => typeof x === 'boolean' ? { ok: x, msg: '' } : x));
 for (const x of RES) if (x.msg) console.log(x.msg);

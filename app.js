@@ -1939,7 +1939,9 @@ $('chars').addEventListener('click', e => { if (e.target.closest('#findbtn')) { 
 $('ldbtn').addEventListener('click', () => { if (tab === 'ld') go(prevTab || 'obj'); else { prevTab = tab; go('ld'); } });
 $('themebtn').addEventListener('click', () => { const t = curTheme() === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; LS.set('dc-theme', t); applyTheme(); });
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch {}
-$('langbtn').addEventListener('click', () => { lang = lang === 'en' ? 'pt' : 'en'; LS.set('dc-lang', lang); for (const k in SVCTX) delete SVCTX[k]; GD = null; VEND = null; XUR = null; if (profile) hydrate(); else render(); });
+// trocar o idioma recarrega a página: muitos nomes ficam guardados na memória no idioma em que foram lidos (build, armaduras do clã, montador, missões…),
+// e recarregar garante tudo no idioma novo; o perfil volta na hora da cópia local
+$('langbtn').addEventListener('click', () => { lang = lang === 'en' ? 'pt' : 'en'; LS.set('dc-lang', lang); try { if (SY.dirty.size) syncPush(true); } catch {} location.reload(); });
 $('refresh').addEventListener('click', () => { GD = null; VAULT = null; VEND = null; XUR = null; start(); });
 $('logout').addEventListener('click', logout);
 // Sair no cabeçalho: o primeiro toque pede confirmação (3 s); o segundo desconecta
@@ -3806,9 +3808,9 @@ async function lbLoad() {
     // nomes de armas, subclasses, artefatos e encaixes atuais: uma leva só, quase tudo já está no cache
     const plugs = [], holders = [...Object.values(LB.eq).flat().filter(it => ARMOR_BUCKETS.includes(it.bucketHash)), ...Object.values(LB.subs).flat(), ...Object.values(LB.arts).flat()];
     for (const it of holders) for (const s of LB.sk[it.itemInstanceId]?.sockets || []) if (s.plugHash) plugs.push(s.plugHash);
-    const names = [...wraw.map(x => x.it.itemHash), ...Object.values(LB.subs).flat().map(x => x.itemHash), ...Object.values(LB.arts).flat().map(x => x.itemHash)];
+    const names = [...wraw.map(x => x.it.itemHash), ...Object.values(LB.subs).flat().map(x => x.itemHash), ...Object.values(LB.arts).flat().map(x => x.itemHash), ...LB.pieces.map(x => x.h)];
     const [a, b] = await Promise.all([entities('DestinyInventoryItemDefinition', names, L), entities('DestinyInventoryItemDefinition', plugs, L, true)]);
-    Object.assign(LB.en, a, b);
+    Object.assign(LB.en, a, b); for (const x of LB.pieces) x.n = LB.en[x.h]?.n || x.n; // nome da peça no idioma do site (a ficha da armadura guarda em inglês)
     const inst = LB.inst = r.itemComponents?.instances?.data || {};
     LB.wpns = wraw.map(x => { const ii = inst[x.it.itemInstanceId] || {}; return { id: x.it.itemInstanceId, h: x.it.itemHash, slot: x.slot, eqc: x.eq || '', lk: !!(x.it.state & 1), n: LB.en[x.it.itemHash]?.n || '', ic: LB.en[x.it.itemHash]?.ic || '', exo: LB.en[x.it.itemHash]?.tt === 6, pw: ii.primaryStat?.value || 0, el: ELEMENTS[ii.damageType] || '' }; }).filter(w => w.n && w.slot >= 0).sort((p, q) => (q.exo - p.exo) || (q.pw - p.pw) || p.n.localeCompare(q.n));
     const sh = profile?.profile?.data?.currentSeasonHash;
