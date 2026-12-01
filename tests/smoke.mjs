@@ -91,7 +91,7 @@ async function runOne(name, { path = '/', auth = true, ls = {}, orla = 200, admi
     return r.fulfill({ status: 200, body: '' });
   });
   const A = { access_token: 'a', access_expires: expired ? now - 1000 : now + 36e5, refresh_token: 'r', refresh_expires: now + 90 * 864e5, membership_id: '99' };
-  await page.addInitScript(([a, ls, vc]) => { try { if (a) localStorage.setItem('dc-auth', JSON.stringify(a)); localStorage.setItem('dc-authv', '2'); for (const [k, v] of Object.entries(ls)) localStorage.setItem(k, JSON.stringify(v)); if (vc) sessionStorage.setItem('dc-vc', vc); } catch {} }, [auth ? A : null, ls, vc]);
+  await page.addInitScript(([a, ls, vc]) => { try { if (a) localStorage.setItem('dc-auth', JSON.stringify(a)); localStorage.setItem('dc-authv', '2'); if (!sessionStorage.getItem('__ls')) { for (const [k, v] of Object.entries(ls)) localStorage.setItem(k, JSON.stringify(v)); sessionStorage.setItem('__ls', '1'); } /* só na primeira carga: recarregar (trocar idioma) mantém o que o site gravou */ if (vc) sessionStorage.setItem('dc-vc', vc); } catch {} }, [auth ? A : null, ls, vc]);
   const fail = [];
   await page.goto(ORIGIN + path); await page.waitForTimeout(2500);
   const blank = async where => {
