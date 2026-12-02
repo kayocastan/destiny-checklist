@@ -4283,7 +4283,7 @@ async function wFresh() {
   for (const it of r.profileInventory?.data?.items || []) if (it.itemInstanceId) loc[it.itemInstanceId] = { w: 'v', it };
   for (const [cid, c] of Object.entries(r.characterInventories?.data || {})) for (const it of c.items || []) if (it.itemInstanceId) { loc[it.itemInstanceId] = { w: cid, it }; ((inv[cid] = inv[cid] || {})[it.bucketHash] = inv[cid][it.bucketHash] || []).push(it); }
   for (const [cid, c] of Object.entries(r.characterEquipment?.data || {})) for (const it of c.items || []) if (it.itemInstanceId) { loc[it.itemInstanceId] = { w: cid, eq: true, it }; (eq[cid] = eq[cid] || {})[it.bucketHash] = it; }
-  return { loc, inv, eq, sk: r.itemComponents?.sockets?.data || {} };
+  return { loc, inv, eq, sk: r.itemComponents?.sockets?.data || {}, at: r.responseMintedTimestamp || '' };
 }
 // plano a partir de uma build (sua atual, salva ou do montador): itens, subclasse com encaixes e mods por peça
 function wPlanFromCtx(C, name) {
@@ -4363,7 +4363,7 @@ async function wRun() {
       const s = wStep(T.equip(ids.length)); s.st = 'run'; wDraw(); let er = '', bad = 0;
       // primeiro os comuns (de uma vez), depois cada exótico: se já houver outro exótico do mesmo tipo num espaço que a build não troca, põe um comum lá antes
       const nonExo = ids.filter(id => !wExo(F.loc[id]?.it?.itemHash)), exo = ids.filter(id => wExo(F.loc[id]?.it?.itemHash)), eqNow = { ...(F.eq?.[cid] || {}) };
-      const mark = id => { const it = F.loc[id]?.it; if (it) eqNow[it.bucketHash] = it; };
+      const okEq = new Set(), mark = id => { okEq.add(id); const it = F.loc[id]?.it; if (it) eqNow[it.bucketHash] = it; };
       wLog('equipar', { ids: ids.map(x => String(x).slice(-5)), comuns: nonExo.length, exo: exo.length }); try { if (nonExo.length) { const r = await wPost('/Destiny2/Actions/Items/EquipItems/', { itemIds: nonExo, characterId: cid }); wLog('EquipItems', (r?.equipResults || r || []).map ? (r?.equipResults || []).map(x => [String(x.itemInstanceId).slice(-5), x.equipStatus]) : r); for (const x of r?.equipResults || []) { if (x.equipStatus === 1) mark(x.itemInstanceId); else { bad++; er = er || wMsg({ code: x.equipStatus }); if (x.equipStatus === 1671) inAct = true; } } } }
       catch (e) { er = wMsg(e); wLog('EquipItems erro', e.code, e.message); if (e.code === 1671) inAct = true;
         // o pedido em lote falhou inteiro: tenta um a um (um item com problema não derruba os outros)
@@ -4381,7 +4381,8 @@ async function wRun() {
         } catch (e) { bad++; er = er || wMsg(e); if (e.code === 1671) inAct = true; }
       }
       // confere de verdade o que ficou equipado (a Bungie às vezes diz que deu certo e não troca)
-      try { let G, miss = []; for (let t = 0; t < 4; t++) { if (t) await wSleep(2500); G = await wFresh(); miss = [plan.sub?.id, ...plan.items.map(i => i.id)].filter(id => id && !(G.loc[id]?.eq && G.loc[id]?.w === cid)); wLog('confere', t, miss.map(id => [String(id).slice(-5), G.loc[id]?.w === cid ? 'aqui' : G.loc[id]?.w || '?', G.loc[id]?.eq ? 'eq' : 'não'])); if (!miss.length) break; } if (miss.length) { const en = await entities('DestinyInventoryItemDefinition', miss.map(id => G.loc[id]?.it?.itemHash).filter(Boolean), lang).catch(() => ({})); bad = bad || miss.length; er = lw().notEq(miss.map(id => en[G.loc[id]?.it?.itemHash]?.n || '?').join(', ')) + (er ? ' · ' + (lang === 'pt' ? 'Bungie: ' : 'Bungie: ') + er : ''); } F.sk = G.sk; } catch {}
+      try { let G, miss = []; for (let t = 0; t < 4; t++) { if (t) await wSleep(2500); G = await wFresh(); miss = [plan.sub?.id, ...plan.items.map(i => i.id)].filter(id => id && !(G.loc[id]?.eq && G.loc[id]?.w === cid)); wLog('confere', t, 'resposta de', String(G.at).slice(11, 19), miss.map(id => [String(id).slice(-5), G.loc[id]?.w === cid ? 'aqui' : G.loc[id]?.w || '?', G.loc[id]?.eq ? 'eq' : 'não'])); if (!miss.length) break; } const stale = miss.filter(id => okEq.has(id) || (id === plan.sub?.id && okEq.has(id))); if (stale.length) wLog('Bungie confirmou, leitura ainda antiga (cache):', stale.map(x => String(x).slice(-5))); miss = miss.filter(id => !okEq.has(id));
+      if (miss.length) { const en = await entities('DestinyInventoryItemDefinition', miss.map(id => G.loc[id]?.it?.itemHash).filter(Boolean), lang).catch(() => ({})); bad = bad || miss.length; er = lw().notEq(miss.map(id => en[G.loc[id]?.it?.itemHash]?.n || '?').join(', ')) + (er ? ' · ' + (lang === 'pt' ? 'Bungie: ' : 'Bungie: ') + er : ''); } F.sk = G.sk; } catch {}
       if (exoNote) er = er ? er + ' · ' + exoNote : exoNote;
       s.st = bad ? (bad >= ids.length ? 'fail' : 'part') : 'ok'; s.m = er; eqOk = !bad; wDraw();
     }
