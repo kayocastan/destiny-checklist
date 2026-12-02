@@ -8211,7 +8211,8 @@ function leClick(e) {
 }
 
 // Campeões: ícone de antibarreira / sobrecarga / imparável ao lado do nome da arma.
-// Vem da própria arma (bk no dicionário) ou do artefato da temporada (mods ativos dão o efeito a um tipo de arma).
+// Só o que é certo: o próprio da arma (bk no dicionário) ou o que a cópia informa. O efeito por tipo de arma (artefato e modificadores
+// da semana) muda por atividade e semana, então não é marcado (a tentativa por tipo errou: Timbre Perfeito é antibarreira, não sobrecarga).
 var BRK = { m: null, d: null, busy: false };
 const BRK_H = { 1: 485622768, 2: 2611060930, 3: 3178805705 };
 const BRK_T = [['linear fusion', 22], ['submachine', 24], ['auto rifle', 6], ['shotgun', 7], ['machine gun', 8], ['hand cannon', 9], ['rocket launcher', 10], ['fusion rifle', 11], ['sniper', 12], ['pulse', 13], ['scout', 14], ['sidearm', 17], ['sword', 18], ['grenade launcher', 23], ['submachine', 24], ['smg', 24], ['trace', 25], ['bow', 31], ['glaive', 33]];
@@ -8232,7 +8233,7 @@ function brkLoad() {
   })().finally(() => { BRK.busy = false; render(); if ($('ivdlg')?.open) ivDraw(); if ($('ledlg')?.open) leDraw(); });
 }
 // a própria cópia (componente 300) diz o campeão que ela tem agora, já contando o artefato; o resto é reserva
-function brkOf(h, iid) { const D = INVD[h] || entCache[lang]?.['DestinyInventoryItemDefinition:' + h] || LB.en?.[h] || {}, ik = iid && (INV.det?.[iid]?.inst?.breakerType || profile?.itemComponents?.instances?.data?.[iid]?.breakerType); if (ik) return { k: ik, a: ik !== D.bk }; if (D.bk) return { k: D.bk, a: false }; const k = BRK.m?.[D.st]; return k ? { k, a: true } : null; }
+function brkOf(h, iid) { const D = INVD[h] || entCache[lang]?.['DestinyInventoryItemDefinition:' + h] || LB.en?.[h] || {}, ik = iid && (INV.det?.[iid]?.inst?.breakerType || profile?.itemComponents?.instances?.data?.[iid]?.breakerType); if (ik) return { k: ik, a: ik !== D.bk }; if (D.bk) return { k: D.bk, a: false }; return null; }
 function brkHTML(h, iid) {
   if (!BRK.m && !BRK.busy) brkLoad(); const b = brkOf(h, iid); if (!b) return ''; const P = lang === 'pt', d = BRK.d?.[b.k] || {}, nm = (P ? ['', 'Antibarreira', 'Sobrecarga', 'Imparável'] : ['', 'Anti-Barrier', 'Overload', 'Unstoppable'])[b.k];
   const t = nm + (b.a ? (P ? ' (pelo artefato)' : ' (from artifact)') : (P ? ' (da própria arma)' : ' (intrinsic)'));
