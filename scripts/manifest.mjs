@@ -14,7 +14,7 @@ if (!ACC || !TOK) throw new Error('faltam CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API
 const BOTH = ['DestinyInventoryItemDefinition', 'DestinyActivityDefinition', 'DestinyDestinationDefinition', 'DestinyStatDefinition', 'DestinyLoadoutNameDefinition', 'DestinyMilestoneDefinition', 'DestinyEquipableItemSetDefinition'];
 const EN_ONLY = ['DestinyObjectiveDefinition', 'DestinyLocationDefinition'];
 const LC = { pt: 'pt-br', en: 'en' };
-const FMT = 3; // formato do resumo (compact.js); mudou → recarrega mesmo sem versão nova do manifesto (2 = raridade do item, q; 3 = descrição dos perks, custo e atributos dos encaixes: pd, e, iv)
+const FMT = 4; // formato do resumo (compact.js); mudou → recarrega mesmo sem versão nova do manifesto (2 = raridade do item, q; 3 = descrição dos perks, custo e atributos dos encaixes: pd, e, iv; 4 = campeão próprio da arma: bk)
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
 async function cf(path, init = {}) {

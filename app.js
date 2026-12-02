@@ -338,7 +338,7 @@ const entOk = (type, v, needPc) => v && (v.n || !/LoadoutName/.test(type)) && (!
 async function entities(type, hashes, lc, needPc, onChunk) {
   const out = {}, store = entCache[lc], need = [];
   // encaixe guardado antes do dicionário trazer a descrição dos perks (pd): pede de novo uma vez por sessão
-  for (const h of new Set(hashes)) { const v = store[type + ':' + h]; if (entOk(type, v, needPc) && !(v.pc && !('pd' in v) && !PDTRY.has(h))) out[h] = v; else { if (v?.pc) PDTRY.add(h); need.push(h); } }
+  for (const h of new Set(hashes)) { const v = store[type + ':' + h]; const old = v && ((v.pc && !('pd' in v)) || (v.it === 3 && !('bk' in v))) && !PDTRY.has(h); if (entOk(type, v, needPc) && !old) out[h] = v; else { if (old) PDTRY.add(h); need.push(h); } }
   if (need.length && APIW && SRV_TYPES.has(type) && Date.now() > srvDown) {
     const chunks = []; for (let i = 0; i < need.length; i += 12) chunks.push(need.slice(i, i + 12));
     await Promise.all(chunks.map(async c => {
@@ -5601,7 +5601,7 @@ function ivDraw() {
   }
   const canCls = c => x.slot < 3 || x.cls === 3 || x.cls === c.classType;
   d.innerHTML = `<div class="pf-box ivd-box"><button type="button" class="pf-x" aria-label="${esc(W.giClose)}">✕</button>
-    <header class="ivd-hd${x.ex ? ' ex' : ''}">${D.ic ? `<img src="${BNET}${D.ic}" alt="">` : ''}<div><small>${esc([x.ex ? 'Exótico' : '', D.tl, T.slots[x.slot]].filter(Boolean).join(' · '))}</small><h1>${esc(D.n || '…')}</h1><span class="ivd-ch">${x.slot < 3 && D.n ? wishBtn({ h: x.h, n: D.n, ic: D.ic, tl: D.tl }) : ''}${wishC}${copies > 1 ? `<span class="tag-b">${esc(T.copies(copies))}</span>` : ''}</span></div><b class="ivd-pw">${x.pw ? '✦ ' + x.pw : ''}<small>${esc(loc)}</small></b></header>
+    <header class="ivd-hd${x.ex ? ' ex' : ''}">${D.ic ? `<img src="${BNET}${D.ic}" alt="">` : ''}<div><small>${esc([x.ex ? 'Exótico' : '', D.tl, T.slots[x.slot]].filter(Boolean).join(' · '))}</small><h1>${esc(D.n || '…')}${x.slot < 3 ? brkHTML(x.h) : ''}</h1><span class="ivd-ch">${x.slot < 3 && D.n ? wishBtn({ h: x.h, n: D.n, ic: D.ic, tl: D.tl }) : ''}${wishC}${copies > 1 ? `<span class="tag-b">${esc(T.copies(copies))}</span>` : ''}</span></div><b class="ivd-pw">${x.pw ? '✦ ' + x.pw : ''}<small>${esc(loc)}</small></b></header>
     <div class="ivd-body"><div class="ivd-main${x.slot < 3 ? ' w' : ''}"><div>${perks}</div><div>${stats}</div></div>
     <aside class="ivd-side">${ivCharsH(x, chars, canCls)}
       ${ivMsgH()}
@@ -8088,7 +8088,7 @@ function leDraw(keepFocus) {
     const mch = arm && o?.id === it.id ? Object.entries(L.plan.mods[it.id] || {}).filter(([k, h]) => (L.orig.mods[o.id] || {})[k] !== h).map(([k, h]) => `<span class="le-was">${esc(leDef((L.orig.mods[o.id] || {})[k]).n || (P ? 'vazio' : 'empty'))}</span>${esc(leDef(h).n || '')} <i class="le-new">${P ? 'NOVO' : 'NEW'}</i>`).join(' · ') : '';
     const x = invAll().find(y => y.iid === it.id), wh = x ? leWhere(x) : '';
     const pick = op ? lePickHTML(it) : L.pick?.m?.startsWith(it.id + ':') ? leModHTML(it) : '';
-    return `<div class="le-ln${ch || mch ? ' ch' : ''}"><span class="le-ic${wExo(it.h) ? ' ex' : ''}" data-letip="${it.h}">${img(it.h)}</span><div class="le-t">${ch ? `<span class="le-was">${esc(o ? leDef(o.h).n || '' : L.miss?.[it.b]?.gone ? (P ? 'item sumido' : 'item gone') : (P ? 'vazio' : 'empty'))}</span>` : ''}<b>${esc(dd.n || '…')}</b>${ch ? ` <i class="le-new">${P ? 'NOVA' : 'NEW'}</i>` : ''}<small>${mch || esc([dd.tl, wh].filter(Boolean).join(' · '))}</small></div>${mods}<button type="button" class="lbd-btn${op ? ' on' : ''}" data-lep="${it.b}">${P ? 'Trocar' : 'Swap'}</button></div>${pick}`;
+    return `<div class="le-ln${ch || mch ? ' ch' : ''}"><span class="le-ic${wExo(it.h) ? ' ex' : ''}" data-letip="${it.h}">${img(it.h)}</span><div class="le-t">${ch ? `<span class="le-was">${esc(o ? leDef(o.h).n || '' : L.miss?.[it.b]?.gone ? (P ? 'item sumido' : 'item gone') : (P ? 'vazio' : 'empty'))}</span>` : ''}<b>${esc(dd.n || '…')}</b>${WEAPON_B.includes(it.b) ? brkHTML(it.h) : ''}${ch ? ` <i class="le-new">${P ? 'NOVA' : 'NEW'}</i>` : ''}<small>${mch || esc([dd.tl, wh].filter(Boolean).join(' · '))}</small></div>${mods}<button type="button" class="lbd-btn${op ? ' on' : ''}" data-lep="${it.b}">${P ? 'Trocar' : 'Swap'}</button></div>${pick}`;
   };
   const emptyRow = b => { const m = L.miss[b] || {}, op = L.pick?.b === b; return `<div class="le-ln le-emp${m.gone ? ' gone' : ''}"><span class="le-ic e"></span><div class="le-t"><b>${m.gone ? (P ? 'Item sumido' : 'Item gone') : (P ? 'Vazio' : 'Empty')}</b><small>${m.gone ? (P ? 'não está mais na conta (desmontado?) · escolha outro para este espaço' : 'no longer in your account · pick another for this slot') : (P ? 'nada salvo neste espaço · escolha um item' : 'nothing saved here · pick an item')}</small></div><button type="button" class="lbd-btn${op ? ' on' : ''}" data-lep="${b}">${P ? 'Escolher' : 'Pick'}</button></div>${op ? lePickHTML({ b, id: null, h: 0 }) : ''}`; };
   const ord = bs => bs.map(b => { const it = L.plan.items.find(x => x.b === b); return it ? row(it) : L.miss?.[b] ? emptyRow(b) : ''; }).join('');
@@ -8208,6 +8208,31 @@ function leClick(e) {
   if (t.closest('[data-lesave]')) { leGo(true); return; }
   if (t.closest('[data-leeq]')) { leGo(false); return; }
   if (t.closest('[data-leid]')) { const i = L.i; $('ledlg').close(); ldeOpen(i); }
+}
+
+// Campeões: ícone de antibarreira / sobrecarga / imparável ao lado do nome da arma.
+// Vem da própria arma (bk no dicionário) ou do artefato da temporada (mods ativos dão o efeito a um tipo de arma).
+var BRK = { m: null, d: null, busy: false };
+const BRK_H = { 1: 485622768, 2: 2611060930, 3: 3178805705 };
+const BRK_T = [['linear fusion', 22], ['auto rifle', 6], ['shotgun', 7], ['machine gun', 8], ['hand cannon', 9], ['rocket launcher', 10], ['fusion rifle', 11], ['sniper', 12], ['pulse', 13], ['scout', 14], ['sidearm', 17], ['sword', 18], ['grenade launcher', 23], ['submachine', 24], ['smg', 24], ['trace', 25], ['bow', 31], ['glaive', 33]];
+function brkLoad() {
+  if (BRK.busy || !member) return; const L = lang === 'pt' ? 'pt' : 'en', c = LS.get('dc-brk2', null);
+  if (c && c.L === L && Date.now() - c.at < 6 * 36e5) { BRK.m = c.m; BRK.d = c.d; return; }
+  BRK.busy = true;
+  (async () => {
+    if (!SEA.p) SEA.p = await bungie(`/Destiny2/${member.type}/Profile/${member.id}/?components=104`).then(r => r.profileProgression?.data || {}).catch(() => ({}));
+    const act = (SEA.p?.seasonalArtifact?.tiers || []).flatMap(t => t.items || []).filter(i => i.isActive).map(i => i.itemHash), m = {};
+    const en = act.length ? await entities('DestinyInventoryItemDefinition', act, 'en').catch(() => ({})) : {};
+    for (const h of act) { const n = (en[h]?.n || '').toLowerCase(), k = /barrier|piercing/.test(n) ? 1 : /overload/.test(n) ? 2 : /unstoppable/.test(n) ? 3 : 0; if (!k) continue; let rest = n.replace(/anti-?barrier|overload|unstoppable/g, ''); for (const [w, st] of BRK_T) if (rest.includes(w)) { m[st] = k; rest = rest.replace(w, ''); } }
+    const d = {}; await Promise.all(Object.entries(BRK_H).map(([k, h]) => bungie(`/Destiny2/Manifest/DestinyBreakerTypeDefinition/${h}/?lc=${L}`, false).then(x => { d[k] = { n: x?.displayProperties?.name || '', ic: x?.displayProperties?.icon || '' }; }).catch(() => {})));
+    BRK.m = m; BRK.d = d; try { LS.set('dc-brk2', { at: Date.now(), L, m, d }); } catch {}
+  })().finally(() => { BRK.busy = false; render(); if ($('ivdlg')?.open) ivDraw(); if ($('ledlg')?.open) leDraw(); });
+}
+function brkOf(h) { const D = INVD[h] || entCache[lang]?.['DestinyInventoryItemDefinition:' + h] || LB.en?.[h] || {}; if (D.bk) return { k: D.bk, a: false }; const k = BRK.m?.[D.st]; return k ? { k, a: true } : null; }
+function brkHTML(h) {
+  if (!BRK.m && !BRK.busy) brkLoad(); const b = brkOf(h); if (!b) return ''; const P = lang === 'pt', d = BRK.d?.[b.k] || {}, nm = d.n || (P ? ['', 'Antibarreira', 'Sobrecarga', 'Imparável'] : ['', 'Anti-Barrier', 'Overload', 'Unstoppable'])[b.k];
+  const t = nm + (b.a ? (P ? ' (pelo artefato)' : ' (from artifact)') : (P ? ' (da própria arma)' : ' (intrinsic)'));
+  return `<span class="brk brk${b.k}" title="${esc(t)}" aria-label="${esc(t)}">${d.ic ? `<img src="${BNET}${d.ic}" alt="">` : `<i>${['', 'AB', 'SC', 'IM'][b.k]}</i>`}</span>`;
 }
 
 // deslizar para o lado na lista troca de subaba; puxar para baixo no topo atualiza (só toque, só /beta)
