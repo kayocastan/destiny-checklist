@@ -4413,7 +4413,10 @@ async function wRun() {
         let er = r.er; if (off.length) { const en = await entities('DestinyInventoryItemDefinition', off.map(x => x[1]), lang).catch(() => ({})); er = (er ? er + ' · ' : '') + lw().fragOff(off.map(x => en[x[1]]?.n).filter(Boolean)); } if (lackS.length) { const en = await entities('DestinyInventoryItemDefinition', lackS, lang).catch(() => ({})); er = (er ? er + ' · ' : '') + lw().lack(lackS.map(h => en[h]?.n).filter(Boolean)); }
         s.st = er ? (r.ok || off.length < ch.length ? 'part' : 'fail') : 'ok'; s.m = er; wDraw(); }
     }
-    const mods0 = Object.entries(plan.mods || {}).flatMap(([id, m]) => Object.entries(m).map(([k, h]) => [id, +k, h])).filter(([id, k, h]) => F.sk[id]?.sockets?.[k]?.plugHash !== h), mods = mods0.filter(([, , h]) => iOwnPlug(h) !== false), lackM = [...new Set(mods0.filter(([, , h]) => iOwnPlug(h) === false).map(x => x[2]))];
+    const mods0 = Object.entries(plan.mods || {}).flatMap(([id, m]) => Object.entries(m).map(([k, h]) => [id, +k, h])).filter(([id, k, h]) => F.sk[id]?.sockets?.[k]?.plugHash !== h);
+    // ajustes da armadura (ex.: Ajuste Equilibrado) vêm da própria peça, não dos mods liberados na conta: confere nas opções da peça antes de dizer que falta
+    const arp = {}; await Promise.all([...new Set(mods0.filter(([, , h]) => iOwnPlug(h) === false).map(x => x[0]))].map(id => bungie(`/Destiny2/${member.type}/Profile/${member.id}/Item/${id}/?components=310`).then(r => { arp[id] = r?.reusablePlugs?.data?.plugs || {}; }).catch(() => {})));
+    const okM = ([id, k, h]) => iOwnPlug(h) !== false || (arp[id]?.[k] || []).some(p => p.plugItemHash === h), mods = mods0.filter(okM), lackM = [...new Set(mods0.filter(x => !okM(x)).map(x => x[2]))];
     if (mods0.length && !inAct) { const s = wStep(T.mods(mods0.length)); s.st = 'run'; wDraw();
       for (const [id, k] of mods) { const was = F.sk[id]?.sockets?.[k]?.plugHash; if (was && prevEq.includes(id)) undo.push([id, k, was]); }
       // mais rápido: coloca direto (3 passadas: o que sai libera energia para o próximo); só esvazia os encaixes que ainda assim não entraram e tenta de novo
