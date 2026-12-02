@@ -3288,3 +3288,5 @@ dialog.wr.le{width:min(720px,calc(100vw - 24px))}
 .ivg-bar b{font-weight:700}.ivg-bar small{display:block;color:var(--muted);font-size:12.5px;line-height:1.4;margin-top:2px}.ivg-bar small b{color:var(--fg);font-weight:600}
 .ivw-inst{display:block;margin-top:6px;color:var(--muted);font-size:12.5px}.ivw-inst b{color:var(--fg)}
 @media (max-width:560px){.ivg-bar{grid-template-columns:1fr 1fr}.ivg-bar>div{grid-column:1/-1}}
+.le-emp{border-style:dashed}.le-emp.gone{border-color:color-mix(in srgb,#ff6a55 55%,var(--line));background:color-mix(in srgb,#ff6a55 6%,var(--surface))}
+.le-ic.e{background:transparent;border:1px dashed color-mix(in srgb,var(--fg) 30%,transparent);box-shadow:none;box-sizing:border-box}
