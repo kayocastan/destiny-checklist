@@ -2234,7 +2234,7 @@ function ldListHTML() {
     const RL0 = profile.characterLoadouts?.data?.[charId]?.loadouts?.[l.i] || {}, lcp = LDC.d?.cm?.[RL0.colorHash], lip = LDC.d?.im?.[RL0.iconHash];
     const slotT = lcp || lip ? `<span class="ldc-slot"${lcp ? ` style="background-image:url('${BNET}${lcp}')"` : ''}>${lip ? `<img src="${BNET}${lip}" alt="">` : ''}</span><b class="ldc-sn">${lang === 'pt' ? 'Espaço' : 'Slot'} ${l.i + 1} · ${esc(l.name)}</b>` : `<span class="ld-tag game">${esc(lw().inGame)}</span> ${esc(l.name)}`;
     const bgT = (lcp ? `<span class="ldc-bg" style="--lci:url('${BNET}${lcp}')" aria-hidden="true"></span>` : '') + (lip ? `<img class="ldc-bgi" src="${BNET}${lip}" alt="" aria-hidden="true">` : '');
-    return `<div class="ldc-o"><div class="ldc-w">${(() => { const sh = clbBtnG(l), ed = wOk() ? `<button type="button" data-lded="${l.i}">✎ ${lang === 'pt' ? 'Editar' : 'Edit'}</button>` : ''; return sh || ed ? `<span class="ldc-ed">${sh}${ed}</span>` : ''; })()}${wOk() && !same ? `<button type="button" class="ldc-eq" data-ldeq="${l.i}" title="${esc(lang === 'pt' ? 'Equipar este loadout no personagem' : 'Equip this loadout on the character')}">${esc(lang === 'pt' ? 'Equipar' : 'Equip')}</button>` : ''}<button type="button" class="ld ldc${lcp ? ' ldc-col' : ''}" data-ldo="${l.i}" style="--el:${a1}">${bgT}<div class="ldc-top">${sub ? ic(sub, 'ldc-sub') : ''}<div class="ldc-t"><small>${slotT}${same ? ` · <b>${esc(W.ldEq)}</b>` : ''}</small><h2>${esc(charTitle(u().classes[C.p.characters.data[C.cid].classType] || '', d(sub?.itemHash).n))}</h2></div><span class="chev" aria-hidden="true"></span></div>
+    return `<div class="ldc-o"><div class="ldc-w">${(() => { const sh = clbBtnG(l), ed = wOk() ? `<button type="button" data-lded="${l.i}">✎ ${lang === 'pt' ? 'Editar' : 'Edit'}</button>` : ''; return sh || ed ? `<span class="ldc-ed">${sh}${ed}</span>` : ''; })()}${wOk() && !same ? `<button type="button" class="ldc-eq" data-ldeq="${l.i}" title="${esc(lang === 'pt' ? 'Equipar este loadout no personagem' : 'Equip this loadout on the character')}">${esc(lang === 'pt' ? 'Equipar' : 'Equip')}</button>` : ''}<button type="button" class="ld ldc${lcp ? ' ldc-col' : ''}" data-ldo="${l.i}" style="--el:${a1}">${bgT}<div class="ldc-top">${sub ? ic(sub, 'ldc-sub') : ''}<div class="ldc-t"><small>${slotT}${same ? ` · <b>${esc(W.ldEq)}</b>` : ''}</small><h2>${esc(charTitle(u().classes[C.p.characters.data[C.cid].classType] || '', d(sub?.itemHash).n))}${brkSetHTML(ws.map(i => [i.itemHash, i.itemInstanceId, d(i.itemHash).n]))}</h2></div><span class="chev" aria-hidden="true"></span></div>
       <div class="ldc-g">${ws.map(i => ic(i)).join('')}${xa ? ic(xa) : ''}<span class="ldc-n">${esc([...ws, xa].filter(Boolean).filter(i => B.en[i.itemHash]?.tt === 6).map(i => d(i.itemHash).n).join(' · '))}</span></div></button></div>${ldaNotes(ldaGame(l.i))}</div>`;
   }).filter(h => ldaShow(h)).join('') + '</div>' + site + (ok ? clbLink() : '') + '</div>';
 }
@@ -8226,7 +8226,13 @@ function brkLoad() {
   const d = {}; Promise.all(Object.entries(BRK_H).map(([k, h]) => bungie(`/Destiny2/Manifest/DestinyBreakerTypeDefinition/${h}/?lc=${L}`, false).then(x => { d[k] = { ic: x?.displayProperties?.icon || '' }; }).catch(() => {})))
     .then(() => { BRK.d = d; try { LS.set('dc-brk6', { L, d }); } catch {} }).finally(() => { BRK.busy = false; brkRedraw(); });
 }
-function brkRedraw() { clearTimeout(BRK.t); BRK.t = setTimeout(() => { if ($('ivdlg')?.open) ivDraw(); if ($('ledlg')?.open) leDraw(); }, 60); }
+function brkRedraw() { clearTimeout(BRK.t); BRK.t = setTimeout(() => { if ($('ivdlg')?.open) ivDraw(); if ($('ledlg')?.open) leDraw(); if (tab === 'ld') render(); }, 120); }
+// cartão do loadout: um ícone por tipo de campeão que as armas equipadas cobrem (1, 2 ou os 3)
+function brkSetHTML(list) {
+  brkLoad(); const P = lang === 'pt', by = {}; for (const [h, iid, n] of list) { const b = brkOf(h, iid); if (b) (by[b.k] ||= []).push(n || ''); }
+  const ks = Object.keys(by).map(Number).sort(); if (!ks.length) return '';
+  return `<span class="ldc-brk">${ks.map(k => { const d = BRK.d?.[k] || {}, t = (P ? ['', 'Antibarreira', 'Sobrecarga', 'Imparável'] : ['', 'Anti-Barrier', 'Overload', 'Unstoppable'])[k] + ': ' + by[k].filter(Boolean).join(', '); return `<span class="brk brk${k}" title="${esc(t)}" aria-label="${esc(t)}">${d.ic ? `<img src="${BNET}${d.ic}" alt="">` : `<i>${['', 'AB', 'SC', 'IM'][k]}</i>`}</span>`; }).join('')}</span>`;
+}
 function brkOf(h, iid) {
   const ent = x => entCache.en?.['DestinyInventoryItemDefinition:' + x], loc = x => entCache[lang]?.['DestinyInventoryItemDefinition:' + x];
   const so = INV.det?.[iid]?.so || profile?.itemComponents?.sockets?.data?.[iid]?.sockets || [], miss = [];

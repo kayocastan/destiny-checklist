@@ -3296,3 +3296,4 @@ dialog.wr.le{width:min(720px,calc(100vw - 24px))}
 .le-t .brk{width:18px;height:18px;vertical-align:-3px}
 .brk i{font:700 .5em/1 var(--mono);font-style:normal;color:#0b1017;background:#e6edf4;width:100%;height:100%;display:grid;place-items:center}
 .brk1 i{background:#8fd1ff}.brk2 i{background:#7fe0d0}.brk3 i{background:#f2a65a}
+.ldc-brk{display:inline-flex;gap:4px;margin-left:8px;vertical-align:-2px}.ldc-brk .brk{margin-left:0;width:20px;height:20px}
