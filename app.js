@@ -8211,32 +8211,37 @@ function leClick(e) {
 }
 
 // Campeões: ícone de antibarreira / sobrecarga / imparável ao lado do nome da arma.
-// Só o que é certo: o próprio da arma (bk no dicionário) ou o que a cópia informa. O efeito por tipo de arma (artefato e modificadores
-// da semana) muda por atividade e semana, então não é marcado (a tentativa por tipo errou: Timbre Perfeito é antibarreira, não sobrecarga).
-var BRK = { m: null, d: null, busy: false };
+// Desde a atualização 9.7.0 cada arma atordoa um campeão conforme a armação (intrínseca); exóticas têm o próprio, escrito na descrição.
+// Ordem: texto da intrínseca ("Eficaz contra [Perfurante]…") > bk do dicionário > tabela por armação (nome em inglês).
+var BRK = { d: null, busy: false, q: new Set(), t: 0 };
 const BRK_H = { 1: 485622768, 2: 2611060930, 3: 3178805705 };
-const BRK_T = [['linear fusion', 22], ['submachine', 24], ['auto rifle', 6], ['shotgun', 7], ['machine gun', 8], ['hand cannon', 9], ['rocket launcher', 10], ['fusion rifle', 11], ['sniper', 12], ['pulse', 13], ['scout', 14], ['sidearm', 17], ['sword', 18], ['grenade launcher', 23], ['submachine', 24], ['smg', 24], ['trace', 25], ['bow', 31], ['glaive', 33]];
+// mais específico primeiro (ex.: "adaptive burst" antes de "adaptive", "aggressive burst" antes de "aggressive")
+const BRK_F = [['adaptive burst', 1], ['legacy pr-55', 1], ['caster', 1], ['disruption', 1], ['precision', 1], ['adaptive', 1],
+  ['aggressive burst', 3], ['heavy burst', 3], ['rocket-assisted', 3], ['compressed wave', 3], ['wave', 3], ['double fire', 3], ['micro-missile', 3], ['aggressive', 3], ['high-impact', 3], ['high impact', 3],
+  ['support', 2], ['area denial', 2], ['spread shot', 2], ['vortex', 2], ['dynamic heat', 2], ['balanced heat', 2], ['lightweight', 2], ['rapid-fire', 2], ['rapid fire', 2]];
+const brkTxt = t => /\[(perfurante|shield-piercing|perfuração)\]|campeões de barreira|barrier champions/i.test(t) ? 1 : /\[(perturbação|disruption)\]|campeões de sobrecarga|overload champions/i.test(t) ? 2 : /\[(estupefação|stagger)\]|campeões irrefreáveis|unstoppable champions/i.test(t) ? 3 : 0;
 function brkLoad() {
-  if (BRK.busy || !member) return; const L = lang === 'pt' ? 'pt' : 'en', c = LS.get('dc-brk5', null);
-  if (c && c.L === L && Date.now() - c.at < 6 * 36e5) { BRK.m = c.m; BRK.d = c.d; return; }
-  BRK.busy = true;
-  (async () => {
-    if (!SEA.p) SEA.p = await bungie(`/Destiny2/${member.type}/Profile/${member.id}/?components=104`).then(r => r.profileProgression?.data || {}).catch(() => ({}));
-    // os mods ativos do artefato ficam no progresso de cada personagem (componente 202), não no do perfil
-    let cpa = profile?.characterProgressions?.data?.[charId]?.seasonalArtifact; if (!cpa?.tiers) cpa = await bungie(`/Destiny2/${member.type}/Profile/${member.id}/?components=202`).then(r => r.characterProgressions?.data?.[charId]?.seasonalArtifact).catch(() => null);
-    const allA = (cpa?.tiers || SEA.p?.seasonalArtifact?.tiers || []).flatMap(t => t.items || []), act = allA.filter(i => i.isActive).map(i => i.itemHash), m = {};
-    const en = allA.length ? await entities('DestinyInventoryItemDefinition', allA.map(i => i.itemHash), 'en').catch(() => ({})) : {};
-    // os mods de campeão do artefato valem sem precisar ativar (a Bungie marca isActive=false neles): conta todos
-    for (const h of allA.map(i => i.itemHash)) { const n = (en[h]?.n || '').toLowerCase(), k = /barrier|piercing/.test(n) ? 1 : /overload/.test(n) ? 2 : /unstoppable/.test(n) ? 3 : 0; if (!k) continue; let rest = n.replace(/anti-?barrier|overload|unstoppable/g, ''); for (const [w, st] of BRK_T) if (rest.includes(w)) { m[st] = k; rest = rest.replace(w, ''); } }
-    const d = {}; await Promise.all(Object.entries(BRK_H).map(([k, h]) => bungie(`/Destiny2/Manifest/DestinyBreakerTypeDefinition/${h}/?lc=${L}`, false).then(x => { d[k] = { n: x?.displayProperties?.name || '', ic: x?.displayProperties?.icon || '' }; }).catch(() => {})));
-    BRK.m = m; BRK.d = d; try { LS.set('dc-brk5', { at: Date.now(), L, m, d }); } catch {}
-  })().finally(() => { BRK.busy = false; render(); if ($('ivdlg')?.open) ivDraw(); if ($('ledlg')?.open) leDraw(); });
+  if (BRK.busy || BRK.d) return; const L = lang === 'pt' ? 'pt' : 'en', c = LS.get('dc-brk6', null);
+  if (c && c.L === L) { BRK.d = c.d; return; } if (!member) return; BRK.busy = true;
+  const d = {}; Promise.all(Object.entries(BRK_H).map(([k, h]) => bungie(`/Destiny2/Manifest/DestinyBreakerTypeDefinition/${h}/?lc=${L}`, false).then(x => { d[k] = { ic: x?.displayProperties?.icon || '' }; }).catch(() => {})))
+    .then(() => { BRK.d = d; try { LS.set('dc-brk6', { L, d }); } catch {} }).finally(() => { BRK.busy = false; brkRedraw(); });
 }
-// a própria cópia (componente 300) diz o campeão que ela tem agora, já contando o artefato; o resto é reserva
-function brkOf(h, iid) { const D = INVD[h] || entCache[lang]?.['DestinyInventoryItemDefinition:' + h] || LB.en?.[h] || {}, ik = iid && (INV.det?.[iid]?.inst?.breakerType || profile?.itemComponents?.instances?.data?.[iid]?.breakerType); if (ik) return { k: ik, a: ik !== D.bk }; if (D.bk) return { k: D.bk, a: false }; return null; }
+function brkRedraw() { clearTimeout(BRK.t); BRK.t = setTimeout(() => { if ($('ivdlg')?.open) ivDraw(); if ($('ledlg')?.open) leDraw(); }, 60); }
+function brkOf(h, iid) {
+  const ent = x => entCache.en?.['DestinyInventoryItemDefinition:' + x], loc = x => entCache[lang]?.['DestinyInventoryItemDefinition:' + x];
+  const so = INV.det?.[iid]?.so || profile?.itemComponents?.sockets?.data?.[iid]?.sockets || [], miss = [];
+  for (const s of so.slice(0, 4)) { const fh = s?.plugHash; if (!fh) continue; const e = ent(fh); if (!e) { miss.push(fh); continue; }
+    if (e.pc !== 'intrinsics') continue;
+    const k1 = brkTxt([loc(fh)?.pd, loc(fh)?.d, e.pd, e.d].filter(Boolean).join(' ')); if (k1) return { k: k1, s: 'x' };
+    const D = INVD[h] || loc(h) || {}; if (D.bk) return { k: D.bk, s: 'x' };
+    const n = (e.n || '').toLowerCase(); for (const [w, k] of BRK_F) if (n.includes(w)) return { k, s: 'f', f: loc(fh)?.n || e.n };
+    return null; }
+  if (miss.length) { const q = miss.filter(x => !BRK.q.has(x)); if (q.length) { q.forEach(x => BRK.q.add(x)); entities('DestinyInventoryItemDefinition', q, 'en', true).then(() => brkRedraw()).catch(() => {}); } }
+  const D = INVD[h] || loc(h) || {}; return D.bk ? { k: D.bk, s: 'x' } : null;
+}
 function brkHTML(h, iid) {
-  if (!BRK.m && !BRK.busy) brkLoad(); const b = brkOf(h, iid); if (!b) return ''; const P = lang === 'pt', d = BRK.d?.[b.k] || {}, nm = (P ? ['', 'Antibarreira', 'Sobrecarga', 'Imparável'] : ['', 'Anti-Barrier', 'Overload', 'Unstoppable'])[b.k];
-  const t = nm + (b.a ? (P ? ' (pelo artefato)' : ' (from artifact)') : (P ? ' (da própria arma)' : ' (intrinsic)'));
+  brkLoad(); const b = brkOf(h, iid); if (!b) return ''; const P = lang === 'pt', d = BRK.d?.[b.k] || {}, nm = (P ? ['', 'Antibarreira', 'Sobrecarga', 'Imparável'] : ['', 'Anti-Barrier', 'Overload', 'Unstoppable'])[b.k];
+  const t = nm + (b.s === 'f' ? (P ? ` (pela armação: ${b.f})` : ` (from frame: ${b.f})`) : (P ? ' (da própria arma)' : ' (intrinsic)'));
   return `<span class="brk brk${b.k}" title="${esc(t)}" aria-label="${esc(t)}">${d.ic ? `<img src="${BNET}${d.ic}" alt="">` : `<i>${['', 'AB', 'SC', 'IM'][b.k]}</i>`}</span>`;
 }
 
