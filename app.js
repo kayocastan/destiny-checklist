@@ -8236,7 +8236,7 @@ function brkSetHTML(list) {
 function brkOf(h, iid) {
   const ent = x => entCache.en?.['DestinyInventoryItemDefinition:' + x], loc = x => entCache[lang]?.['DestinyInventoryItemDefinition:' + x];
   const so = INV.det?.[iid]?.so || profile?.itemComponents?.sockets?.data?.[iid]?.sockets || [], miss = [];
-  for (const s of so.slice(0, 4)) { const fh = s?.plugHash; if (!fh) continue; const e = ent(fh); if (!e) { miss.push(fh); continue; }
+  for (const s of so.slice(0, 4)) { const fh = s?.plugHash; if (!fh) continue; const e = ent(fh); if (!e || !('pc' in e)) { miss.push(fh); continue; }
     if (e.pc !== 'intrinsics') continue;
     const k1 = brkTxt([loc(fh)?.pd, loc(fh)?.d, e.pd, e.d].filter(Boolean).join(' ')); if (k1) return { k: k1, s: 'x' };
     const D = INVD[h] || loc(h) || {}; if (D.bk) return { k: D.bk, s: 'x' };
