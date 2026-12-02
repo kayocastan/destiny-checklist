@@ -8214,9 +8214,9 @@ function leClick(e) {
 // Vem da própria arma (bk no dicionário) ou do artefato da temporada (mods ativos dão o efeito a um tipo de arma).
 var BRK = { m: null, d: null, busy: false };
 const BRK_H = { 1: 485622768, 2: 2611060930, 3: 3178805705 };
-const BRK_T = [['linear fusion', 22], ['auto rifle', 6], ['shotgun', 7], ['machine gun', 8], ['hand cannon', 9], ['rocket launcher', 10], ['fusion rifle', 11], ['sniper', 12], ['pulse', 13], ['scout', 14], ['sidearm', 17], ['sword', 18], ['grenade launcher', 23], ['submachine', 24], ['smg', 24], ['trace', 25], ['bow', 31], ['glaive', 33]];
+const BRK_T = [['linear fusion', 22], ['submachine', 24], ['auto rifle', 6], ['shotgun', 7], ['machine gun', 8], ['hand cannon', 9], ['rocket launcher', 10], ['fusion rifle', 11], ['sniper', 12], ['pulse', 13], ['scout', 14], ['sidearm', 17], ['sword', 18], ['grenade launcher', 23], ['submachine', 24], ['smg', 24], ['trace', 25], ['bow', 31], ['glaive', 33]];
 function brkLoad() {
-  if (BRK.busy || !member) return; const L = lang === 'pt' ? 'pt' : 'en', c = LS.get('dc-brk4', null);
+  if (BRK.busy || !member) return; const L = lang === 'pt' ? 'pt' : 'en', c = LS.get('dc-brk5', null);
   if (c && c.L === L && Date.now() - c.at < 6 * 36e5) { BRK.m = c.m; BRK.d = c.d; return; }
   BRK.busy = true;
   (async () => {
@@ -8228,7 +8228,7 @@ function brkLoad() {
     // os mods de campeão do artefato valem sem precisar ativar (a Bungie marca isActive=false neles): conta todos
     for (const h of allA.map(i => i.itemHash)) { const n = (en[h]?.n || '').toLowerCase(), k = /barrier|piercing/.test(n) ? 1 : /overload/.test(n) ? 2 : /unstoppable/.test(n) ? 3 : 0; if (!k) continue; let rest = n.replace(/anti-?barrier|overload|unstoppable/g, ''); for (const [w, st] of BRK_T) if (rest.includes(w)) { m[st] = k; rest = rest.replace(w, ''); } }
     const d = {}; await Promise.all(Object.entries(BRK_H).map(([k, h]) => bungie(`/Destiny2/Manifest/DestinyBreakerTypeDefinition/${h}/?lc=${L}`, false).then(x => { d[k] = { n: x?.displayProperties?.name || '', ic: x?.displayProperties?.icon || '' }; }).catch(() => {})));
-    BRK.m = m; BRK.d = d; try { LS.set('dc-brk4', { at: Date.now(), L, m, d }); } catch {}
+    BRK.m = m; BRK.d = d; try { LS.set('dc-brk5', { at: Date.now(), L, m, d }); } catch {}
   })().finally(() => { BRK.busy = false; render(); if ($('ivdlg')?.open) ivDraw(); if ($('ledlg')?.open) leDraw(); });
 }
 // a própria cópia (componente 300) diz o campeão que ela tem agora, já contando o artefato; o resto é reserva
