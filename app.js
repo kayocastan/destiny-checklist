@@ -2207,9 +2207,10 @@ async function copyLink(name, btn) {
 }
 /* aba Loadouts: cada loadout como um cartão da build */
 let ldBusy = false;
+const ldSig = i => (profile?.characterLoadouts?.data?.[charId]?.loadouts?.[i]?.items || []).map(x => x.itemInstanceId + ':' + (x.plugItemHashes || []).join('.')).join('|');
 async function ensureLdCtx() {
   // só busca (e redesenha) se faltar algum; sem isso o desenho chamaria a busca de novo sem fim
-  const miss = LOADOUTS.filter(l => !LDCTX[charId + ':' + l.i + ':' + lang]); if (ldBusy || !miss.length) return;
+  const miss = LOADOUTS.filter(l => { const c = LDCTX[charId + ':' + l.i + ':' + lang]; return !c || (c.sig != null && c.sig !== ldSig(l.i)); }); if (ldBusy || !miss.length) return;
   ldBusy = true; const my = gen; let t = null;
   // cada loadout aparece assim que fica pronto, sem esperar os outros
   await Promise.all(miss.map(l => getLdCtx(l.i).then(() => { if (my === gen && tab === 'ld' && !t) t = setTimeout(() => { t = null; render(); }, 120); })));
@@ -2297,13 +2298,14 @@ function cmpMine() {
   if (s < 0) return ownCtx(); const c = LDCTX[charId + ':' + s + ':' + lang]; if (!c && !FD.ldErr && FD.ldBusy !== s) { FD.ldBusy = s; loadLdCtx(s).catch(() => { FD.ldErr = true; }).then(() => { FD.ldBusy = null; if (FD.cmp && FD.src === s) { renderFind(); loadCmpOwnership(); } }); } return c && c.B ? c : null; }
 async function loadLdCtx(i) {
   const key = charId + ':' + i + ':' + lang; FD.ldErr = false;
-  if (LDCTX[key]) return;
   const l = profile.characterLoadouts?.data?.[charId]?.loadouts?.[i]; if (!l) return;
+  // loadout mudou no jogo (gravado de novo): refaz
+  const sig = ldSig(i); if (LDCTX[key] && LDCTX[key].sig === sig) return;
   const all = {}; const add = (items, own) => { for (const it of items || []) if (it.itemInstanceId) all[it.itemInstanceId] = it; };
   add(profile.profileInventory?.data?.items); for (const v of Object.values(profile.characterInventories?.data || {})) add(v.items); for (const v of Object.values(profile.characterEquipment?.data || {})) add(v.items);
   const ORDER = [SUB_BUCKET, ...WEAPON_B, ...ARMOR_B], picked = [];
   (l.items || []).forEach((x, k) => { const it = all[x.itemInstanceId]; if (it) picked.push({ it, k, plugs: x.plugItemHashes || [] }); });
-  if (!picked.length) { FD.ldErr = true; LDCTX[key] = { p: null, B: null, name: '' }; return; }
+  if (!picked.length) { FD.ldErr = true; LDCTX[key] = { p: null, B: null, name: '', sig }; return; }
   const en = await entities('DestinyInventoryItemDefinition', picked.map(x => x.it.itemHash), 'en');
   const sk = profile.itemComponents?.sockets?.data || {}, items = [], sockets = {};
   for (const { it, k, plugs } of picked) {
@@ -2318,7 +2320,7 @@ async function loadLdCtx(i) {
   if (art) { items.push(art); sockets[art.itemInstanceId] = sk[art.itemInstanceId]; }
   const p = { ld: 1, characters: { data: { [charId]: profile.characters.data[charId] } }, characterEquipment: { data: { [charId]: { items } } }, itemComponents: { sockets: { data: sockets }, instances: profile.itemComponents?.instances } };
   const B = await fetchBuild(p, charId);
-  LDCTX[key] = { p, cid: charId, B, name: loadoutNames[l.nameHash]?.n || member?.name || '' };
+  LDCTX[key] = { p, cid: charId, B, name: loadoutNames[l.nameHash]?.n || member?.name || '', sig };
 }
 async function doSearch(q) {
   const my = ++FD.seq; FD.sel = null;
@@ -4447,7 +4449,11 @@ async function wRun() {
     return wEnd(inAct);
   } catch (e) { WR.st = 'err'; WR.err = wMsg(e); wDraw(); }
 }
-function wEnd(inAct) { WR.st = inAct ? 'inact' : 'done'; WR.fresh = null; wDraw(); setTimeout(() => { if (typeof start === 'function' && !document.hidden) { SESSION = null; autoT = 0; autoRefresh(); } }, 1500); }
+// depois de aplicar: a Bungie demora a mostrar o novo equipamento e o loadout gravado (cache), então relê o perfil algumas vezes
+// e joga fora o que estava montado dos loadouts (cartões, conferência) para refazer com os dados novos
+function wEnd(inAct) { WR.st = inAct ? 'inact' : 'done'; WR.fresh = null; wDraw();
+  const again = () => { if (typeof start !== 'function' || document.hidden) return; for (const k in LDCTX) delete LDCTX[k]; LDA = null; SESSION = null; autoT = 0; autoRefresh(); };
+  for (const ms of [1500, 12000, 35000]) setTimeout(again, ms); }
 function wDraw() {
   const d = $('wrdlg'); if (!d) return; const T = wt(), W = u(), P = WR.plan;
   const close = `<button type="button" class="pf-x" aria-label="${esc(W.giClose)}">✕</button>`;
