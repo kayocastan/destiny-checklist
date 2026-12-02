@@ -338,7 +338,7 @@ const entOk = (type, v, needPc) => v && (v.n || !/LoadoutName/.test(type)) && (!
 async function entities(type, hashes, lc, needPc, onChunk) {
   const out = {}, store = entCache[lc], need = [];
   // encaixe guardado antes do dicionário trazer a descrição dos perks (pd): pede de novo uma vez por sessão
-  for (const h of new Set(hashes)) { const v = store[type + ':' + h]; const old = v && ((v.pc && !('pd' in v)) || (v.it === 3 && !('bk' in v))) && !PDTRY.has(h); if (entOk(type, v, needPc) && !old) out[h] = v; else { if (old) PDTRY.add(h); need.push(h); } }
+  for (const h of new Set(hashes)) { const v = store[type + ':' + h]; const old = v && ((v.pc && !('pd' in v)) || (v.it === 3 && !('fr' in v))) && !PDTRY.has(h); if (entOk(type, v, needPc) && !old) out[h] = v; else { if (old) PDTRY.add(h); need.push(h); } }
   if (need.length && APIW && SRV_TYPES.has(type) && Date.now() > srvDown) {
     const chunks = []; for (let i = 0; i < need.length; i += 12) chunks.push(need.slice(i, i + 12));
     await Promise.all(chunks.map(async c => {
@@ -8235,7 +8235,9 @@ function brkSetHTML(list) {
 }
 function brkOf(h, iid) {
   const ent = x => entCache.en?.['DestinyInventoryItemDefinition:' + x], loc = x => entCache[lang]?.['DestinyInventoryItemDefinition:' + x];
-  const so = INV.det?.[iid]?.so || profile?.itemComponents?.sockets?.data?.[iid]?.sockets || [], miss = [];
+  const D0 = INVD[h] || loc(h) || {}, so0 = INV.det?.[iid]?.so || RL.so?.[iid]?.sockets || profile?.itemComponents?.sockets?.data?.[iid]?.sockets || [];
+  // sem os encaixes da cópia (cofre/outro personagem), usa a armação da própria arma (fr no dicionário)
+  const so = so0.length ? so0 : D0.fr ? [{ plugHash: D0.fr }] : [], miss = [];
   for (const s of so) { const fh = s?.plugHash; if (loc(fh)?.pc && loc(fh).pc !== 'intrinsics') continue; if (!fh) continue; const e = ent(fh); if (!e || !('pc' in e)) { miss.push(fh); continue; }
     if (e.pc !== 'intrinsics') continue;
     const k1 = brkTxt([loc(fh)?.pd, loc(fh)?.d, e.pd, e.d].filter(Boolean).join(' ')); if (k1) return { k: k1, s: 'x' };
