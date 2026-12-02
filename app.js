@@ -8221,7 +8221,9 @@ function brkLoad() {
   BRK.busy = true;
   (async () => {
     if (!SEA.p) SEA.p = await bungie(`/Destiny2/${member.type}/Profile/${member.id}/?components=104`).then(r => r.profileProgression?.data || {}).catch(() => ({}));
-    const allA = (SEA.p?.seasonalArtifact?.tiers || []).flatMap(t => t.items || []), act = allA.filter(i => i.isActive).map(i => i.itemHash), m = {};
+    // os mods ativos do artefato ficam no progresso de cada personagem (componente 202), não no do perfil
+    let cpa = profile?.characterProgressions?.data?.[charId]?.seasonalArtifact; if (!cpa?.tiers) cpa = await bungie(`/Destiny2/${member.type}/Profile/${member.id}/?components=202`).then(r => r.characterProgressions?.data?.[charId]?.seasonalArtifact).catch(() => null);
+    const allA = (cpa?.tiers || SEA.p?.seasonalArtifact?.tiers || []).flatMap(t => t.items || []), act = allA.filter(i => i.isActive).map(i => i.itemHash), m = {};
     const en = allA.length ? await entities('DestinyInventoryItemDefinition', allA.map(i => i.itemHash), 'en').catch(() => ({})) : {};
     for (const h of act) { const n = (en[h]?.n || '').toLowerCase(), k = /barrier|piercing/.test(n) ? 1 : /overload/.test(n) ? 2 : /unstoppable/.test(n) ? 3 : 0; if (!k) continue; let rest = n.replace(/anti-?barrier|overload|unstoppable/g, ''); for (const [w, st] of BRK_T) if (rest.includes(w)) { m[st] = k; rest = rest.replace(w, ''); } }
     const d = {}; await Promise.all(Object.entries(BRK_H).map(([k, h]) => bungie(`/Destiny2/Manifest/DestinyBreakerTypeDefinition/${h}/?lc=${L}`, false).then(x => { d[k] = { n: x?.displayProperties?.name || '', ic: x?.displayProperties?.icon || '' }; }).catch(() => {})));
