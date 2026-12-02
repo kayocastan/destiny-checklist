@@ -8221,11 +8221,11 @@ function brkLoad() {
   BRK.busy = true;
   (async () => {
     if (!SEA.p) SEA.p = await bungie(`/Destiny2/${member.type}/Profile/${member.id}/?components=104`).then(r => r.profileProgression?.data || {}).catch(() => ({}));
-    const act = (SEA.p?.seasonalArtifact?.tiers || []).flatMap(t => t.items || []).filter(i => i.isActive).map(i => i.itemHash), m = {};
-    const en = act.length ? await entities('DestinyInventoryItemDefinition', act, 'en').catch(() => ({})) : {};
+    const allA = (SEA.p?.seasonalArtifact?.tiers || []).flatMap(t => t.items || []), act = allA.filter(i => i.isActive).map(i => i.itemHash), m = {};
+    const en = allA.length ? await entities('DestinyInventoryItemDefinition', allA.map(i => i.itemHash), 'en').catch(() => ({})) : {};
     for (const h of act) { const n = (en[h]?.n || '').toLowerCase(), k = /barrier|piercing/.test(n) ? 1 : /overload/.test(n) ? 2 : /unstoppable/.test(n) ? 3 : 0; if (!k) continue; let rest = n.replace(/anti-?barrier|overload|unstoppable/g, ''); for (const [w, st] of BRK_T) if (rest.includes(w)) { m[st] = k; rest = rest.replace(w, ''); } }
     const d = {}; await Promise.all(Object.entries(BRK_H).map(([k, h]) => bungie(`/Destiny2/Manifest/DestinyBreakerTypeDefinition/${h}/?lc=${L}`, false).then(x => { d[k] = { n: x?.displayProperties?.name || '', ic: x?.displayProperties?.icon || '' }; }).catch(() => {})));
-    BRK.m = m; BRK.d = d; try { LS.set('dc-brk3', { at: Date.now(), L, m, d, a: act.map(h => en[h]?.n || h) }); } catch {}
+    BRK.m = m; BRK.d = d; try { LS.set('dc-brk3', { at: Date.now(), L, m, d, a: act.map(h => en[h]?.n || h), all: allA.slice(0, 60).map(i => (i.isActive ? '+' : '-') + (en[i.itemHash]?.n || i.itemHash)), keys: Object.keys(SEA.p?.seasonalArtifact || {}) }); } catch {}
   })().finally(() => { BRK.busy = false; render(); if ($('ivdlg')?.open) ivDraw(); if ($('ledlg')?.open) leDraw(); });
 }
 // a própria cópia (componente 300) diz o campeão que ela tem agora, já contando o artefato; o resto é reserva
