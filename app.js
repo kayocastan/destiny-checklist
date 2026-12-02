@@ -4308,6 +4308,7 @@ async function wOpen(plan) {
   wDraw();
 }
 const wStep = (t) => { const s = { t, st: 'wait', m: '' }; WR.steps.push(s); return s; };
+const wLog = (...a) => { try { (WR.log ||= []).push(new Date().toLocaleTimeString().slice(0, 8) + ' ' + a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ').slice(0, 400)); } catch {} };
 // garante espaço no inventário do personagem para aquele tipo de item (manda um que não é do plano para o cofre)
 async function wRoom(F, cid, b, keep) {
   const l = (F.inv[cid] = F.inv[cid] || {})[b] = F.inv[cid][b] || [];
@@ -4334,7 +4335,7 @@ async function wMove(F, i, cid, keep) {
   return true;
 }
 async function wRun() {
-  const T = wt(), plan = WR.plan, F = WR.fresh || await wFresh(), cid = plan.cid; WR.st = 'run'; WR.steps = []; wDraw();
+  const T = wt(), plan = WR.plan, F = WR.fresh || await wFresh(), cid = plan.cid; WR.st = 'run'; WR.steps = []; WR.log = []; wLog('plano', { cid: String(cid).slice(-4), sub: plan.sub?.id?.slice(-5), it: plan.items.map(i => [String(i.id).slice(-5), i.b, F.loc[i.id]?.w === cid ? 'aqui' : F.loc[i.id]?.w === 'v' ? 'cofre' : F.loc[i.id] ? 'outro' : 'sumido', F.loc[i.id]?.eq ? 'eq' : '']) }); wDraw();
   // garante a raridade de tudo que entra e do que está equipado (item novo fora da lista do site era tratado como comum e brigava com o exótico)
   await entities('DestinyInventoryItemDefinition', [...new Set([...(plan.items || []).map(i => i.h), ...Object.values(F.eq?.[cid] || {}).map(it => it.itemHash)].filter(h => h && ITEMS?.[h] == null))], lang).catch(() => {});
   const keep = new Set([...(plan.items || []).map(i => i.id), plan.sub?.id].filter(Boolean));
@@ -4363,8 +4364,8 @@ async function wRun() {
       // primeiro os comuns (de uma vez), depois cada exótico: se já houver outro exótico do mesmo tipo num espaço que a build não troca, põe um comum lá antes
       const nonExo = ids.filter(id => !wExo(F.loc[id]?.it?.itemHash)), exo = ids.filter(id => wExo(F.loc[id]?.it?.itemHash)), eqNow = { ...(F.eq?.[cid] || {}) };
       const mark = id => { const it = F.loc[id]?.it; if (it) eqNow[it.bucketHash] = it; };
-      try { if (nonExo.length) { const r = await wPost('/Destiny2/Actions/Items/EquipItems/', { itemIds: nonExo, characterId: cid }); for (const x of r?.equipResults || []) { if (x.equipStatus === 1) mark(x.itemInstanceId); else { bad++; er = er || wMsg({ code: x.equipStatus }); if (x.equipStatus === 1671) inAct = true; } } } }
-      catch (e) { er = wMsg(e); if (e.code === 1671) inAct = true;
+      wLog('equipar', { ids: ids.map(x => String(x).slice(-5)), comuns: nonExo.length, exo: exo.length }); try { if (nonExo.length) { const r = await wPost('/Destiny2/Actions/Items/EquipItems/', { itemIds: nonExo, characterId: cid }); wLog('EquipItems', (r?.equipResults || r || []).map ? (r?.equipResults || []).map(x => [String(x.itemInstanceId).slice(-5), x.equipStatus]) : r); for (const x of r?.equipResults || []) { if (x.equipStatus === 1) mark(x.itemInstanceId); else { bad++; er = er || wMsg({ code: x.equipStatus }); if (x.equipStatus === 1671) inAct = true; } } } }
+      catch (e) { er = wMsg(e); wLog('EquipItems erro', e.code, e.message); if (e.code === 1671) inAct = true;
         // o pedido em lote falhou inteiro: tenta um a um (um item com problema não derruba os outros)
         if (!inAct) for (const id of nonExo) { try { await wPost('/Destiny2/Actions/Items/EquipItem/', { itemId: id, characterId: cid }); mark(id); } catch (e2) { bad++; er = wMsg(e2); if (e2.code === 1671) { inAct = true; break; } } } else bad += nonExo.length; }
       for (const id of exo) { if (inAct) break; const it = F.loc[id]?.it; if (!it) continue; const isW = WEAPON_B.includes(it.bucketHash);
@@ -4380,7 +4381,7 @@ async function wRun() {
         } catch (e) { bad++; er = er || wMsg(e); if (e.code === 1671) inAct = true; }
       }
       // confere de verdade o que ficou equipado (a Bungie às vezes diz que deu certo e não troca)
-      try { let G, miss = []; for (let t = 0; t < 4; t++) { if (t) await wSleep(2500); G = await wFresh(); miss = [plan.sub?.id, ...plan.items.map(i => i.id)].filter(id => id && !(G.loc[id]?.eq && G.loc[id]?.w === cid)); if (!miss.length) break; } if (miss.length) { const en = await entities('DestinyInventoryItemDefinition', miss.map(id => G.loc[id]?.it?.itemHash).filter(Boolean), lang).catch(() => ({})); bad = bad || miss.length; er = lw().notEq(miss.map(id => en[G.loc[id]?.it?.itemHash]?.n || '?').join(', ')) + (er ? ' · ' + (lang === 'pt' ? 'Bungie: ' : 'Bungie: ') + er : ''); } F.sk = G.sk; } catch {}
+      try { let G, miss = []; for (let t = 0; t < 4; t++) { if (t) await wSleep(2500); G = await wFresh(); miss = [plan.sub?.id, ...plan.items.map(i => i.id)].filter(id => id && !(G.loc[id]?.eq && G.loc[id]?.w === cid)); wLog('confere', t, miss.map(id => [String(id).slice(-5), G.loc[id]?.w === cid ? 'aqui' : G.loc[id]?.w || '?', G.loc[id]?.eq ? 'eq' : 'não'])); if (!miss.length) break; } if (miss.length) { const en = await entities('DestinyInventoryItemDefinition', miss.map(id => G.loc[id]?.it?.itemHash).filter(Boolean), lang).catch(() => ({})); bad = bad || miss.length; er = lw().notEq(miss.map(id => en[G.loc[id]?.it?.itemHash]?.n || '?').join(', ')) + (er ? ' · ' + (lang === 'pt' ? 'Bungie: ' : 'Bungie: ') + er : ''); } F.sk = G.sk; } catch {}
       if (exoNote) er = er ? er + ' · ' + exoNote : exoNote;
       s.st = bad ? (bad >= ids.length ? 'fail' : 'part') : 'ok'; s.m = er; eqOk = !bad; wDraw();
     }
@@ -4391,7 +4392,7 @@ async function wRun() {
     const defOf = async h => SDEF[h] || (SDEF[h] = await bungie(`/Destiny2/Manifest/DestinyInventoryItemDefinition/${h}/`, false).catch(() => ({})));
     const emptyOf = async (itemHash, k) => (await defOf(itemHash))?.sockets?.socketEntries?.[k]?.singleInitialItemHash || 0;
     const fill = async (s, list, label) => { let ok = 0, er = ''; let pend = list; for (let pass = 0; pass < 3 && pend.length && !inAct; pass++) { const next = []; er = '';
-      for (const x of pend) { try { await ins(x[0], x[1], x[2]); ok++; if (label) s.t = label + ` · ${ok}/${list.length}`; wDraw(); } catch (e) { er = wMsg(e); if (e.code === 1671) { inAct = true; break; } next.push(x); } }
+      for (const x of pend) { try { await ins(x[0], x[1], x[2]); ok++; if (label) s.t = label + ` · ${ok}/${list.length}`; wDraw(); } catch (e) { er = wMsg(e); if (pass === 0) wLog('encaixe', String(x[0]).slice(-5), x[1], x[2], e.code); if (e.code === 1671) { inAct = true; break; } next.push(x); } }
       pend = next; } return { ok, er }; };
     await loadPlugs();
     if (plan.sub && Object.keys(plan.sub.so || {}).length && !inAct) {
@@ -4459,7 +4460,7 @@ function wDraw() {
     body = rows.length ? `<b class="wr-k">${esc(T.sum)}</b><ul class="wr-l">${rows.map(r => `<li><span class="tl-i"></span><span>${esc(r)}</span></li>`).join('')}</ul>${P.art ? `<p class="lbd-n">${esc(T.art)}</p>` : ''}<p class="lbd-n">${esc(T.note)}</p><div class="wr-acts"><button type="button" class="lb-run" data-wrgo>${esc(T.confirm)}</button><button type="button" class="lbd-btn" data-wrx>${esc(T.cancel)}</button></div>` : `<p>${esc(T.already)}</p><div class="wr-acts"><button type="button" class="lbd-btn" data-wrx>${esc(T.close)}</button></div>`;
   } else {
     const ic = s => s === 'ok' ? '✓' : s === 'fail' ? '✕' : s === 'part' ? '!' : '';
-    body = `<ul class="wr-l">${WR.steps.map(s => `<li class="${s.st}"><span class="tl-i">${ic(s.st)}</span><span>${esc(s.t)}${s.m ? `<small>${esc(s.m)}</small>` : ''}</span><small class="wr-s">${esc(s.st === 'run' ? T.run : s.st === 'wait' ? T.wait : s.st === 'ok' ? T.ok : s.st === 'part' ? (lang === 'pt' ? 'parcial' : 'partial') : T.fail)}</small></li>`).join('')}</ul>`
+    body = `<ul class="wr-l">${WR.steps.map(s => `<li class="${s.st}"><span class="tl-i">${ic(s.st)}</span><span>${esc(s.t)}${s.m ? `<small>${esc(s.m)}</small>` : ''}</span><small class="wr-s">${esc(s.st === 'run' ? T.run : s.st === 'wait' ? T.wait : s.st === 'ok' ? T.ok : s.st === 'part' ? (lang === 'pt' ? 'parcial' : 'partial') : T.fail)}</small></li>`).join('')}</ul>${WR.log?.length && WR.steps.some(s => s.st === 'fail' || s.st === 'part') ? `<details class="wr-log"><summary>${lang === 'pt' ? 'Detalhes técnicos (para mandar ao suporte)' : 'Technical details'}</summary><pre>${esc(WR.log.join('\n'))}</pre></details>` : ''}`
       + (WR.st === 'done' ? `<p class="wr-ok">${esc(T.done)}</p><div class="wr-acts"><button type="button" class="lbd-btn" data-wrx>${esc(T.close)}</button></div>` : '')
       + (WR.st === 'inact' ? `<p class="wr-warn">${esc(T.e[1671])} ${esc(T.inAct)}</p><div class="wr-acts">${WR.pending === P ? `<span class="wr-ok">${esc(T.laterOn)}</span>` : `<button type="button" class="lb-run" data-wrlater>${esc(T.later)}</button>`}<button type="button" class="lbd-btn" data-wrx>${esc(T.close)}</button></div>` : '');
   }
@@ -6960,10 +6961,11 @@ function siStatsHTML(x, det, sk) {
    problema (err): item sumido, fragmentos além do que os aspectos dão, dois exóticos, armadura de outra classe
    aviso (warn): mods que passam da energia da peça · melhoria (up): espaço de fragmento sobrando. Roda em segundo plano e guarda por assinatura. */
 var LDA; function lda() { return LDA || (LDA = { m: {}, busy: new Set(), f: null }); }
-function ldaInst() { const m = {}; const add = l => { for (const it of l || []) if (it.itemInstanceId) m[it.itemInstanceId] = it; }; add(profile?.profileInventory?.data?.items); for (const v of Object.values(profile?.characterInventories?.data || {})) add(v.items); for (const v of Object.values(profile?.characterEquipment?.data || {})) add(v.items); return m; }
+var LDA_SEEN = new Map();
+function ldaInst() { const m = {}; const add = l => { for (const it of l || []) if (it.itemInstanceId) { m[it.itemInstanceId] = it; LDA_SEEN.set(it.itemInstanceId, it); } }; add(profile?.profileInventory?.data?.items); for (const v of Object.values(profile?.characterInventories?.data || {})) add(v.items); for (const v of Object.values(profile?.characterEquipment?.data || {})) add(v.items); return m; }
 // sem cofre e inventários carregados (perfil chegando aos pedaços, ou parte que falhou depois de muitas ações) não dá para dizer que um item sumiu
 const ldaInvOk = () => !!(profile?.profileInventory?.data?.items && profile?.characterInventories?.data && profile?.characterEquipment?.data);
-function ldaGame(i) { const l = profile?.characterLoadouts?.data?.[charId]?.loadouts?.[i]; if (!l || !ldaInvOk()) return null; const all = ldaInst(); return ldaRun('g' + charId + ':' + i, (l.items || []).filter(x => x.itemInstanceId && x.itemInstanceId !== '0').map(x => ({ iid: x.itemInstanceId, h: all[x.itemInstanceId]?.itemHash || 0, plugs: (x.plugItemHashes || []).filter(h => h && h !== 2166136261), gone: !all[x.itemInstanceId] })), profile.characters?.data?.[charId]?.classType); }
+function ldaGame(i) { const l = profile?.characterLoadouts?.data?.[charId]?.loadouts?.[i]; if (!l || !ldaInvOk()) return null; const all = ldaInst(); return ldaRun('g' + charId + ':' + i, (l.items || []).filter(x => x.itemInstanceId && x.itemInstanceId !== '0').map(x => ({ iid: x.itemInstanceId, h: (all[x.itemInstanceId] || LDA_SEEN.get(x.itemInstanceId))?.itemHash || 0, plugs: (x.plugItemHashes || []).filter(h => h && h !== 2166136261), gone: !all[x.itemInstanceId] && !LDA_SEEN.has(x.itemInstanceId) })), profile.characters?.data?.[charId]?.classType); }
 function ldaSaved(x) { if (!ldaInvOk()) return null; const cid = x.cid, eq = x.p?.characterEquipment?.data?.[cid]?.items || [], so = x.p?.itemComponents?.sockets?.data || {}, all = ldaInst(); return ldaRun('s' + x.k, eq.filter(i => i.itemInstanceId).map(i => ({ iid: i.itemInstanceId, h: i.itemHash, plugs: (so[i.itemInstanceId]?.sockets || []).map(s => s.plugHash).filter(Boolean), gone: !all[i.itemInstanceId] && i.bucketHash !== ARTIFACT_BUCKET })), x.p?.characters?.data?.[cid]?.classType ?? profile?.characters?.data?.[cid]?.classType); }
 function ldaRun(key, kit, cls) {
   if (!RL.st) setTimeout(rlLoad); const A = lda(), sig = key + '|' + lang + '|' + (RL.sts ? 1 : 0) + '|' + JSON.stringify(kit.map(k => [k.iid, k.gone ? 1 : 0, k.plugs.length])); if (A.m[sig]) return A.m[sig];
