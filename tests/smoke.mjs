@@ -375,6 +375,12 @@ R.push(run('Gerenciamento › Armaduras (beta): repetidas, lista e grade', { pat
   if (process.env.SHOT5) await (await p.$('.tr-main')).screenshot({ path: process.env.SHOT5 });
   await p.evaluate(() => document.querySelector('[data-amv="grid"]')?.click()); await p.waitForTimeout(500);
   if (!(await p.$('.am-tl'))) fail.push('visão Grade não apareceu');
+  await p.evaluate(() => document.querySelector('[data-amby="b2"]')?.click()); await p.waitForTimeout(400); if (!(await p.$('[data-amby="b2"][aria-pressed="true"]'))) fail.push('troca para bônus de 2 peças não marcou');
+  await p.evaluate(() => document.querySelector('[data-amall="1"]')?.click()); await p.waitForTimeout(700);
+  const c = await p.$('.am-c[data-letip]'); if (!c) fail.push('Grade com Todos não mostrou conjuntos'); else { await c.hover(); await p.waitForTimeout(900); const tt = await p.evaluate(() => { const t = document.getElementById('letip'); return t && !t.hidden ? t.innerText : ''; }); if (!/2 peças/i.test(tt) || !/4 peças/i.test(tt)) fail.push('mouse em cima do conjunto não mostrou os bônus · ' + tt.slice(0, 80));  if (process.env.SHOT8) await p.screenshot({ path: process.env.SHOT8 }); }
+  if (process.env.SHOT7) await (await p.$('.tr-main')).screenshot({ path: process.env.SHOT7 });
+  await p.evaluate(() => document.querySelector('.gm-kind [data-vc="w"]')?.click()); await p.waitForTimeout(500); if (await p.$('.am')) fail.push('botão Gerenciamento de armas não saiu das armaduras');
+  if (!(await p.$('.gm-kind [data-vc^="a"]'))) fail.push('sem botão Gerenciamento de armaduras no topo');
   if (process.env.SHOT6) await (await p.$('.tr-main')).screenshot({ path: process.env.SHOT6 }); } }));
 R.push(run('/grade: sem login', { path: '/grade', auth: false, clicks: false }));
 const RES = await Promise.all(R.map(x => typeof x === 'boolean' ? { ok: x, msg: '' } : x));
