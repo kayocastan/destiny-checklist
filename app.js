@@ -1832,7 +1832,7 @@ function renderInner() {
   if (tab === 'obj' && have.a && member && LIVE.checked && !LIVE.on) loadSession();
   if ((tab === 'raid' || tab === 'dg' || tab === 'xm') && have.a && member) loadActHist();
   if (tab === 'xm') loadXmRec();
-  $('list').innerHTML = `<div class="panel">${tab === 'obj' ? clbNoticeHTML() + clrNoticeHTML() + newsHTML() + sessHTML() + todoHTML() + hjExtraHTML() : ''}${tab === 'prog' ? chalHTML() + (BETA || FX ? qpHTML() : '') : ''}${tab === 'cal' ? calHTML() : ''}${tab === 'pat' ? patHTML() : ''}${wkBar}${tsBar}${!secs.length && SCR[tab]?.ov ? `<p class="empty-msg">${lang === 'pt' ? 'Nada para mostrar aqui ainda. Os dados da Bungie desta parte não vieram ou ainda estão carregando; toque em Atualizar.' : 'Nothing to show here yet. Bungie did not send this part or it is still loading; tap Refresh.'}</p>` : ''}${secs.map(sec => {
+  $('list').innerHTML = `<div class="panel">${tab === 'obj' ? vfHTML() + clbNoticeHTML() + clrNoticeHTML() + newsHTML() + sessHTML() + todoHTML() + hjExtraHTML() : ''}${tab === 'prog' ? chalHTML() + (BETA || FX ? qpHTML() : '') : ''}${tab === 'cal' ? calHTML() : ''}${tab === 'pat' ? patHTML() : ''}${wkBar}${tsBar}${!secs.length && SCR[tab]?.ov ? `<p class="empty-msg">${lang === 'pt' ? 'Nada para mostrar aqui ainda. Os dados da Bungie desta parte não vieram ou ainda estão carregando; toque em Atualizar.' : 'Nothing to show here yet. Bungie did not send this part or it is still loading; tap Refresh.'}</p>` : ''}${secs.map(sec => {
     if (sec.html) return sec.id === 'vendors' ? vendorsHTML() : sec.id === 'goals' ? goalsHTML() : sec.id === 'post' ? postHTML() : sec.id === 'wishobj' ? wishObjHTML() : sec.id === 'focus' ? focusHTML() : sec.id === 'grank' ? grObjHTML() : '';
     if (FX && sec.id === 'week' && sec.items.length) return weekHTML(sec);
     if (sec.empty) return `<p class="empty-msg${/…$/.test(sec.note || '') ? ' wait' : ''}">${esc(sec.note)}</p>`;
@@ -5632,6 +5632,7 @@ function ivDraw() {
     const isWish = pd => wcols.some(c => c.some(o => (o.ic && pd?.ic === o.ic) || (o.n && wishKey(pd?.n || '') === wishKey(o.n))));
     if (wcols.length) { const m = wcols.filter(c => cols.some(o => c.some(w => (w.ic && o.d.ic === w.ic) || (w.n && wishKey(o.d.n) === wishKey(w.n))))).length; wishC = `<span class="wish-m${m === wcols.length ? ' full' : ''}">☆ ${esc(T.wish(m, wcols.length))}</span>`; }
     perks = cols.length ? (isW ? ivwTopHTML(x, det, rlL) + ivwColsHTML(x, det, cols, rlL, isWish) : `<span class="sea-k">${esc(T.perks)} · ${esc(T.perksN)}</span>`) + `<div class="ivd-perks"${isW ? ' hidden' : ''}>${cols.map(o => { const opts = [...new Set([o.s.plugHash, ...(det.rp[o.i] || []).map(p => p.plugItemHash)])].filter(h => det.en[h]); return `<div class="ivd-pc">${opts.map(h => { const pd = det.en[h], on = h === o.s.plugHash; return `<button type="button" class="ivd-p${on ? ' on' : ''}${isWish(pd) ? ' w' : ''}${on && INV.sock === o.i ? ' sel' : ''}" data-ivperk="${h}"${on ? ` data-ivsock="${o.i}"` : ''} title="${esc(pd.n)}" aria-label="${esc(pd.n)}">${pd.ic ? `<img src="${BNET}${pd.ic}" alt="">` : ''}${rec.has(h) ? '<i class="ivd-r" aria-hidden="true">✓</i>' : ''}</button>`; }).join('')}</div>`; }).join('')}</div>${(() => { if (isW) return ivwDescHTML(x, det, cols, isWish, rlL); const sel = INV.perk && det.en[INV.perk] ? [INV.perk] : [], miss = sel.filter(h => !(h in PDESC.m)); if (miss.length) setTimeout(() => pdescLoad(miss)); const cnt = {}; sel.forEach(h => cnt[h] = (cnt[h] || 0) + 1); return `<div class="ivd-pds">${[...new Set(sel)].map(h => { const pd = det.en[h], P = PDESC.m[h], tx = pdText(h, pd); return `<div class="ivd-pd on">${pd.ic ? `<img src="${BNET}${pd.ic}" alt="">` : '<i></i>'}<div><b>${esc(pd.n)}${cnt[h] > 1 ? ` ×${cnt[h]}` : ''}${P?.e ? ` <small class="ivd-en">${P.e}⚡</small>` : ''}</b>${P?.t ? `<small>${esc(P.t)}</small>` : ''}<span>${tx ? esc(tx) : !(h in PDESC.m) ? '…' : ''}</span>${isWish(pd) ? `<span class="w">☆ ${esc(wl ? T.wish(1, 1).replace(/ 1\/1$/, '') : '')}</span>` : ''}${isW && INV.pcol != null && det.so[INV.pcol] && det.so[INV.pcol].plugHash !== h ? `<div class="ivw-act"><button type="button" class="lb-run ivw-go" data-ivswap="${h}" data-ivcol="${INV.pcol}"${INV.busy ? ' disabled' : ''}>${lang === 'pt' ? 'Ativar esta vantagem' : 'Activate this perk'}</button><small>${lang === 'pt' ? 'troca no jogo, sem custo (a arma já tem essa opção)' : 'swaps in game for free'}</small></div>` : ''}${!isW && INV.sock != null && h === det.so[INV.sock]?.plugHash && /^enhancements\.(?!ghosts)/.test(pd.pc || '') && !INV.mp ? `<button type="button" class="lbd-btn pri ivd-mb" data-ivmod>${esc(mpt().swap)}</button>` : ''}</div></div>`; }).join('')}</div>${INV.mp ? mpHTML(x, det) : ''}`; })()}` : '';
+    if (isW && perks) perks += usoDetHTML(x); // Seu uso (beta), recolhido
     if (isW) { const RT = rlt(), g = rlGrade(x.iid, x.h), md = RT.mode[RL.mode === 'both' ? 'pve' : RL.mode], bestN = rlL.map(e => [e, e[0].filter(p => det.so.some(s => s.plugHash === p)).length / e[0].length]).sort((a, b) => b[1] - a[1])[0]?.[0]?.[2];
       const e2 = AP.av === 'ok' && !x.ex ? apEval(x) : null, tc = e2?.gc || '', tg = e2?.g || '', P2 = lang === 'pt'; if (!AP.av) setTimeout(() => apAvLoad());
       const TL = P2 ? { S: 'as duas vantagens principais recomendadas + cano e carregador (pode faltar 1)', A: 'as duas vantagens principais recomendadas', B: 'uma das vantagens principais recomendadas', C: 'nenhuma vantagem principal recomendada' } : { S: 'both recommended main perks + barrel and magazine (1 may be missing)', A: 'both recommended main perks', B: 'one recommended main perk', C: 'no recommended main perk' };
@@ -7747,7 +7748,7 @@ function gmTopHTML(V) {
   const nUp = GMX.up.size, nAl = GMX.al.size, nJ = GMX.jk.size, nD = GMX.dg.length;
   const card = (k, n, t, c) => `<button type="button" class="gm-st${c ? ' gm-' + c : ''}${(AP.gm || 'all') === k && k !== 'all' ? ' on' : ''}" data-gm="${k}"><b>${n}</b><span>${esc(t)}</span></button>`;
   return `<div class="gm-sum">${card('up', nUp, (P ? 'sobem de nota só ativando vantagens que já têm' : 'improve just by activating perks they have') + (nAl ? (P ? ` · +${nAl} ficam iguais ao roll recomendado` : ` · +${nAl} can match the recommended roll`) : ''), 'g')}${card('all', `${g.S || 0} S · ${g.A || 0} A`, P ? 'já estão boas' : 'already good')}${card('dup', nD, P ? `repetidas · ${nJ} ${nJ === 1 ? 'cópia sugerida' : 'cópias sugeridas'} como lixo` : `duplicates · ${nJ} suggested as junk`, 'y')}${card('all', g.C || 0, P ? 'em C (nenhuma principal recomendada)' : 'C (no recommended main perk)')}</div>
-  <div class="vl-seg gm-mode">${[['all', P ? 'Todas' : 'All'], ['up', (P ? 'Só com upgrade' : 'Upgrades only') + ` · ${nUp + nAl}`], ['dup', (P ? 'Repetidas' : 'Duplicates') + ` · ${nD}`]].map(([k, t]) => `<button type="button" data-gm="${k}" aria-pressed="${(AP.gm || 'all') === k}">${esc(t)}</button>`).join('')}</div>`;
+  <div class="vl-seg gm-mode">${[['all', P ? 'Todas' : 'All'], ['up', (P ? 'Só com upgrade' : 'Upgrades only') + ` · ${nUp + nAl}`], ['dup', (P ? 'Repetidas' : 'Duplicates') + ` · ${nD}`], ...(BETA ? [['uso', (P ? 'Uso (30 d)' : 'Usage (30 d)')]] : [])].map(([k, t]) => `<button type="button" data-gm="${k}" aria-pressed="${(AP.gm || 'all') === k}">${esc(t)}</button>`).join('')}</div>`;
 }
 function gmLkHTML(ws) {
   const P = lang === 'pt', LB = AP.lkb, toLock = ws.filter(x => { const e = apEval(x); return !x.lk && !e.est && (e.gc === 'S' || e.gc === 'A'); });
@@ -7767,6 +7768,7 @@ function gmBulkHTML() {
 function gmViewHTML(list) {
   const P = lang === 'pt', rk = g => 'SABC'.indexOf(g); if (RL.st !== 'ok' || AP.av !== 'ok') return '';
   AP.pick ||= new Set();
+  if (AP.gm === 'uso' && BETA) return usoListHTML(list);
   if (AP.gm === 'up') {
     const G = x => GMX.up.get(x.iid) || GMX.al.get(x.iid), xs = list.filter(x => G(x)).sort((a, b) => { const A = G(a), B = G(b); return (rk(B[0]) - rk(B[1])) - (rk(A[0]) - rk(A[1])) || rk(A[1]) - rk(B[1]) || ivName(a).localeCompare(ivName(b)); });
     for (const id of [...AP.pick]) if (!xs.some(x => x.iid === id)) AP.pick.delete(id);
@@ -8296,6 +8298,91 @@ function brkHTML(h, iid) {
   brkLoad(); const b = brkOf(h, iid); if (!b) return ''; const P = lang === 'pt', d = BRK.d?.[b.k] || {}, nm = (P ? ['', 'Antibarreira', 'Sobrecarga', 'Imparável'] : ['', 'Anti-Barrier', 'Overload', 'Unstoppable'])[b.k];
   const t = nm + (b.s === 'f' ? (P ? ` (pela armação: ${b.f})` : ` (from frame: ${b.f})`) : (P ? ' (da própria arma)' : ' (intrinsic)'));
   return `<span class="brk brk${b.k}" title="${esc(t)}" aria-label="${esc(t)}">${d.ic ? `<img src="${BNET}${d.ic}" alt="">` : `<i>${['', 'AB', 'SC', 'IM'][b.k]}</i>`}</span>`;
+}
+
+// Hoje › Cofre quase cheio: só aparece acima de 90% (630/700). Mostra o que dá para liberar e leva o lixo marcado para o personagem
+// (a Bungie não deixa desmontar pelo site; no personagem você desmonta em segundos).
+const VF_CAP = 700, VF_B = 138197802;
+function vfData() {
+  const vi = (profile?.profileInventory?.data?.items || []).filter(i => i.bucketHash === VF_B), n = vi.length; if (!n) return null;
+  const all = invAll(), vlt = all.filter(x => x.where === 'v'), rk = x => ({ S: 4, A: 3, B: 2, C: 1 }[x.slot < 3 && RL.st === 'ok' ? rlGrade(x.iid, x.h) : ''] || 0) * 1e4 + (x.pw || 0);
+  const junk = vlt.filter(x => tagOf(x.iid) === 'junk' && !x.lk);
+  const by = {}; for (const x of all) if (x.slot < 3) (by[x.h] ||= []).push(x);
+  const worse = Object.values(by).filter(g => g.length > 1).flatMap(g => g.sort((a, b) => rk(b) - rk(a)).slice(1)).filter(x => x.where === 'v' && !x.lk && !tagSafe(x.iid) && tagOf(x.iid) !== 'junk');
+  return { n, w: vi.filter(i => all.some(x => x.iid === i.itemInstanceId && x.slot < 3)).length, a: vi.filter(i => all.some(x => x.iid === i.itemInstanceId && x.slot >= 3)).length, junk, worse };
+}
+function vfHTML() {
+  if (!member || !profile) return ''; const v = vfData(); if (!v || v.n < VF_CAP * 0.9) return '';
+  try { if (LS.get('dc-vf-off', 0) > Date.now()) return ''; } catch {}
+  const P = lang === 'pt', cls = u().classes[profile.characters?.data?.[charId]?.classType] || '', pct = Math.min(100, v.n / VF_CAP * 100), mv = vfMoveList(v.junk);
+  const row = (n, c, t, s) => `<div class="vf-r"><b style="color:${c}">${n}</b><div><span>${esc(t)}</span><small>${esc(s)}</small></div></div>`;
+  return `<section class="vf" aria-label="${P ? 'Cofre quase cheio' : 'Vault almost full'}"><div class="vf-h"><h3>${P ? 'Cofre quase cheio' : 'Vault almost full'}</h3><span class="vf-n">${v.n} / ${VF_CAP}</span><button type="button" class="vf-x" data-vfoff title="${P ? 'Esconder por 7 dias' : 'Hide for 7 days'}" aria-label="${P ? 'Esconder por 7 dias' : 'Hide for 7 days'}">✕</button></div>
+    <div class="vf-p"><i style="width:${pct.toFixed(1)}%"></i></div><small class="vf-s">${P ? `faltam ${Math.max(0, VF_CAP - v.n)} espaços · armas ${v.w} · armaduras ${v.a} · outros ${v.n - v.w - v.a}` : `${Math.max(0, VF_CAP - v.n)} free · weapons ${v.w} · armor ${v.a} · other ${v.n - v.w - v.a}`}</small>
+    ${row(v.junk.length, '#ff8a7a', P ? 'Marcados como lixo' : 'Tagged as junk', P ? 'você mesmo marcou; podem sair já' : 'you tagged them; they can go now')}
+    ${row(v.worse.length, '#f2d36b', P ? 'Armas repetidas piores' : 'Worse duplicate weapons', P ? 'mesma arma, roll de nota mais baixa ou menos poder' : 'same weapon, lower grade or power')}
+    <div class="vf-a">${lbAllowed() ? `<button type="button" class="lbd-btn" data-lcopen>${P ? 'Abrir Limpar cofre (armas, armaduras e lixo)' : 'Open vault cleanup'} ↗</button>` : ''}${wOk() && mv.length ? `<button type="button" class="lb-run" data-vfmove>${P ? `Levar ${mv.length} do lixo para o ${cls}` : `Move ${mv.length} junk to ${cls}`}</button>` : ''}</div>
+    <small class="vf-s">${P ? 'A Bungie não deixa desmontar pelo site: o botão leva o lixo para o personagem, e lá você desmonta em segundos.' : 'Bungie does not allow dismantling from the site: the button moves junk to your character to dismantle there.'}</small></section>`;
+}
+// cabe no personagem: 9 por espaço (armas e armaduras), descontando o que já está lá
+function vfMoveList(junk) {
+  const inv = profile.characterInventories?.data?.[charId]?.items || [], used = {}; for (const i of inv) used[i.bucketHash] = (used[i.bucketHash] || 0) + 1;
+  const ct = profile.characters?.data?.[charId]?.classType, out = [];
+  for (const x of junk) { const b = x.slot < 3 ? WEAPON_B[x.slot] : ARMOR_B[x.slot - 3]; if (x.slot >= 3 && x.cls !== 3 && x.cls !== ct) continue; if ((used[b] || 0) >= 9) continue; used[b] = (used[b] || 0) + 1; out.push({ id: x.iid, h: x.h, b }); }
+  return out;
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-vfoff]')) { try { LS.set('dc-vf-off', Date.now() + 7 * 864e5); } catch {} render(); return; }
+  if (e.target.closest('[data-vfmove]')) { const v = vfData(); if (!v) return; const it = vfMoveList(v.junk); if (it.length) wOpen({ cid: charId, name: lang === 'pt' ? 'Levar lixo para o personagem' : 'Move junk to character', items: it, sub: null, mods: {}, only: true }); }
+});
+
+// Suas armas em números (beta): baixas e precisão de cada arma nos últimos 30 dias, tiradas das suas partidas (relatórios PGCR).
+// Só carrega quando a pessoa abre "Seu uso" ou escolhe "Uso" no Gerenciamento. Relatório é imutável: fica guardado no aparelho.
+var USO = { st: '', m: null, at: 0, n: 0, tot: 0 };
+const USO_GRP = [[4, ['Incursões', 'Raids']], [82, ['Masmorras', 'Dungeons']], [46, ['Ataques / GM', 'Strikes / GM']], [18, ['Ataques / GM', 'Strikes / GM']], [5, ['Crisol', 'Crucible']], [63, ['Gambit', 'Gambit']]];
+const usoGrp = modes => { for (const [m, n] of USO_GRP) if ((modes || []).includes(m)) return n[lang === 'pt' ? 0 : 1]; return lang === 'pt' ? 'Outras' : 'Other'; };
+async function usoLoad() {
+  if (USO.st === 'run' || !member || !profile) return; if (USO.st === 'ok' && Date.now() - USO.at < 6e5) return;
+  USO.st = 'run'; USO.n = 0; USO.tot = 0; usoDraw();
+  try {
+    const since = Date.now() - 30 * 864e5, cids = Object.keys(profile.characters?.data || {}), acts = [];
+    for (const cid of cids) for (let pg = 0; pg < 6; pg++) {
+      const r = await bungie(`/Destiny2/${member.type}/Account/${member.id}/Character/${cid}/Stats/Activities/?mode=0&count=50&page=${pg}`).catch(() => null), l = r?.activities || [];
+      let old = false; for (const a of l) { const t = Date.parse(a.period); if (t < since) { old = true; break; } acts.push({ id: a.activityDetails?.instanceId, cid, t, g: usoGrp(a.activityDetails?.modes) }); }
+      if (old || l.length < 50) break;
+    }
+    const cache = (await idbGet('uso1')) || {}, need = acts.filter(a => a.id && !cache[a.id]).slice(0, 150); USO.tot = need.length; usoDraw();
+    await pool(need, async a => { try { const r = await bungie(`/Destiny2/Stats/PostGameCarnageReport/${a.id}/`, false); const e = (r?.entries || []).find(x => x.characterId === a.cid), w = {};
+      for (const x of e?.extended?.weapons || []) w[x.referenceId] = [x.values?.uniqueWeaponKills?.basic?.value || 0, x.values?.uniqueWeaponPrecisionKills?.basic?.value || 0];
+      cache[a.id] = { t: a.t, g: a.g, w }; } catch { /* tenta de novo na próxima */ } USO.n++; if (USO.n % 10 === 0) usoDraw(); }, 6);
+    for (const k of Object.keys(cache)) if (cache[k].t < since - 5 * 864e5) delete cache[k]; // guarda só o que ainda serve
+    idbSet('uso1', cache);
+    const m = {}; for (const a of acts) { const c = cache[a.id]; if (!c) continue; for (const [h, [k, pk]] of Object.entries(c.w)) { const o = (m[h] ||= { k: 0, p: 0, n: 0, last: 0, g: {} }); o.k += k; o.p += pk; o.n++; o.last = Math.max(o.last, a.t); o.g[a.g] = (o.g[a.g] || 0) + k; } }
+    USO.m = m; USO.st = 'ok'; USO.at = Date.now();
+  } catch { USO.st = 'err'; }
+  usoDraw();
+}
+function usoDraw() { if ($('ivdlg')?.open) ivDraw(); if (tab === 'vlt' && AP.gm === 'uso') render(); }
+function usoAgo(t) { const P = lang === 'pt', d = Math.floor((Date.now() - t) / 864e5); return d <= 0 ? (P ? 'hoje' : 'today') : P ? `há ${d} d` : `${d}d ago`; }
+// tela da arma: seção recolhida
+function usoDetHTML(x) {
+  if (!BETA || !x || x.slot > 2) return ''; const P = lang === 'pt', open = !!INV.uso;
+  let body = '';
+  if (open) { if (USO.st !== 'ok') { if (USO.st !== 'run' && USO.st !== 'err') setTimeout(usoLoad); body = USO.st === 'err' ? `<p class="lbd-n">${P ? 'A Bungie não respondeu. Feche e abra de novo.' : 'Bungie did not answer. Try again.'}</p>` : `<p class="wait">${P ? `Lendo suas partidas dos últimos 30 dias… ${USO.tot ? `${USO.n}/${USO.tot}` : ''}` : `Reading your last 30 days… ${USO.tot ? `${USO.n}/${USO.tot}` : ''}`}</p>`; }
+    else { const o = USO.m?.[x.h]; if (!o || !o.k) body = `<p class="lbd-n">${P ? 'Sem baixas com esta arma nos últimos 30 dias.' : 'No kills with this weapon in the last 30 days.'}</p>`;
+      else { const g = Object.entries(o.g).sort((a, b) => b[1] - a[1]).slice(0, 3), mx = g[0]?.[1] || 1;
+        body = `<div class="ivu-k"><div><b>${o.k.toLocaleString(P ? 'pt-BR' : 'en-US')}</b><small>${P ? 'baixas' : 'kills'}</small></div><div><b>${Math.round(o.p / o.k * 100)}%</b><small>${P ? 'de precisão' : 'precision'}</small></div><div><b>${o.n}</b><small>${P ? 'partidas' : 'matches'}</small></div><div><b>${usoAgo(o.last)}</b><small>${P ? 'último uso' : 'last used'}</small></div></div>
+          <span class="ivu-h">${P ? 'Onde mais rendeu' : 'Where it worked best'}</span>${g.map(([n, k]) => `<div class="ivu-a"><span>${esc(n)}</span><i style="width:${Math.max(6, k / mx * 100)}%"></i><b>${k}</b></div>`).join('')}
+          <small class="lbd-n">${P ? 'Conta as cópias com o mesmo nome juntas (a Bungie informa por arma, não por cópia).' : 'Copies of the same weapon are counted together.'}</small>`; } } }
+  return `<details class="ivu"${open ? ' open' : ''}><summary data-ivuso>📊 ${P ? 'Seu uso · últimos 30 dias' : 'Your usage · last 30 days'} <small class="lb-beta">beta</small></summary>${open ? `<div class="ivu-b">${body}</div>` : ''}</details>`;
+}
+document.addEventListener('click', e => { const s = e.target.closest('[data-ivuso]'); if (!s) return; e.preventDefault(); INV.uso = !INV.uso; if (INV.uso) usoLoad(); ivDraw(); });
+// Gerenciamento › Uso
+function usoListHTML(list) {
+  const P = lang === 'pt'; if (USO.st !== 'ok') { if (USO.st !== 'run' && USO.st !== 'err') setTimeout(usoLoad); return `<div class="tr-box"><p class="wait">${USO.st === 'err' ? (P ? 'A Bungie não respondeu.' : 'Bungie did not answer.') : (P ? `Lendo suas partidas dos últimos 30 dias… ${USO.tot ? `${USO.n}/${USO.tot}` : ''}` : 'Reading your last 30 days…')}</p></div>`; }
+  const xs = list.filter(x => x.slot < 3).map(x => ({ x, o: USO.m?.[x.h] || { k: 0, p: 0 } })).sort((a, b) => b.o.k - a.o.k || ivName(a.x).localeCompare(ivName(b.x)));
+  return `<div class="tr-box"><div class="gmu gmu-h"><span></span><span>${P ? 'Arma' : 'Weapon'}</span><span>${P ? 'Baixas' : 'Kills'}</span><span>${P ? 'Prec.' : 'Prec.'}</span><span>${P ? 'Nota' : 'Grade'}</span></div>${xs.map(({ x, o }) => { const d = INVD[x.h] || {}, g = rlGrade(x.iid, x.h) || '';
+    return `<button type="button" class="gmu" data-iv="${x.iid}">${d.ic ? `<img src="${BNET}${d.ic}" alt="" loading="lazy">` : '<span></span>'}<span><b>${esc(ivName(x))}</b>${o.k ? '' : ` <i class="gmu-0">${P ? 'sem uso' : 'unused'}</i>`}<small>${esc([d.tl, gmLoc(x)].filter(Boolean).join(' · '))}</small></span><span class="v">${o.k ? o.k.toLocaleString(P ? 'pt-BR' : 'en-US') : '0'}</span><span class="v">${o.k ? Math.round(o.p / o.k * 100) + '%' : '—'}</span><span class="v g${g}">${g && g !== 'n' ? g : '—'}</span></button>`; }).join('')}
+    <small class="lbd-n">${P ? 'Últimos 30 dias, das suas partidas. Cópias da mesma arma contam juntas.' : 'Last 30 days. Copies of the same weapon are counted together.'}</small></div>`;
 }
 
 // deslizar para o lado na lista troca de subaba; puxar para baixo no topo atualiza (só toque, só /beta)

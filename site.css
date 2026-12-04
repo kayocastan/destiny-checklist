@@ -3298,3 +3298,26 @@ dialog.wr.le{width:min(720px,calc(100vw - 24px))}
 .brk1 i{background:#8fd1ff}.brk2 i{background:#7fe0d0}.brk3 i{background:#f2a65a}
 .ldc-brk{display:inline-flex;gap:4px;margin-left:8px;vertical-align:-2px}.ldc-brk .brk{margin-left:0;width:20px;height:20px}
 .wr-log{margin-top:10px;font-size:12px;color:var(--muted)}.wr-log pre{white-space:pre-wrap;word-break:break-all;max-height:220px;overflow:auto;background:color-mix(in srgb,var(--fg) 5%,transparent);padding:8px;border-radius:8px;font:500 11px/1.4 var(--mono);user-select:all}
+/* Hoje › cofre quase cheio */
+.vf{border:1px solid rgba(242,211,107,.6);background:linear-gradient(90deg,rgba(242,211,107,.10),transparent 65%),var(--surface);border-radius:14px;padding:14px 16px;margin-bottom:14px;display:grid;gap:8px}
+.vf-h{display:flex;align-items:center;gap:10px}.vf-h h3{margin:0;font-size:20px;flex:1}.vf-n{font:500 13px var(--mono);color:var(--muted)}
+.vf-x{all:unset;cursor:pointer;color:var(--muted);padding:2px 6px;border-radius:6px}.vf-x:hover{color:var(--fg)}
+.vf-p{height:9px;border-radius:99px;background:color-mix(in srgb,var(--fg) 12%,transparent);overflow:hidden}.vf-p i{display:block;height:100%;background:linear-gradient(90deg,#f2d36b,#ff8a7a)}
+.vf-s{color:var(--muted);font-size:12.5px}
+.vf-r{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.vf-r>b{font:700 22px/1 var(--display);text-align:center}.vf-r span{font-weight:600}.vf-r small{display:block;color:var(--muted);font-size:12.5px}
+.vf-a{display:flex;flex-wrap:wrap;gap:8px;padding-top:4px}
+/* Suas armas em números (beta) */
+.ivu{border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--fg) 3%,transparent);margin:12px 0}
+.ivu>summary{cursor:pointer;padding:10px 14px;font-weight:600;list-style:none}.ivu>summary::-webkit-details-marker{display:none}
+.ivu-b{padding:0 14px 14px;display:grid;gap:8px}
+.ivu-k{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.ivu-k div{background:color-mix(in srgb,var(--fg) 5%,transparent);border-radius:9px;padding:8px 10px}.ivu-k b{display:block;font:700 22px/1 var(--display)}.ivu-k small{color:var(--muted);font-size:11.5px}
+.ivu-h{font:500 10.5px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.ivu-a{display:grid;grid-template-columns:minmax(0,1fr) 140px 48px;gap:8px;align-items:center;font-size:13px}.ivu-a i{display:block;height:8px;border-radius:99px;background:var(--acc)}.ivu-a b{font:500 12px var(--mono);text-align:right;color:var(--muted)}
+.gmu{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:40px minmax(0,1fr) 80px 60px 50px;gap:10px;align-items:center;width:100%;padding:6px 8px;border-radius:10px;font-size:13px}
+.gmu:nth-child(even){background:color-mix(in srgb,var(--fg) 3%,transparent)}.gmu:hover{background:color-mix(in srgb,var(--fg) 7%,transparent)}
+.gmu img{width:40px;height:40px;border-radius:6px}.gmu small{display:block;color:var(--muted);font-size:12px}.gmu .v{font:500 13px var(--mono);text-align:right}
+.gmu-h{cursor:default;font:500 10.5px var(--mono);color:var(--muted);text-transform:uppercase}.gmu-h:hover{background:none}.gmu-h span:nth-child(n+3){text-align:right}
+.gmu-0{font:500 10.5px var(--mono);font-style:normal;color:#ff8a7a;border:1px solid rgba(255,138,122,.5);border-radius:5px;padding:0 5px}
+.gmu .gS{color:#7fe08f}.gmu .gA{color:#9fe7aa}.gmu .gB{color:#f2d36b}
+@media (max-width:560px){.gmu{grid-template-columns:34px minmax(0,1fr) 60px 44px 34px;gap:6px}.ivu-k{grid-template-columns:repeat(2,1fr)}}
