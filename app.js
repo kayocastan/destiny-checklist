@@ -8360,31 +8360,28 @@ function amHTML(cur) {
   const tg = LS.get('dc-tags', {}), dup = D.rows.filter(r => r.v === 'j'), low = D.rows.filter(r => r.low && r.v !== 'j'), ldN = D.rows.filter(r => r.ld).length;
   const tile = (n, t, c, k) => `<button type="button" class="am-t${c ? ' ' + c : ''}${AM.f === k ? ' on' : ''}" data-amf="${k}"><b>${n}</b><small>${esc(t)}</small></button>`;
   const head = `<div class="am-hd"><div class="vl-seg">${[0, 1, 2].map(c => `<button type="button" data-vc="a${c}" aria-pressed="${c === cls}">${esc(W.classes[c])}</button>`).join('')}</div><div class="vl-seg">${[['list', P ? 'Lista' : 'List'], ['grid', P ? 'Grade' : 'Grid']].map(([k, t]) => `<button type="button" data-amv="${k}" aria-pressed="${AM.vw === k}">${t}</button>`).join('')}</div><small class="lb-beta">beta</small></div>
-    <div class="am-ts">${tile(D.rows.length, P ? `peças do ${W.classes[cls]}` : `${W.classes[cls]} pieces`, '', 'all')}${tile(dup.length, P ? 'repetidas que sobram (mesmo conjunto e espaço)' : 'spare duplicates (same set and slot)', 'w', 'dup')}${tile(low.length + dup.filter(r => r.low).length, P ? 'tier 1–2 que perdem para outra sua' : 'tier 1–2 beaten by another', 'r', 'low')}${tile(ldN, P ? 'em loadouts do jogo (protegidas)' : 'in game loadouts (protected)', 'o', 'ld')}</div>`;
+    <div class="am-ts">${tile(D.rows.length, P ? `peças do ${W.classes[cls]}` : `${W.classes[cls]} pieces`, '', 'all')}${tile(Object.values(D.gs).filter(g => g.length > 1).length, P ? 'repetidas (mesmo conjunto e espaço)' : 'duplicates (same set and slot)', 'w', 'dup')}${tile(low.length + dup.filter(r => r.low).length, P ? 'tier 1–2 que perdem para outra sua' : 'tier 1–2 beaten by another', 'r', 'low')}${tile(ldN, P ? 'em loadouts do jogo (protegidas)' : 'in game loadouts (protected)', 'o', 'ld')}</div>`;
   const body = AM.vw === 'grid' ? amGridHTML(D, cls) : amListHTML(D, tg);
-  const pend = [...dup, ...low].filter(r => tg[r.x.iid] !== 'junk'), keep = D.rows.filter(r => r.v === 'k' && !r.x.lk && (r.tier >= 4 || r.exo));
-  const bar = AM.vw === 'list' && (pend.length || keep.length) ? `<div class="am-bar"><span><b>${P ? 'Em massa' : 'Bulk'}:</b> ${P ? 'travar as boas que ficam (T4, T5 e exóticas) e marcar o resto como lixo. O site não desmonta: a Bungie não deixa.' : 'lock the keepers and tag the rest as junk. The site cannot dismantle.'}</span><span class="am-ba">${keep.length ? `<button type="button" class="lb-run am-gd" data-amlock>${P ? `Travar ${keep.length} boas` : `Lock ${keep.length} keepers`}</button>` : ''}${pend.length ? `<button type="button" class="lbd-btn am-rd" data-amjunk>${P ? `Marcar ${pend.length} como lixo` : `Tag ${pend.length} as junk`}</button>` : ''}</span></div>` : '';
+  const pend = [...dup, ...low].filter(r => tg[r.x.iid] !== 'junk'), keep = D.rows.filter(r => !r.x.lk && (r.tier >= 4 || r.exo) && tg[r.x.iid] !== 'junk');
+  const bar = AM.vw === 'list' && keep.length ? `<div class="am-bar"><span><b>${P ? 'Em massa' : 'Bulk'}:</b> ${P ? 'travar as T4, T5 e exóticas que ainda estão destravadas.' : 'lock the unlocked T4, T5 and exotics.'}</span><span class="am-ba">${keep.length ? `<button type="button" class="lb-run am-gd" data-amlock>${P ? `Travar ${keep.length} boas` : `Lock ${keep.length} keepers`}</button>` : ''}</span></div>` : '';
   return `<div class="tr-box am">${head}${lkbHTML()}${body}${bar}</div>`;
 }
-function amVerdict(r, tg) { const P = lang === 'pt';
-  if (r.ld) return `<span class="am-v l">${P ? 'Em loadout' : 'In loadout'}</span>`;
-  if (tg[r.x.iid] === 'junk') return `<span class="am-v j on">${P ? 'Lixo ✓' : 'Junk ✓'}</span>`;
-  if (r.v === 'k') return `<span class="am-v k">${P ? 'Manter' : 'Keep'}${r.why ? ` (${esc(r.why)})` : ''}</span>`;
-  if (r.v === 'j' || r.low) return `<span class="am-v j">${P ? 'Lixo?' : 'Junk?'}</span>`;
-  return `<span class="am-v">${r.x.lk ? '🔒' : ''}</span>`; }
-function amRow(r, tg) { const d = INVD[r.x.h] || {}, mx = Math.max(...r.st), hi = i => r.wi ? r.wi.includes(i) : r.top && r.st[i] === mx && mx >= 20;
-  return `<button type="button" class="am-r" data-iv="${r.x.iid}">${d.ic ? `<img src="${BNET}${d.ic}" alt="" loading="lazy"${r.exo ? ' class="x"' : ''}>` : '<span></span>'}<span class="am-n"><b>${esc(d.n || '…')}</b><small>${r.tier ? `<i class="am-tier t${r.tier}">T${r.tier}</i>` : ''}${esc(['✦ ' + (r.x.pw || ''), gmLoc(r.x)].join(' · '))}${r.x.lk ? ' · 🔒' : ''}</small></span>${r.st.map((v, i) => `<span class="am-s${hi(i) ? ' hi' : ''}">${v || '–'}</span>`).join('')}<span class="am-tot">${r.tot}</span>${amVerdict(r, tg)}</button>`; }
+function amVerdict(r, tg, SN) { // os dois maiores atributos da peça (sem sugerir lixo)
+  const top = r.st.map((v, i) => [v, i]).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0]).slice(0, 2);
+  return `<span class="am-v t">${top.map(([v, i]) => `<b>${v}</b> ${esc(SN[i])}`).join('<br>') || '–'}</span>`; }
+function amRow(r, tg, SN) { const d = INVD[r.x.h] || {}, mx = Math.max(...r.st), hi = i => r.st[i] === mx && mx >= 20, P = lang === 'pt';
+  return `<button type="button" class="am-r" data-iv="${r.x.iid}">${d.ic ? `<img src="${BNET}${d.ic}" alt="" loading="lazy"${r.exo ? ' class="x"' : ''}>` : '<span></span>'}<span class="am-n"><b>${esc(d.n || '…')}</b><small>${r.tier ? `<i class="am-tier t${r.tier}">T${r.tier}</i>` : ''}${esc(['✦ ' + (r.x.pw || ''), gmLoc(r.x)].join(' · '))}${r.x.lk ? ' · 🔒' : ''}${r.ld ? ` · <i class="am-ld">${P ? 'em loadout' : 'in loadout'}</i>` : ''}${tg[r.x.iid] === 'junk' ? ` · <i class="am-jk">${P ? 'lixo' : 'junk'}</i>` : ''}</small></span>${r.st.map((v, i) => `<span class="am-s${hi(i) ? ' hi' : ''}">${v || '–'}</span>`).join('')}<span class="am-tot">${r.tot}</span>${amVerdict(r, tg, SN)}</button>`; }
 function amListHTML(D, tg) {
   const P = lang === 'pt', setN = s => clbSetName(s, lang) || clbSetName(s, 'en'), SL = P ? ['Elmo', 'Manoplas', 'Peito', 'Pernas', 'Item de classe'] : ['Helmet', 'Arms', 'Chest', 'Legs', 'Class item'];
   let gs = Object.entries(D.gs);
-  if (AM.f === 'dup') gs = gs.filter(([, g]) => g.length > 1 && g.some(r => r.v === 'j'));
+  if (AM.f === 'dup') gs = gs.filter(([, g]) => g.length > 1);
   else if (AM.f === 'low') gs = gs.filter(([, g]) => g.some(r => r.low));
   else if (AM.f === 'ld') gs = gs.filter(([, g]) => g.some(r => r.ld));
-  if (!gs.length) return `<p class="empty-msg">${AM.f === 'dup' ? (P ? 'Nenhuma armadura repetida sobrando. 👍' : 'No spare duplicates. 👍') : (P ? 'Nada aqui.' : 'Nothing here.')}</p>`;
+  if (!gs.length) return `<p class="empty-msg">${AM.f === 'dup' ? (P ? 'Nenhuma armadura repetida. 👍' : 'No duplicates. 👍') : (P ? 'Nada aqui.' : 'Nothing here.')}</p>`;
   gs.sort((a, b) => b[1].length - a[1].length || (a[1][0].x.slot - b[1][0].x.slot));
   for (const [, g] of gs) if (g[0].set && !clbSetName(g[0].set, lang)) setDef(g[0].set, lang).then(() => { if (tab === 'vlt') render(); }).catch(() => {});
-  const hd = `<div class="am-r am-h"><span></span><span>${P ? 'Peça' : 'Piece'}</span>${D.SN.map(n => `<span title="${esc(n)}">${esc(n.slice(0, 4))}</span>`).join('')}<span>Total</span><span>${P ? 'Sugestão' : 'Suggestion'}</span></div>`;
-  return `<div class="am-l">${hd}${gs.slice(0, 80).map(([k, g]) => `<div class="am-g"><span class="am-gh">${esc(g[0].exo ? (INVD[g[0].x.h]?.n || '') : g[0].set ? setN(g[0].set) || '…' : (INVD[g[0].x.h]?.n || ''))} · ${esc(SL[g[0].x.slot - 3] || '')} (${g.length})</span>${(AM.f === 'low' ? g.filter(r => r.low || r.v === 'k') : g).map(r => amRow(r, tg)).join('')}</div>`).join('')}</div>`;
+  const hd = `<div class="am-r am-h"><span></span><span>${P ? 'Peça' : 'Piece'}</span>${D.SN.map(n => `<span title="${esc(n)}">${esc(n.slice(0, 4))}</span>`).join('')}<span>Total</span><span>${P ? 'Maiores' : 'Top stats'}</span></div>`;
+  return `<div class="am-l">${hd}${gs.slice(0, 80).map(([k, g]) => `<div class="am-g"><span class="am-gh">${esc(g[0].exo ? (INVD[g[0].x.h]?.n || '') : g[0].set ? setN(g[0].set) || '…' : (INVD[g[0].x.h]?.n || ''))} · ${esc(SL[g[0].x.slot - 3] || '')} (${g.length})</span>${(AM.f === 'low' ? g.filter(r => r.low || r.v === 'k') : g).map(r => amRow(r, tg, D.SN)).join('')}</div>`).join('')}</div>`;
 }
 function amGridHTML(D, cls) {
   const P = lang === 'pt', by = {}; for (const r of D.rows) if (r.set && !r.exo) (by[r.set] ||= []).push(r);
@@ -8405,7 +8402,7 @@ document.addEventListener('click', e => {
   if ((b = t.closest('[data-amall]'))) { AM.all = b.dataset.amall === '1'; render(); return; }
   if ((b = t.closest('[data-amset]'))) { INV.q = clbSetName(b.dataset.amset, lang) || ''; AM.vw = 'list'; AM.f = 'all'; render(); return; }
   if (t.closest('[data-amjunk]')) { const cur = INV.vc, cls = /^a\d$/.test(cur) ? +cur[1] : profile.characters?.data?.[charId]?.classType, D = amData(cls), m = LS.get('dc-tags', {}); for (const r of D.rows) if ((r.v === 'j' || r.low) && !m[r.x.iid]) m[r.x.iid] = 'junk'; LS.set('dc-tags', m); render(); return; }
-  if (t.closest('[data-amlock]')) { const cur = INV.vc, cls = /^a\d$/.test(cur) ? +cur[1] : profile.characters?.data?.[charId]?.classType, D = amData(cls); LKB.ids = D.rows.filter(r => r.v === 'k' && !r.x.lk && (r.tier >= 4 || r.exo)).map(r => r.x.iid); LKB.st = LKB.ids.length ? 'ask' : ''; render(); }
+  if (t.closest('[data-amlock]')) { const cur = INV.vc, cls = /^a\d$/.test(cur) ? +cur[1] : profile.characters?.data?.[charId]?.classType, D = amData(cls); const tg = LS.get('dc-tags', {}); LKB.ids = D.rows.filter(r => !r.x.lk && (r.tier >= 4 || r.exo) && tg[r.x.iid] !== 'junk').map(r => r.x.iid); LKB.st = LKB.ids.length ? 'ask' : ''; render(); }
 });
 
 // cartão do conjunto na Grade: bônus de 2 e 4 peças (nome e texto da Bungie no idioma do site; nota e números da tier list)

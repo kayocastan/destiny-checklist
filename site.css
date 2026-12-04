@@ -3353,3 +3353,5 @@ div.am-c{cursor:default;opacity:.7}.am-c.has{border-color:color-mix(in srgb,#3cc
 .gm-kind button{display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 12px;border-radius:10px;border:1px solid var(--line,rgba(255,255,255,.1));background:rgba(255,255,255,.03);color:var(--muted);font-weight:600;font-size:14px;cursor:pointer}
 .gm-kind button[aria-pressed="true"]{color:var(--fg);border-color:rgba(111,211,255,.55);background:rgba(111,211,255,.1)}
 .gm-kind button:hover{color:var(--fg)}
+.am-v.t{background:none;text-align:left;font:500 11.5px var(--body);color:var(--muted);line-height:1.35}.am-v.t b{font:700 12px var(--mono);color:var(--fg);display:inline-block;min-width:20px}
+.am-ld{font-style:normal;color:var(--acc)}.am-jk{font-style:normal;color:#e5705f}
