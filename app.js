@@ -523,6 +523,8 @@ async function loadLoadouts(my, quiet) {
   if (!quiet) { build(); render(); }
 }
 /* Identidade do personagem: subclasse e exóticos equipados (cor de destaque = elemento da subclasse) */
+// elemento da subclasse: a Bungie não marca o dano na Prismática (hudDamageType 0), então reconhece pelo nome
+const subEl = (d, en) => ELEMENTS[d?.dt] || (/prism/i.test(en || d?.n || '') ? 'prismatic' : '');
 const SUB_BUCKET = 3284755031, GEAR_BUCKETS = [3284755031, 1498876634, 2465295065, 953998645, 3448274439, 3551918588, 14239492, 20886954, 1585787867];
 const ELEMENTS = { 1: 'prismatic', 2: 'arc', 3: 'solar', 4: 'void', 6: 'stasis', 7: 'strand' };
 const BNET = 'https://www.bungie.net';
@@ -1271,7 +1273,8 @@ function loadStats() {
   if (STATD && STATD.lang === lang) return; if (statLoading) return;
   statLoading = entities('DestinyStatDefinition', STAT_ORDER, lang).then(d => { STATD = { lang, d }; statLoading = null; if (buildOpen) renderBuild(); if ($('finddlg').open) renderFind(); if ($('lbdlg')?.open) lbDraw(); renderLive(); }).catch(() => { statLoading = null; });
 }
-const statsOf = C => { if (!C?.p || C.p.ld) return null; const st = C.p.characters?.data?.[C.cid]?.stats; return st && STAT_ORDER.some(h => st[h] != null) ? st : null; };
+// loadout do jogo: os atributos do personagem são os de agora, não os do loadout; usa os calculados (buildStats) quando houver
+const statsOf = C => { if (!C?.p) return null; if (C.p.ld) return C.stx || null; const st = C.p.characters?.data?.[C.cid]?.stats; return st && STAT_ORDER.some(h => st[h] != null) ? st : null; };
 function statsHTML(C) {
   const st = statsOf(C); if (!st) return ''; loadStats(); const D = STATD?.d || {}, U = u();
   const cell = h => { const v = st[h] || 0, d = D[h] || {}, cls = v > 100 ? ' hi' : v < 30 ? ' lo' : ''; return `<span class="b-sc${cls}" title="${esc(d.n || '')}">${d.ic ? `<img src="${BNET}${d.ic}" alt="">` : ''}<b>${v}</b><i><u style="width:${Math.min(100, v / 2)}%"></u></i></span>`; };
@@ -1307,7 +1310,7 @@ async function buildShareCanvas(C, S = 1, MAXH = 4400) {
   const eq = (C.p.characterEquipment?.data?.[C.cid]?.items || []).filter(i => GEAR_BUCKETS.includes(i.bucketHash)).sort((a, b) => GEAR_BUCKETS.indexOf(a.bucketHash) - GEAR_BUCKETS.indexOf(b.bucketHash));
   const inst = C.p.itemComponents?.instances?.data || {}, sk = C.p.itemComponents?.sockets?.data || {};
   const def = h => B.loc[h] || B.en[h] || {};
-  const subI = eq.find(i => i.bucketHash === SUB_BUCKET), [acc, acc2] = ELEMENT_ACC[ELEMENTS[B.en[subI?.itemHash]?.dt]] || ELEMENT_ACC.arc;
+  const subI = eq.find(i => i.bucketHash === SUB_BUCKET), [acc, acc2] = ELEMENT_ACC[subEl(B.en[subI?.itemHash])] || ELEMENT_ACC.arc;
   const plugsOf = i => { const own = B.en[i.itemHash]?.tl || ''; return (sk[i.itemInstanceId]?.sockets || []).filter(s => s.plugHash && s.isVisible !== false).map(s => s.plugHash).filter(h => { const e = B.en[h]; return pShow(e) && e.tl !== own; }); };
   const emDef = EMBLEMS[ch.emblemHash] || (EMBLEMS[ch.emblemHash] = await bungie(`/Destiny2/Manifest/DestinyInventoryItemDefinition/${ch.emblemHash}/`, false).catch(() => ({})));
   const emWide = emDef.secondarySpecial, emIcon = emDef.displayProperties?.icon;
@@ -1349,7 +1352,7 @@ async function buildShareCanvas(C, S = 1, MAXH = 4400) {
   else if (em) { const s = HH / em.height; x.drawImage(em, 0, 0, em.width * s, HH); }
   const og = x.createLinearGradient(0, 0, Wd, 0); og.addColorStop(0, 'rgba(14,18,28,0)'); og.addColorStop(.22, 'rgba(14,18,28,.5)'); og.addColorStop(.6, 'rgba(14,18,28,.78)'); og.addColorStop(1, 'rgba(14,18,28,.94)'); x.fillStyle = og; x.fillRect(0, 0, Wd, HH);
   const sub = eq.find(i => i.bucketHash === SUB_BUCKET), sd = sub ? def(sub.itemHash) : {};
-  const el = ELEMENTS[B.en[sub?.itemHash]?.dt] || '';
+  const el = subEl(B.en[sub?.itemHash]);
   const elName = { prismatic: ['Prismatic', 'Prismático'], arc: ['Arc', 'Arco'], solar: ['Solar', 'Solar'], void: ['Void', 'Vácuo'], stasis: ['Stasis', 'Estase'], strand: ['Strand', 'Filamento'] }[el];
   const cls = U.classes[ch.classType] || '';
   let hx = em ? 270 : PAD;
@@ -2122,7 +2125,7 @@ document.addEventListener('click', e => {
 async function pubMeta(C) {
   const B = C.B, ch = C.p.characters.data[C.cid], eq = C.p.characterEquipment.data[C.cid].items, d = h => B?.loc?.[h] || B?.en?.[h] || {};
   const sub = eq.find(i => i.bucketHash === SUB_BUCKET), exo = eq.filter(i => d(i.itemHash).tt === 6 && GEAR_BUCKETS.includes(i.bucketHash));
-  const name = String(C.name || '').replace(/#\d+$/, '').split(' · ')[0], title = `${charTitle(u().classes[ch.classType] || '', d(sub?.itemHash).n)} · ${name}`;
+  const name = String(C.name || '').split(' · ')[0].replace(/#\d+$/, ''), title = `${charTitle(u().classes[ch.classType] || '', d(sub?.itemHash).n)} · ${name}`;
   if (!STATD) { try { STATD = { lang, d: await entities('DestinyStatDefinition', STAT_ORDER, lang) }; } catch {} }
   const st = statsOf(C), stTxt = st ? STAT_ORDER.map(h => `${STATD?.d?.[h]?.n || ''} ${st[h] || 0}`.trim()).join(' · ') : '';
   const desc = [ch.light ? '✦ ' + ch.light : '', exo.map(i => d(i.itemHash).n).filter(Boolean).join(' + '), stTxt].filter(Boolean).join(' · ');
@@ -2145,7 +2148,9 @@ async function previewCard(C) {
   try { await Promise.all(['700 40px Rajdhani', '500 20px "IBM Plex Sans"', '600 20px "IBM Plex Sans"', '500 20px "IBM Plex Mono"'].map(f => document.fonts.load(f))); } catch {}
   const def = h => B.loc[h] || B.en[h] || {}, statDefs = await entities('DestinyStatDefinition', STAT_ORDER, lang).catch(() => ({}));
   const eq = (C.p.characterEquipment?.data?.[C.cid]?.items || []).filter(i => GEAR_BUCKETS.includes(i.bucketHash)).sort((a, b) => GEAR_BUCKETS.indexOf(a.bucketHash) - GEAR_BUCKETS.indexOf(b.bucketHash));
-  const sub = eq.find(i => i.bucketHash === SUB_BUCKET), [acc] = ELEMENT_ACC[ELEMENTS[B.en[sub?.itemHash]?.dt]] || ELEMENT_ACC.arc;
+  const sub = eq.find(i => i.bucketHash === SUB_BUCKET); let sd = { ...(B.en[sub?.itemHash] || {}), ...(B.loc[sub?.itemHash] || {}) };
+  if (sub) { const [e1, e2] = await Promise.all([entities('DestinyInventoryItemDefinition', [sub.itemHash], 'en').catch(() => ({})), entities('DestinyInventoryItemDefinition', [sub.itemHash], lang).catch(() => ({}))]); sd = { ...(e1[sub.itemHash] || {}), ...(e2[sub.itemHash] || {}), ...sd, dt: sd.dt || e1[sub.itemHash]?.dt || e2[sub.itemHash]?.dt, en: e1[sub.itemHash]?.n || '' }; }
+  const [acc] = ELEMENT_ACC[subEl(sd, sd.en)] || ELEMENT_ACC.arc;
   const emDef = EMBLEMS[ch.emblemHash] || (EMBLEMS[ch.emblemHash] = await bungie(`/Destiny2/Manifest/DestinyInventoryItemDefinition/${ch.emblemHash}/`, false).catch(() => ({})));
   const [bg, emIc, ...icons] = await Promise.all([loadImg(ch.emblemBackgroundPath), loadImg(emDef.displayProperties?.icon), ...eq.map(i => loadImg(def(i.itemHash).ic))]);
   const stIc = await Promise.all(STAT_ORDER.map(h => loadImg(statDefs[h]?.ic)));
@@ -2156,7 +2161,7 @@ async function previewCard(C) {
   g.fillStyle = acc; g.fillRect(0, 0, 1200, 6);
   // cabeçalho
   if (emIc) g.drawImage(emIc, 56, 52, 112, 112);
-  const title = charTitle(u().classes[ch.classType] || '', def(sub?.itemHash).n), name = String(C.name || '').replace(/#\d+$/, '').split(' · ')[0];
+  const title = charTitle(u().classes[ch.classType] || '', sd.n || def(sub?.itemHash).n), name = String(C.name || '').split(' · ')[0].replace(/#\d+$/, '');
   g.fillStyle = '#9fb0c2'; g.font = '500 22px "IBM Plex Mono"'; g.fillText(name.toUpperCase(), 192, 86);
   g.fillStyle = '#ffffff'; g.font = '700 64px Rajdhani'; g.fillText(title, 190, 148);
   g.textAlign = 'right'; g.fillStyle = '#f2d36b'; g.font = '700 64px Rajdhani'; g.fillText('✦ ' + (ch.light || ''), 1144, 130); g.textAlign = 'left';
@@ -2176,6 +2181,7 @@ async function sharePub(C, item) {
   if (!C?.p || !C.B || !APIW) return; const W = u(), btn = item.closest('.shr')?.querySelector('.shr-b') || item;
   btn.disabled = true; btn.dataset.tip = W.pubWait;
   try {
+    if (C.p.ld && !C.stx) C.stx = await buildStats(C);
     const snap = snapBuild(C, ''); snap.og = await pubMeta(C); snap.title = snap.og.t;
     const r = await fetch(APIW + '/pub', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await token(), 'X-API-Key': cfg.apiKey }, body: JSON.stringify({ sig: String(C.name).replace(/#\d+$/, '') + '|' + C.cid + '|' + buildSig(C), snap }) });
     const j = await r.json(); if (!j.c) throw new Error(j.error || 'erro');
@@ -2244,11 +2250,31 @@ const savedList = () => LS.get('dc-builds', []);
 function buildSig(C) { const eq = C.p?.characterEquipment?.data?.[C.cid]?.items || []; return [C.p?.characters?.data?.[C.cid]?.classType, ...eq.filter(i => i.bucketHash === SUB_BUCKET || WEAPON_B.includes(i.bucketHash) || ARMOR_B.includes(i.bucketHash)).map(i => i.itemHash)].join('.'); }
 const savedKey = C => { if (!C?.p || !C.B) return null; const k = C.k || String(C.name).replace(/#\d+$/, '') + '|' + buildSig(C); return savedList().some(x => x.k === k) ? k : null; };
 // cópia da build como está agora (mesmo formato das builds salvas): serve para salvar e para as metas
+// atributos de um loadout do jogo: armadura (componente 304, que já conta os mods que estão na peça agora)
+// − mods de agora + mods do loadout + fragmentos do loadout. Mesma conta do editor de loadout.
+var STX = null;
+async function buildStats(C) {
+  if (!C?.p?.ld || !member) return null;
+  try {
+    if (!STX || Date.now() - STX.at > 3e5) STX = { at: Date.now(), p: bungie(`/Destiny2/${member.type}/Profile/${member.id}/?components=102,201,205,304`).then(r => r?.itemComponents?.stats?.data || {}).catch(() => { STX = null; return {}; }) }; const SM = await STX.p;
+    const eq = C.p.characterEquipment?.data?.[C.cid]?.items || [], lsk = C.p.itemComponents?.sockets?.data || {}, psk = profile?.itemComponents?.sockets?.data || {}, tot = Object.fromEntries(STAT_ORDER.map(h => [h, 0]));
+    const need = new Set(); for (const it of eq) for (const so of [...(lsk[it.itemInstanceId]?.sockets || []), ...(psk[it.itemInstanceId]?.sockets || [])]) if (so?.plugHash) need.add(so.plugHash);
+    const D = await entities('DestinyInventoryItemDefinition', [...need], lang, true).catch(() => ({})), iv = h => D[h]?.iv || {}, add = (h, sg) => { const v = iv(h); for (const k in v) if (k in tot) tot[k] += sg * v[k]; };
+    let arm = 0;
+    for (const it of eq) {
+      const id = it.itemInstanceId, l = lsk[id]?.sockets || [], c = psk[id]?.sockets || [];
+      if (ARMOR_B.includes(it.bucketHash)) { const st = SM[id]?.stats; if (!st) continue; arm++; for (const h of STAT_ORDER) tot[h] += st[h]?.value || 0;
+        l.forEach((so, k) => { const nh = so?.plugHash, ch = c[k]?.plugHash; if (nh && ch && nh !== ch && /^enhancements\./.test(D[nh]?.pc || '')) { add(ch, -1); add(nh, 1); } }); }
+      if (it.bucketHash === SUB_BUCKET) for (const so of l) if (/fragments|trinkets/.test(D[so?.plugHash]?.pc || '')) add(so.plugHash, 1);
+    }
+    return arm === 5 ? tot : null;
+  } catch { return null; }
+}
 function snapBuild(C, k) {
   const ch = C.p.characters.data[C.cid], eq = C.p.characterEquipment.data[C.cid].items, sk = C.p.itemComponents?.sockets?.data || {}, ins = C.p.itemComponents?.instances?.data || {};
   const sub = eq.find(i => i.bucketHash === SUB_BUCKET), so = {}, io = {};
   for (const it of eq) { if (sk[it.itemInstanceId]) so[it.itemInstanceId] = sk[it.itemInstanceId]; if (ins[it.itemInstanceId]) io[it.itemInstanceId] = { primaryStat: ins[it.itemInstanceId].primaryStat }; }
-  const c = { characterId: C.cid, classType: ch.classType, raceType: ch.raceType, light: ch.light, emblemHash: ch.emblemHash, emblemPath: ch.emblemPath, emblemBackgroundPath: ch.emblemBackgroundPath, stats: ch.stats };
+  const c = { characterId: C.cid, classType: ch.classType, raceType: ch.raceType, light: ch.light, emblemHash: ch.emblemHash, emblemPath: ch.emblemPath, emblemBackgroundPath: ch.emblemBackgroundPath, stats: C.p.ld ? (C.stx || undefined) : ch.stats };
   return { k, name: String(C.name).replace(/#\d+$/, ''), t: charTitle(u().classes[ch.classType] || '', C.B?.loc?.[sub?.itemHash]?.n), at: Date.now(), cid: C.cid, p: { characters: { data: { [C.cid]: c } }, characterEquipment: { data: { [C.cid]: { items: eq } } }, itemComponents: { sockets: { data: so }, instances: { data: io } } } };
 }
 function openSnap(x, title) {
@@ -2321,6 +2347,7 @@ async function loadLdCtx(i) {
   const p = { ld: 1, characters: { data: { [charId]: profile.characters.data[charId] } }, characterEquipment: { data: { [charId]: { items } } }, itemComponents: { sockets: { data: sockets }, instances: profile.itemComponents?.instances } };
   const B = await fetchBuild(p, charId);
   LDCTX[key] = { p, cid: charId, B, name: loadoutNames[l.nameHash]?.n || member?.name || '', sig };
+  buildStats(LDCTX[key]).then(st => { if (st && LDCTX[key]) { LDCTX[key].stx = st; if ($('finddlg')?.open) renderFind(); } });
 }
 async function doSearch(q) {
   const my = ++FD.seq; FD.sel = null;
