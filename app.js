@@ -8350,7 +8350,7 @@ async function usoLoad() {
       if (old || l.length < 50) break;
     }
     const cache = (await idbGet('uso1')) || {}, need = acts.filter(a => a.id && !cache[a.id]).slice(0, 150); USO.tot = need.length; usoDraw();
-    await pool(need, async a => { try { const j = await fetch(`https://stats.bungie.net/Platform/Destiny2/Stats/PostGameCarnageReport/${a.id}/`, { headers: { 'X-API-Key': cfg.apiKey } }).then(x => x.json()); if (j.ErrorCode !== 1) throw new Error(j.ErrorStatus || 'pgcr'); const r = j.Response; // relatório só responde em stats.bungie.net const e = (r?.entries || []).find(x => x.characterId === a.cid), w = {};
+    await pool(need, async a => { try { const j = await fetch(`https://stats.bungie.net/Platform/Destiny2/Stats/PostGameCarnageReport/${a.id}/`, { headers: { 'X-API-Key': cfg.apiKey } }).then(x => x.json()); if (j.ErrorCode !== 1) throw new Error(j.ErrorStatus || 'pgcr'); const r = j.Response; /* relatório só responde em stats.bungie.net */ const e = (r?.entries || []).find(x => x.characterId === a.cid), w = {};
       for (const x of e?.extended?.weapons || []) w[x.referenceId] = [x.values?.uniqueWeaponKills?.basic?.value || 0, x.values?.uniqueWeaponPrecisionKills?.basic?.value || 0];
       cache[a.id] = { t: a.t, g: a.g, w }; } catch (er) { USO.err = String(er?.message || er).slice(0, 80); /* tenta de novo na próxima */ } USO.n++; if (USO.n % 10 === 0) usoDraw(); }, 6);
     for (const k of Object.keys(cache)) if (cache[k].t < since - 5 * 864e5) delete cache[k]; // guarda só o que ainda serve
