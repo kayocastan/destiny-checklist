@@ -368,6 +368,14 @@ R.push(run('Hoje: aviso de cofre quase cheio e esconder por 7 dias', { path: '/h
   for (let t = 0; t < 30; t++) { if (await p.$('.vf')) break; await p.waitForTimeout(400); }
   const tx = await p.evaluate(() => document.querySelector('.vf')?.innerText || ''); if (!/Cofre quase cheio/.test(tx) || !/\/ 1300/.test(tx)) { fail.push('aviso de cofre cheio não apareceu · ' + tx.slice(0, 80)); return; }
   await p.evaluate(() => document.querySelector('[data-vfoff]')?.click()); await p.waitForTimeout(400); if (await p.$('.vf')) fail.push('esconder por 7 dias não tirou o aviso'); } }));
+R.push(run('Gerenciamento › Armaduras (beta): repetidas, lista e grade', { path: '/beta/gerenciamento', arm: true, ld: true, owner: true, clicks: false, ls: { 'dc-lang': 'pt', 'dc-vc': 'a0' }, steps: async (p, fail) => {
+  for (let t = 0; t < 30; t++) { if (await p.$('[data-amf="all"]')) break; await p.waitForTimeout(400); }
+  await p.evaluate(() => document.querySelector('[data-amf="all"]')?.click()); await p.waitForTimeout(600);
+  const n = (await p.$$('.am .am-r[data-iv]')).length; if (n < 2) { fail.push('lista de armaduras não apareceu · ' + n + ' · ' + (await p.evaluate(() => document.querySelector('.tr-main')?.innerText || '')).slice(0, 160)); return; }
+  if (process.env.SHOT5) await (await p.$('.tr-main')).screenshot({ path: process.env.SHOT5 });
+  await p.evaluate(() => document.querySelector('[data-amv="grid"]')?.click()); await p.waitForTimeout(500);
+  if (!(await p.$('.am-tl'))) fail.push('visão Grade não apareceu');
+  if (process.env.SHOT6) await (await p.$('.tr-main')).screenshot({ path: process.env.SHOT6 }); } }));
 R.push(run('/grade: sem login', { path: '/grade', auth: false, clicks: false }));
 const RES = await Promise.all(R.map(x => typeof x === 'boolean' ? { ok: x, msg: '' } : x));
 for (const x of RES) if (x.msg) console.log(x.msg);
