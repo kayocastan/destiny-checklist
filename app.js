@@ -7180,7 +7180,7 @@ document.addEventListener('click', e => {
 });
 
 /* depuração: só com localStorage dc-debug = 1 (no aparelho do próprio usuário) */
-try { if (localStorage.getItem('dc-debug') === '1') window.__dpi = { ldg: i => { const l = profile?.characterLoadouts?.data?.[charId]?.loadouts?.[i], all = ldaInst(); return { comps: Object.keys(profile || {}), vault: profile?.profileInventory?.data?.items?.length, chars: Object.fromEntries(Object.entries(profile?.characterInventories?.data || {}).map(([k, v]) => [k.slice(-3), v.items?.length])), eq: Object.fromEntries(Object.entries(profile?.characterEquipment?.data || {}).map(([k, v]) => [k.slice(-3), v.items?.length])), items: (l?.items || []).map(x => [String(x.itemInstanceId).slice(-5), !!all[x.itemInstanceId]]) }; }, brk: iid => { const so = INV.det?.[iid]?.so || profile?.itemComponents?.sockets?.data?.[iid]?.sockets || []; return so.map(x => { const h = x?.plugHash, e = entCache.en?.['DestinyInventoryItemDefinition:' + h], l = entCache[lang]?.['DestinyInventoryItemDefinition:' + h]; return [h, e?.n, e?.pc, l?.n, l?.pc]; }); }, invAll: () => invAll(), apEval: x => apEval(x), rlGrade: (i, h) => rlGrade(i, h), tierOf: x => tierOf(x), RL: () => RL, AP: () => AP, RAPP: () => RAPP, gmAlign: x => gmAlign(x, apEval(x)), ent: h => entCache[lang]?.['DestinyInventoryItemDefinition:' + h], apKey: h => apKey(h) }; } catch {}
+try { if (localStorage.getItem('dc-debug') === '1') window.__dpi = { uso: () => ({ st: USO.st, dbg: USO.dbg, n: Object.keys(USO.m || {}).length }), ldg: i => { const l = profile?.characterLoadouts?.data?.[charId]?.loadouts?.[i], all = ldaInst(); return { comps: Object.keys(profile || {}), vault: profile?.profileInventory?.data?.items?.length, chars: Object.fromEntries(Object.entries(profile?.characterInventories?.data || {}).map(([k, v]) => [k.slice(-3), v.items?.length])), eq: Object.fromEntries(Object.entries(profile?.characterEquipment?.data || {}).map(([k, v]) => [k.slice(-3), v.items?.length])), items: (l?.items || []).map(x => [String(x.itemInstanceId).slice(-5), !!all[x.itemInstanceId]]) }; }, brk: iid => { const so = INV.det?.[iid]?.so || profile?.itemComponents?.sockets?.data?.[iid]?.sockets || []; return so.map(x => { const h = x?.plugHash, e = entCache.en?.['DestinyInventoryItemDefinition:' + h], l = entCache[lang]?.['DestinyInventoryItemDefinition:' + h]; return [h, e?.n, e?.pc, l?.n, l?.pc]; }); }, invAll: () => invAll(), apEval: x => apEval(x), rlGrade: (i, h) => rlGrade(i, h), tierOf: x => tierOf(x), RL: () => RL, AP: () => AP, RAPP: () => RAPP, gmAlign: x => gmAlign(x, apEval(x)), ent: h => entCache[lang]?.['DestinyInventoryItemDefinition:' + h], apKey: h => apKey(h) }; } catch {}
 /* melhor Poder por espaço (0–7) para cada classe: armas valem para todas; armadura só da classe. Usado pela sessão para mostrar o que subiu */
 function pwSlots() {
   if (!have?.c || !profile?.characters?.data) return null; const all = invAll(), out = {};
@@ -8345,18 +8345,18 @@ async function usoLoad() {
   try {
     const since = Date.now() - 30 * 864e5, cids = Object.keys(profile.characters?.data || {}), acts = [];
     for (const cid of cids) for (let pg = 0; pg < 6; pg++) {
-      const r = await bungie(`/Destiny2/${member.type}/Account/${member.id}/Character/${cid}/Stats/Activities/?mode=0&count=50&page=${pg}`).catch(() => null), l = r?.activities || [];
+      const r = await bungie(`/Destiny2/${member.type}/Account/${member.id}/Character/${cid}/Stats/Activities/?mode=0&count=50&page=${pg}`).catch(er => { USO.err = 'hist: ' + String(er?.message || er).slice(0, 80); return null; }), l = r?.activities || [];
       let old = false; for (const a of l) { const t = Date.parse(a.period); if (t < since) { old = true; break; } acts.push({ id: a.activityDetails?.instanceId, cid, t, g: usoGrp(a.activityDetails?.modes) }); }
       if (old || l.length < 50) break;
     }
     const cache = (await idbGet('uso1')) || {}, need = acts.filter(a => a.id && !cache[a.id]).slice(0, 150); USO.tot = need.length; usoDraw();
     await pool(need, async a => { try { const r = await bungie(`/Destiny2/Stats/PostGameCarnageReport/${a.id}/`, false); const e = (r?.entries || []).find(x => x.characterId === a.cid), w = {};
       for (const x of e?.extended?.weapons || []) w[x.referenceId] = [x.values?.uniqueWeaponKills?.basic?.value || 0, x.values?.uniqueWeaponPrecisionKills?.basic?.value || 0];
-      cache[a.id] = { t: a.t, g: a.g, w }; } catch { /* tenta de novo na próxima */ } USO.n++; if (USO.n % 10 === 0) usoDraw(); }, 6);
+      cache[a.id] = { t: a.t, g: a.g, w }; } catch (er) { USO.err = String(er?.message || er).slice(0, 80); /* tenta de novo na próxima */ } USO.n++; if (USO.n % 10 === 0) usoDraw(); }, 6);
     for (const k of Object.keys(cache)) if (cache[k].t < since - 5 * 864e5) delete cache[k]; // guarda só o que ainda serve
     idbSet('uso1', cache);
     const m = {}; for (const a of acts) { const c = cache[a.id]; if (!c) continue; for (const [h, [k, pk]] of Object.entries(c.w)) { const o = (m[h] ||= { k: 0, p: 0, n: 0, last: 0, g: {} }); o.k += k; o.p += pk; o.n++; o.last = Math.max(o.last, a.t); o.g[a.g] = (o.g[a.g] || 0) + k; } }
-    USO.m = m; USO.st = 'ok'; USO.at = Date.now();
+    USO.dbg = { acts: acts.length, need: need.length, cached: acts.filter(a => cache[a.id]).length, err: USO.err || '' }; USO.m = m; USO.st = 'ok'; USO.at = Date.now();
   } catch { USO.st = 'err'; }
   usoDraw();
 }
@@ -8380,7 +8380,7 @@ function usoListHTML(list) {
   const P = lang === 'pt'; if (USO.st !== 'ok') { if (USO.st !== 'run' && USO.st !== 'err') setTimeout(usoLoad); return `<div class="tr-box"><p class="wait">${USO.st === 'err' ? (P ? 'A Bungie não respondeu.' : 'Bungie did not answer.') : (P ? `Lendo suas partidas dos últimos 30 dias… ${USO.tot ? `${USO.n}/${USO.tot}` : ''}` : 'Reading your last 30 days…')}</p></div>`; }
   const xs = list.filter(x => x.slot < 3).map(x => ({ x, o: USO.m?.[x.h] || { k: 0, p: 0 } })).sort((a, b) => b.o.k - a.o.k || ivName(a.x).localeCompare(ivName(b.x)));
   return `<div class="tr-box"><div class="gmu gmu-h"><span></span><span>${P ? 'Arma' : 'Weapon'}</span><span>${P ? 'Baixas' : 'Kills'}</span><span>${P ? 'Prec.' : 'Prec.'}</span><span>${P ? 'Nota' : 'Grade'}</span></div>${xs.map(({ x, o }) => { const d = INVD[x.h] || {}, g = rlGrade(x.iid, x.h) || '';
-    return `<button type="button" class="gmu" data-iv="${x.iid}">${d.ic ? `<img src="${BNET}${d.ic}" alt="" loading="lazy">` : '<span></span>'}<span><b>${esc(ivName(x))}</b>${o.k ? '' : ` <i class="gmu-0">${P ? 'sem uso' : 'unused'}</i>`}<small>${esc([d.tl, gmLoc(x)].filter(Boolean).join(' · '))}</small></span><span class="v">${o.k ? o.k.toLocaleString(P ? 'pt-BR' : 'en-US') : '0'}</span><span class="v">${o.k ? Math.round(o.p / o.k * 100) + '%' : '—'}</span><span class="v g${g}">${g && g !== 'n' ? g : '—'}</span></button>`; }).join('')}
+    return `<button type="button" class="gmu" data-iv="${x.iid}">${d.ic ? `<img src="${BNET}${d.ic}" alt="" loading="lazy">` : '<span></span>'}<span><b>${esc(ivName(x))}</b>${o.k ? '' : ` <i class="gmu-0">${P ? 'sem uso' : 'unused'}</i>`}<small>${esc([d.tl, gmLoc(x)].filter(Boolean).join(' · '))}</small></span><span class="v">${o.k ? o.k.toLocaleString(P ? 'pt-BR' : 'en-US') : '0'}</span><span class="v">${o.k ? Math.round(o.p / o.k * 100) + '%' : '—'}</span><span class="v g${g}">${'SABC'.includes(g) && g ? g : '—'}</span></button>`; }).join('')}
     <small class="lbd-n">${P ? 'Últimos 30 dias, das suas partidas. Cópias da mesma arma contam juntas.' : 'Last 30 days. Copies of the same weapon are counted together.'}</small></div>`;
 }
 
