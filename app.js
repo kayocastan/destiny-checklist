@@ -1179,7 +1179,7 @@ async function fetchBuild(p, cid, onProg) {
   if (!sk || !eq.length) return null;
   const T = 'DestinyInventoryItemDefinition', L = lang === 'pt' ? 'pt' : 'en';
   const items = [...new Set(eq.map(i => i.itemHash))], iset = new Set(items);
-  const plugs = []; for (const i of eq) for (const s of sk[i.itemInstanceId]?.sockets || []) if (s.plugHash && s.isVisible !== false && !iset.has(s.plugHash)) plugs.push(s.plugHash);
+  const plugs = []; for (const i of eq) for (const s of sk[i.itemInstanceId]?.sockets || []) if (s.plugHash && s.isVisible !== false && s.isEnabled !== false && !iset.has(s.plugHash)) plugs.push(s.plugHash);
   // um idioma só (o do site): a classificação dos encaixes não depende do nome em inglês
   const en = {}, B = { en, loc: en, sets: [], art: null, partial: true };
   let tick = null; const bump = () => { if (onProg && !tick) tick = setTimeout(() => { tick = null; if (B.partial) onProg(B); }, 250); };
@@ -1247,7 +1247,7 @@ function buildHTML(C = ownCtx()) {
   const inst = C.p.itemComponents?.instances?.data || {}, sk = C.p.itemComponents?.sockets?.data || {};
   const eq = (C.p.characterEquipment?.data?.[C.cid]?.items || []).filter(i => GEAR_BUCKETS.includes(i.bucketHash)).sort((a, b) => GEAR_BUCKETS.indexOf(a.bucketHash) - GEAR_BUCKETS.indexOf(b.bucketHash));
   const chip = (h, cls) => { const d = B.loc[h] || B.en[h] || {}; return `<span class="${cls || ''}">${d.ic ? `<img src="${BNET}${d.ic}" alt="" loading="lazy">` : ''}${esc(d.n)}</span>`; };
-  const plugsOf = i => { const own = B.en[i.itemHash]?.tl || ''; return (sk[i.itemInstanceId]?.sockets || []).filter(s => s.plugHash && s.isVisible !== false).map(s => s.plugHash).filter(h => { const e = B.en[h]; return pShow(e) && e.tl !== own; }); };
+  const plugsOf = i => { const own = B.en[i.itemHash]?.tl || ''; return (sk[i.itemInstanceId]?.sockets || []).filter(s => s.plugHash && s.isVisible !== false && s.isEnabled !== false).map(s => s.plugHash).filter(h => { const e = B.en[h]; return pShow(e) && e.tl !== own; }); };
   const row = (i, body) => { const d = B.loc[i.itemHash] || {}, pw = i.bucketHash === SUB_BUCKET ? 0 : inst[i.itemInstanceId]?.primaryStat?.value; return `<div class="b-row${d.tt === 6 ? ' exo' : ''}"><div class="b-name">${d.ic ? `<img src="${BNET}${d.ic}" alt="" loading="lazy">` : ''}<div class="b-nt"><div class="b-nn"><span>${esc(d.n)}</span>${AMMO[i.itemHash] ? `<span class="ammo" title="${esc(u().w.ammo[AMMO[i.itemHash]])}" aria-label="${esc(u().w.ammo[AMMO[i.itemHash]])}">${ammoSVG(AMMO[i.itemHash])}</span>` : ''}${WEAPON_BUCKETS.includes(i.bucketHash) ? brkHTML(i.itemHash, i.itemInstanceId) : ''}</div><small>${esc(d.tl || '')}${pw && pw > 0 ? ` · <b>${pw}</b>` : ''}</small></div>${FX && ARMOR_BUCKETS.includes(i.bucketHash) ? wishBtn({ h: i.itemHash, n: d.n, ic: d.ic, tl: d.tl, a: 1, ...armArch(B, sk[i.itemInstanceId]) }) : ''}${FX && WEAPON_BUCKETS.includes(i.bucketHash) ? wishBtn({ h: i.itemHash, n: d.n, ic: d.ic, tl: d.tl, p: plugsOf(i).filter(h => !/masterworks/.test(B.en[h]?.pc || '')).slice(0, 8).map(h => ({ n: (B.loc[h] || B.en[h] || {}).n, ic: (B.loc[h] || B.en[h] || {}).ic })).filter(x => x.n) }) : ''}</div>${body}</div>`; };
   const sub = eq.find(i => i.bucketHash === SUB_BUCKET);
   let html = '';
@@ -1311,7 +1311,7 @@ async function buildShareCanvas(C, S = 1, MAXH = 4400) {
   const inst = C.p.itemComponents?.instances?.data || {}, sk = C.p.itemComponents?.sockets?.data || {};
   const def = h => B.loc[h] || B.en[h] || {};
   const subI = eq.find(i => i.bucketHash === SUB_BUCKET), [acc, acc2] = ELEMENT_ACC[subEl(B.en[subI?.itemHash])] || ELEMENT_ACC.arc;
-  const plugsOf = i => { const own = B.en[i.itemHash]?.tl || ''; return (sk[i.itemInstanceId]?.sockets || []).filter(s => s.plugHash && s.isVisible !== false).map(s => s.plugHash).filter(h => { const e = B.en[h]; return pShow(e) && e.tl !== own; }); };
+  const plugsOf = i => { const own = B.en[i.itemHash]?.tl || ''; return (sk[i.itemInstanceId]?.sockets || []).filter(s => s.plugHash && s.isVisible !== false && s.isEnabled !== false).map(s => s.plugHash).filter(h => { const e = B.en[h]; return pShow(e) && e.tl !== own; }); };
   const emDef = EMBLEMS[ch.emblemHash] || (EMBLEMS[ch.emblemHash] = await bungie(`/Destiny2/Manifest/DestinyInventoryItemDefinition/${ch.emblemHash}/`, false).catch(() => ({})));
   const emWide = emDef.secondarySpecial, emIcon = emDef.displayProperties?.icon;
   const paths = new Set([ch.emblemBackgroundPath, emWide, emIcon]);
@@ -2405,7 +2405,7 @@ const EXPORT_ICON = '<svg viewBox="0 0 20 20" width="15" height="15" aria-hidden
 const WEAPON_B = [1498876634, 2465295065, 953998645], ARMOR_B = [3448274439, 3551918588, 14239492, 20886954, 1585787867];
 function buildParts(C) {
   const B = C.B, eq = C.p.characterEquipment?.data?.[C.cid]?.items || [], sk = C.p.itemComponents?.sockets?.data || {};
-  const plugs = i => (sk[i.itemInstanceId]?.sockets || []).filter(s => s.plugHash && s.isVisible !== false).map(s => s.plugHash).filter(h => pShow(B.en[h]));
+  const plugs = i => (sk[i.itemInstanceId]?.sockets || []).filter(s => s.plugHash && s.isVisible !== false && s.isEnabled !== false).map(s => s.plugHash).filter(h => pShow(B.en[h]));
   const sub = eq.find(i => i.bucketHash === SUB_BUCKET), ps = sub ? plugs(sub) : [], t = h => pKind(B.en[h]);
   return {
     sub: sub?.itemHash, sup: ps.filter(h => t(h) === 'sup'), asp: ps.filter(h => t(h) === 'asp'), fr: ps.filter(h => t(h) === 'fr'),
@@ -2484,7 +2484,7 @@ function dimLink(C) {
   const eq = C.p.characterEquipment?.data?.[C.cid]?.items || [], sk = C.p.itemComponents?.sockets?.data || {}, ch = C.p.characters.data[C.cid], B = C.B;
   const equipped = [], mods = [];
   for (const i of eq) {
-    if (i.bucketHash === SUB_BUCKET) { const so = {}; (sk[i.itemInstanceId]?.sockets || []).forEach((s, k) => { if (s.plugHash && s.isVisible !== false && !SKIP_NAME.test(B.en[s.plugHash]?.n || '') && !SKIP_PT.test(B.en[s.plugHash]?.n || '')) so[k] = s.plugHash; }); equipped.push({ hash: i.itemHash, socketOverrides: so }); }
+    if (i.bucketHash === SUB_BUCKET) { const so = {}; (sk[i.itemInstanceId]?.sockets || []).forEach((s, k) => { if (s.plugHash && s.isVisible !== false && s.isEnabled !== false && !SKIP_NAME.test(B.en[s.plugHash]?.n || '') && !SKIP_PT.test(B.en[s.plugHash]?.n || '')) so[k] = s.plugHash; }); equipped.push({ hash: i.itemHash, socketOverrides: so }); }
     else if (WEAPON_B.includes(i.bucketHash)) equipped.push({ hash: i.itemHash });
     else if (ARMOR_B.includes(i.bucketHash)) { equipped.push({ hash: i.itemHash }); for (const s of sk[i.itemInstanceId]?.sockets || []) { const e = B.en[s.plugHash]; if (s.plugHash && e && pArmorMod(e) && pShow(e)) mods.push(s.plugHash); } }
   }
@@ -4317,10 +4317,11 @@ async function wFresh() {
 // plano a partir de uma build (sua atual, salva ou do montador): itens, subclasse com encaixes e mods por peça
 function wPlanFromCtx(C, name) {
   const eqs = C.p.characterEquipment?.data?.[C.cid]?.items || [], sk = C.p.itemComponents?.sockets?.data || {}, en = C.B?.en || {};
-  const items = eqs.filter(i => i.itemInstanceId && (WEAPON_B.includes(i.bucketHash) || ARMOR_B.includes(i.bucketHash))).map(i => ({ id: i.itemInstanceId, h: i.itemHash, b: i.bucketHash }));
+  const own = C.p === profile ? null : ldaInst(), swap = {}; // build salva/de outra conta: item sumido com cópia igual na sua conta vira a cópia
+  const items = eqs.filter(i => i.itemInstanceId && (WEAPON_B.includes(i.bucketHash) || ARMOR_B.includes(i.bucketHash))).map(i => { let id = i.itemInstanceId; if (own && !own[id]) { const c = sameCopy(i.itemHash, own); if (c) { swap[c] = id; id = c; } } return { id, h: i.itemHash, b: i.bucketHash }; });
   const s = eqs.find(i => i.bucketHash === SUB_BUCKET), so = {};
-  if (s) (sk[s.itemInstanceId]?.sockets || []).forEach((x, k) => { const e = en[x.plugHash]; if (x.plugHash && x.isVisible !== false && e && !SKIP_NAME.test(e.n || '') && !SKIP_PT.test(e.n || '')) so[k] = x.plugHash; });
-  const mods = {}; for (const i of items) if (ARMOR_B.includes(i.b)) (sk[i.id]?.sockets || []).forEach((x, k) => { const e = en[x.plugHash]; if (x.plugHash && e && pArmorMod(e) && pShow(e)) (mods[i.id] = mods[i.id] || {})[k] = x.plugHash; });
+  if (s) (sk[s.itemInstanceId]?.sockets || []).forEach((x, k) => { const e = en[x.plugHash]; if (x.plugHash && x.isVisible !== false && x.isEnabled !== false && e && !SKIP_NAME.test(e.n || '') && !SKIP_PT.test(e.n || '')) so[k] = x.plugHash; });
+  const mods = {}; for (const i of items) if (ARMOR_B.includes(i.b)) (sk[swap[i.id] || i.id]?.sockets || []).forEach((x, k) => { const e = en[x.plugHash]; if (x.plugHash && e && pArmorMod(e) && pShow(e)) (mods[i.id] = mods[i.id] || {})[k] = x.plugHash; });
   return { cid: C.cid, name, items, sub: s ? { id: s.itemInstanceId, h: s.itemHash, so } : null, mods };
 }
 // confere o plano contra a conta agora e diz o que vai mudar
@@ -7002,10 +7003,12 @@ var LDA_SEEN = new Map();
 function ldaInst() { const m = {}; const add = l => { for (const it of l || []) if (it.itemInstanceId) { m[it.itemInstanceId] = it; LDA_SEEN.set(it.itemInstanceId, it); } }; add(profile?.profileInventory?.data?.items); for (const v of Object.values(profile?.characterInventories?.data || {})) add(v.items); for (const v of Object.values(profile?.characterEquipment?.data || {})) add(v.items); return m; }
 // sem cofre e inventários carregados (perfil chegando aos pedaços, ou parte que falhou depois de muitas ações) não dá para dizer que um item sumiu
 const ldaInvOk = () => !!(profile?.profileInventory?.data?.items && profile?.characterInventories?.data && profile?.characterEquipment?.data);
+// build salva com um item que você desmontou mas tem outra cópia (mesmo item, outra instância): usa a cópia de mais poder
+function sameCopy(h, all) { all = all || ldaInst(); const inst = profile?.itemComponents?.instances?.data || {}; let best = null, bp = -1; for (const [id, it] of Object.entries(all)) if (it.itemHash === h) { const pw = inst[id]?.primaryStat?.value || 0; if (pw > bp) { bp = pw; best = id; } } return best; }
 function ldaGame(i) { const l = profile?.characterLoadouts?.data?.[charId]?.loadouts?.[i]; if (!l || !ldaInvOk()) return null; const all = ldaInst(); return ldaRun('g' + charId + ':' + i, (l.items || []).filter(x => x.itemInstanceId && x.itemInstanceId !== '0').map(x => ({ iid: x.itemInstanceId, h: (all[x.itemInstanceId] || LDA_SEEN.get(x.itemInstanceId))?.itemHash || 0, plugs: (x.plugItemHashes || []).filter(h => h && h !== 2166136261), gone: !all[x.itemInstanceId] && !LDA_SEEN.has(x.itemInstanceId) })), profile.characters?.data?.[charId]?.classType); }
-function ldaSaved(x) { if (!ldaInvOk()) return null; const cid = x.cid, eq = x.p?.characterEquipment?.data?.[cid]?.items || [], so = x.p?.itemComponents?.sockets?.data || {}, all = ldaInst(); return ldaRun('s' + x.k, eq.filter(i => i.itemInstanceId).map(i => ({ iid: i.itemInstanceId, h: i.itemHash, plugs: (so[i.itemInstanceId]?.sockets || []).map(s => s.plugHash).filter(Boolean), gone: !all[i.itemInstanceId] && i.bucketHash !== ARTIFACT_BUCKET })), x.p?.characters?.data?.[cid]?.classType ?? profile?.characters?.data?.[cid]?.classType); }
+function ldaSaved(x) { if (!ldaInvOk()) return null; const cid = x.cid, eq = x.p?.characterEquipment?.data?.[cid]?.items || [], so = x.p?.itemComponents?.sockets?.data || {}, all = ldaInst(); return ldaRun('s' + x.k, eq.filter(i => i.itemInstanceId).map(i => ({ iid: i.itemInstanceId, h: i.itemHash, plugs: (so[i.itemInstanceId]?.sockets || []).filter(s => s.isEnabled !== false).map(s => s.plugHash).filter(Boolean), gone: !all[i.itemInstanceId] && i.bucketHash !== ARTIFACT_BUCKET && !sameCopy(i.itemHash, all), alt: !all[i.itemInstanceId] && i.bucketHash !== ARTIFACT_BUCKET && !!sameCopy(i.itemHash, all) })), x.p?.characters?.data?.[cid]?.classType ?? profile?.characters?.data?.[cid]?.classType); }
 function ldaRun(key, kit, cls) {
-  if (!RL.st) setTimeout(rlLoad); const A = lda(), sig = key + '|' + lang + '|' + (RL.sts ? 1 : 0) + '|' + JSON.stringify(kit.map(k => [k.iid, k.gone ? 1 : 0, k.plugs.length])); if (A.m[sig]) return A.m[sig];
+  if (!RL.st) setTimeout(rlLoad); const A = lda(), sig = key + '|' + lang + '|' + (RL.sts ? 1 : 0) + '|' + JSON.stringify(kit.map(k => [k.iid, k.gone ? 1 : k.alt ? 2 : 0, k.plugs.length])); if (A.m[sig]) return A.m[sig];
   if (!A.busy.has(sig)) { A.busy.add(sig); ldaCheck(kit, cls).then(r => { A.m[sig] = r; }).catch(() => { A.m[sig] = []; }).finally(() => { A.busy.delete(sig); clearTimeout(ldaRun.t); ldaRun.t = setTimeout(() => { if (tab === 'ld') render(); }, 150); }); }
   return null;
 }
@@ -7014,6 +7017,7 @@ async function ldaCheck(kit, cls) {
   const en = await entities('DestinyInventoryItemDefinition', [...kit.map(k => k.h), ...kit.flatMap(k => k.plugs)].filter(Boolean), L, true);
   const nm = h => en[h]?.n || '?';
   for (const k of kit) if (k.gone) out.push(['err', k.h && en[k.h]?.n ? (P ? `Item sumido: ${en[k.h].n} não está na sua conta (desmontado, ou a build é de outra pessoa).` : `Missing item: ${en[k.h].n} is not on your account (dismantled, or someone else's build).`) : (P ? 'Item sumido: um dos itens deste loadout não está mais na conta (desmontado?). O jogo deixa o espaço como está.' : 'Missing item: one item of this loadout is no longer on the account (dismantled?).')]);
+  for (const k of kit) if (k.alt) out.push(['warn', P ? `${nm(k.h)}: a cópia salva na build não está mais na conta; vai usar a sua de mais poder (os atributos podem mudar).` : `Other copy: the saved ${nm(k.h)} is gone; your highest-power copy will be used (stats may differ).`]);
   const here = kit.filter(k => !k.gone && k.h), slot = k => { const c = ITEMS?.[k.h]; return c == null ? -1 : Math.floor(c / 100); };
   const exA = here.filter(k => slot(k) >= 3 && slot(k) <= 7 && en[k.h]?.tt === 6), exW = here.filter(k => slot(k) >= 0 && slot(k) < 3 && en[k.h]?.tt === 6);
   if (exA.length > 1) out.push(['err', P ? `Dois exóticos de armadura: ${exA.map(k => nm(k.h)).join(' e ')}. O jogo só equipa um.` : `Two exotic armor pieces: ${exA.map(k => nm(k.h)).join(' and ')}.`]);
