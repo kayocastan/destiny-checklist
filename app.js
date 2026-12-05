@@ -4387,12 +4387,12 @@ async function wRun() {
     if (plan.only) return wEnd(false);
     // 2. equipar (subclasse primeiro; exóticos por último para não brigar com o exótico que sai)
     const ids = [plan.sub?.id, ...plan.items.filter(i => !wExo(i.h)).map(i => i.id), ...plan.items.filter(i => wExo(i.h)).map(i => i.id)].filter(id => id && F.loc[id]?.w === cid && !F.loc[id]?.eq);
-    let eqOk = true;
+    let eqOk = true; const trust = new Set(); // itens que a Bungie confirmou ter equipado (a leitura pode vir atrasada)
     if (ids.length) {
       const s = wStep(T.equip(ids.length)); s.st = 'run'; wDraw(); let er = '', bad = 0;
       // primeiro os comuns (de uma vez), depois cada exótico: se já houver outro exótico do mesmo tipo num espaço que a build não troca, põe um comum lá antes
       const nonExo = ids.filter(id => !wExo(F.loc[id]?.it?.itemHash)), exo = ids.filter(id => wExo(F.loc[id]?.it?.itemHash)), eqNow = { ...(F.eq?.[cid] || {}) };
-      const okEq = new Set(), mark = id => { okEq.add(id); const it = F.loc[id]?.it; if (it) eqNow[it.bucketHash] = it; };
+      const okEq = new Set(), mark = id => { okEq.add(id); trust.add(id); const it = F.loc[id]?.it; if (it) eqNow[it.bucketHash] = it; };
       wLog('equipar', { ids: ids.map(x => String(x).slice(-5)), comuns: nonExo.length, exo: exo.length }); try { if (nonExo.length) { const r = await wPost('/Destiny2/Actions/Items/EquipItems/', { itemIds: nonExo, characterId: cid }); wLog('EquipItems', (r?.equipResults || r || []).map ? (r?.equipResults || []).map(x => [String(x.itemInstanceId).slice(-5), x.equipStatus]) : r); for (const x of r?.equipResults || []) { if (x.equipStatus === 1) mark(x.itemInstanceId); else { bad++; er = er || wMsg({ code: x.equipStatus }); if (x.equipStatus === 1671) inAct = true; } } } }
       catch (e) { er = wMsg(e); wLog('EquipItems erro', e.code, e.message); if (e.code === 1671) inAct = true;
         // o pedido em lote falhou inteiro: tenta um a um (um item com problema não derruba os outros)
@@ -4424,7 +4424,7 @@ async function wRun() {
     const fill = async (s, list, label) => { let ok = 0, er = ''; let pend = list; for (let pass = 0; pass < 3 && pend.length && !inAct; pass++) { const next = []; er = '';
       for (const x of pend) { try { await ins(x[0], x[1], x[2]); ok++; if (label) s.t = label + ` · ${ok}/${list.length}`; wDraw(); } catch (e) { er = wMsg(e); if (pass === 0) wLog('encaixe', String(x[0]).slice(-5), x[1], x[2], e.code); if (e.code === 1671) { inAct = true; break; } next.push(x); } }
       pend = next; } return { ok, er }; };
-    await loadPlugs();
+    await loadPlugs(); let subErr = '';
     if (plan.sub && Object.keys(plan.sub.so || {}).length && !inAct) {
       const cur = F.sk[plan.sub.id]?.sockets || [], rp = await bungie(`/Destiny2/${member.type}/Profile/${member.id}/Item/${plan.sub.id}/?components=310`).then(r => r.reusablePlugs?.data?.plugs || {}).catch(() => ({}));
       // aspectos/fragmentos: a ordem não importa; mantém os que já estão no grupo e só coloca os que faltam
@@ -4442,7 +4442,7 @@ async function wRun() {
         const r1 = await fill(s, ch.filter(x => !isFrag(x[1])).map(([k, h]) => [plan.sub.id, k, h]));
         const now = await bungie(`/Destiny2/${member.type}/Profile/${member.id}/Item/${plan.sub.id}/?components=305`).then(x => x.sockets?.data?.sockets || []).catch(() => []);
         const fr = ch.filter(x => isFrag(x[1])), off = fr.filter(([k]) => now[k] && now[k].isEnabled === false), r2 = await fill(s, fr.filter(x => !off.includes(x)).map(([k, h]) => [plan.sub.id, k, h]));
-        const r = { ok: r1.ok + r2.ok, er: r2.er || r1.er };
+        const r = { ok: r1.ok + r2.ok, er: r2.er || r1.er }; subErr = r.er; // erro da Bungie na subclasse (não conta aspecto que você não tem)
         let er = r.er; if (off.length) { const en = await entities('DestinyInventoryItemDefinition', off.map(x => x[1]), lang).catch(() => ({})); er = (er ? er + ' · ' : '') + lw().fragOff(off.map(x => en[x[1]]?.n).filter(Boolean)); } if (lackS.length) { const en = await entities('DestinyInventoryItemDefinition', lackS, lang).catch(() => ({})); er = (er ? er + ' · ' : '') + lw().lack(lackS.map(h => en[h]?.n).filter(Boolean)); }
         s.st = er ? (r.ok || off.length < ch.length ? 'part' : 'fail') : 'ok'; s.m = er; wDraw(); }
     }
@@ -4466,7 +4466,10 @@ async function wRun() {
       let er = r.er; if (lackM.length) { const en = await entities('DestinyInventoryItemDefinition', lackM, lang).catch(() => ({})); er = lw().lack(lackM.map(h => en[h]?.n).filter(Boolean)); }
       s.st = er ? (r.ok ? 'part' : 'fail') : 'ok'; s.m = er; wDraw(); }
     // 5. gravar no loadout do jogo (o que está equipado agora vira aquele loadout)
-    if (plan.slot != null && !inAct && !eqOk) { const s = wStep(wt().snap(plan.slot + 1)); s.st = 'fail'; s.m = lw().notSaved; wDraw(); }
+    // antes de gravar, confere de novo que TODOS os itens e a subclasse da build estão equipados; se faltar algum, não grava (senão o espaço vira a build atual)
+    let snapMiss = ''; if (plan.slot != null && subErr) { eqOk = false; snapMiss = (lang === 'pt' ? 'subclasse (' : 'subclass (') + subErr + ')'; }
+    if (plan.slot != null && !inAct && eqOk) { try { const G = await wFresh(), need = [plan.sub?.id, ...plan.items.map(i => i.id)].filter(Boolean), miss = need.filter(id => !trust.has(id) && !(G.loc[id]?.eq && G.loc[id]?.w === cid)); wLog('antes de gravar', miss.map(id => [String(id).slice(-5), G.loc[id]?.w || 'sumido', G.loc[id]?.eq ? 'eq' : 'não'])); if (miss.length) { eqOk = false; const en = await entities('DestinyInventoryItemDefinition', miss.map(id => G.loc[id]?.it?.itemHash || plan.items.find(i => i.id === id)?.h).filter(Boolean), lang).catch(() => ({})); snapMiss = miss.map(id => en[G.loc[id]?.it?.itemHash || plan.items.find(i => i.id === id)?.h]?.n || (lang === 'pt' ? 'item que não está mais na conta' : 'item no longer in the account')).join(', '); } } catch (e) { eqOk = false; snapMiss = wMsg(e); } }
+    if (plan.slot != null && !inAct && !eqOk) { const s = wStep(wt().snap(plan.slot + 1)); s.st = 'fail'; s.m = lw().notSaved + (snapMiss ? (lang === 'pt' ? ' Faltou: ' : ' Missing: ') + snapMiss : ''); wDraw(); }
     else if (plan.slot != null && !inAct) { const s = wStep(wt().snap(plan.slot + 1)); s.st = 'run'; wDraw(); try { const LL = profile.characterLoadouts?.data?.[cid]?.loadouts || [], cur = LL[plan.slot] || {}, any = LL.find(l => l.colorHash && l.iconHash && l.nameHash) || {}; await wPost('/Destiny2/Actions/Loadouts/SnapshotLoadout/', { loadoutIndex: plan.slot, characterId: cid, colorHash: plan.ident?.c || cur.colorHash || any.colorHash, iconHash: plan.ident?.i || cur.iconHash || any.iconHash, nameHash: plan.ident?.n || cur.nameHash || any.nameHash }); s.st = 'ok'; } catch (e) { s.st = 'fail'; s.m = wMsg(e); if (e.code === 1671) inAct = true; } wDraw(); }
     // 6. gravar no jogo sem trocar o que você usa: volta os itens e desfaz as trocas de encaixe nas peças que já estavam equipadas
     if (plan.restore && plan.slot != null && !inAct) { const s = wStep(lw().restore); s.st = 'run'; wDraw(); let er = '';
