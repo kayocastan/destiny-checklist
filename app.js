@@ -6467,7 +6467,7 @@ function palSearch() {
   let res = palIndex().map(x => [sc(x), x]).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0] || a[1].t.length - b[1].t.length).slice(0, 14).map(([, x]) => x);
   if (TRI.st === 'ok' && q.length >= 3) { let n = 0; for (const c of TRI.cats) { for (const [h] of c.recs) { const r = TRI.R[h]; if (r && palNorm(r.n).includes(q) && !res.some(y => y.h === h)) { res.push({ h, t: r.n, s: T.tri + ' · ' + c.n, ic: '🏆', go: () => { TRI.q = r.n; go('tri'); } }); if (++n >= 5) break; } } if (n >= 5) break; } }
   const raw = PAL.q.trim();
-  if (raw.length >= 3) res.push({ t: T.player(raw), s: '', ic: '🔍', go: () => openPublic(raw) });
+  if (raw.length >= 3) { const pl = { t: T.player(raw), s: '', ic: '🔍', go: () => openPublic(raw) }; if (/#\s*\d{1,4}$/.test(raw)) res.unshift(pl); else res.splice(Math.min(res.length, 3), 0, pl); } // Nome#1234 vai primeiro; sem #, entra entre os 3 primeiros (antes ficava no fim e sumia atrás de itens)
   if (raw && !isGd() && tab !== 'ld' && tab !== 'tri') res.push({ t: T.filter(raw), s: '', ic: '⌕', go: () => { const qq = $('q'); qq.hidden = false; $('searchbtn').setAttribute('aria-expanded', 'true'); qq.value = raw; query = raw; filter(); } });
   PAL.res = res; PAL.i = Math.min(PAL.i, Math.max(0, res.length - 1));
 }
