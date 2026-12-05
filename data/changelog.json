@@ -1,5 +1,53 @@
 [
  {
+  "id": "2026-12-05",
+  "de": "2026-12-01",
+  "ate": "2026-12-05",
+  "titulo": "Editor de loadout, campeões e aplicar build mais seguro",
+  "itens": [
+   [
+    "✏️",
+    "Editor de loadout",
+    "Nos loadouts do jogo, Editar troca uma arma, uma peça, um mod ou aspectos e fragmentos e grava no mesmo espaço. Armaduras aparecem em lista com os atributos comparados à peça atual, a build mostra os atributos totais e espaço com item desmontado aparece vazio para escolher outro."
+   ],
+   [
+    "💬",
+    "Descrição ao parar o mouse",
+    "Mods, aspectos, fragmentos, itens e vantagens de arma mostram o que fazem e o custo. O texto fica guardado no dicionário do DPI, então abre na hora."
+   ],
+   [
+    "🛡️",
+    "Ícones de campeão",
+    "Antibarreira, sobrecarga e imparável pela armação de cada arma (regra atual do jogo), ao lado do nome na tela da arma, no editor e nos cartões de loadout, com 1, 2 ou 3 ícones conforme o que a build cobre."
+   ],
+   [
+    "🎯",
+    "Várias vantagens de uma vez",
+    "Na tela da arma, escolha uma vantagem por coluna (com prévia de atributos) e aplique todas juntas. A tela do item ganhou um cartão por personagem com Equipar, Mover e a trava em interruptor."
+   ],
+   [
+    "📦",
+    "Cofre quase cheio",
+    "Acima de 90% do limite de 1300, o Hoje avisa quanto falta, o que está marcado como lixo, as armas repetidas piores e leva o lixo para o personagem para você desmontar."
+   ],
+   [
+    "⚔️",
+    "Sugestão da grade com campeões",
+    "A sugestão de loadout da grade escolhe o trio de armas que cobre mais campeões (no máximo uma exótica) e tem o botão Trazer armas."
+   ],
+   [
+    "✅",
+    "Aplicar build mais seguro",
+    "Confere o que ficou equipado de verdade, não acusa falha quando a Bungie demora a atualizar e mostra os detalhes técnicos. Gravar no loadout do jogo só grava se a build ficou completa, ignora fragmento escondido em espaço desligado e usa a sua outra cópia quando o item salvo foi desmontado."
+   ],
+   [
+    "🔓",
+    "Liberado para todos",
+    "Armaduras do clã e Pedidos de build saíram do teste. A imagem de compartilhar mostra os atributos do próprio loadout, e a busca geral (Ctrl K) põe Procurar guardião em primeiro com Nome#1234."
+   ]
+  ]
+ },
+ {
   "id": "2026-11-30",
   "de": "2026-11-22",
   "ate": "2026-11-30",
