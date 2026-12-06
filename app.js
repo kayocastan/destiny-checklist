@@ -164,7 +164,7 @@ const SCREENS = [
   { id: 'gd', g: 'gd', r: 'builds', part: 'a', gdArea: 1 }, { id: 'ld', g: 'gd', r: 'loadouts', part: 'c', ov: 1 }, { id: 'grep', g: 'gd', r: 'relatorios', gdArea: 1 }, { id: 'gst', g: 'gd', r: 'estatisticas', gdArea: 1 },
   { id: 'gcl', g: 'clan', r: 'membros', gdArea: 1 }, { id: 'gclg', g: 'clan', r: 'grupos', gdArea: 1 }, { id: 'gclbd', g: 'clan', r: 'builds-do-cla', part: 'c', gdArea: 1 }, { id: 'gclw', g: 'clan', r: 'armas-do-cla', part: 'c', gdArea: 1 }, { id: 'gclr', g: 'clan', r: 'armaduras-do-cla', part: 'c', gdArea: 1 }, { id: 'gcla', g: 'clan', r: 'administracao', who: 'admin', gdArea: 1 }, { id: 'gcld', g: 'clan', r: 'discord', who: 'admin', gdArea: 1 },
   // fora das abas (layout de 25/11): abrem pelo endereço e por "Mais telas" no menu
-  { id: 'cal', g: null, r: 'calendario' }, { id: 'gar', g: null, r: 'armaduras', who: 'beta' }, { id: 'gclb', g: null, r: 'placar', gdArea: 1 },
+  { id: 'cal', g: null, r: 'calendario' }, { id: 'gar', g: null, r: 'armaduras', who: 'beta', part: 'c' }, { id: 'gclb', g: null, r: 'placar', gdArea: 1 },
   { id: 'gclo', g: null, r: 'grade' } // Grade do Orla Bot: aba sem grupo (botão Grade no topo), visual próprio
 ];
 const SCR = Object.fromEntries(SCREENS.map(x => [x.id, x]));
@@ -1032,7 +1032,7 @@ function gdeOpen(k) {
 /* Armaduras (BETA): tier list dos bônus de conjunto, exóticos e arquétipos, a partir da planilha "Armor Set Bonuses"
    (We Chosen Few; LowCo + Azra; números do Destiny Data Compendium) em data/armor-sets.json. Notas são opinião da comunidade. */
 let ARMD = null; const ARM = LS.get('dc-arm', { v: 'sets', by: 'b4', src: 'all', q: '', cls: 'all', sel: '' });
-function armLoad() { if (armLoad.busy || ARMD) return; armLoad.busy = true; fetch('/data/armor-sets.json').then(r => r.json()).then(j => { ARMD = j; if (tab === 'gar' || tab === 'obj' || tab === 'gclr') render(); }).catch(() => { ARMD = { sets: [], exotics: [], archetypes: {} }; }); }
+function armLoad() { if (armLoad.busy || ARMD) return; armLoad.busy = true; fetch('/data/armor-sets.json').then(r => r.json()).then(j => { ARMD = j; if (tab === 'inv' || tab === 'vlt' || tab === 'gar' || tab === 'obj' || tab === 'gclr') render(); }).catch(() => { ARMD = { sets: [], exotics: [], archetypes: {} }; }); }
 const ARM_T = ['S', 'A', 'B', 'C', 'D', 'E', 'PVP'];
 const armTier = r => { r = String(r || '').trim().toUpperCase(); return r === 'PVP' ? 'PVP' : ARM_T.includes(r[0]) ? r[0] : 'E'; };
 const armRank = r => { const t = armTier(r), m = String(r).trim().slice(1); return ARM_T.indexOf(t) * 3 + (m === '+' ? 0 : m === '-' ? 2 : 1); };
@@ -1042,8 +1042,9 @@ function armHTML() {
   const T = P ? { t: 'Armaduras', sub: 'Tier list dos bônus de conjunto, exóticos e arquétipos', sets: 'Conjuntos', ex: 'Exóticos', arch: 'Arquétipos', by: 'Nota pelo bônus de', b2: '2 peças', b4: '4 peças', best: 'Melhor', all: 'Todas', raid: 'Incursão', dg: 'Masmorra', dest: 'Destino', vend: 'Vendedor', portal: 'Portal', other: 'Outros', q: 'Buscar conjunto, bônus ou origem', pvp: 'Só PvP', none: 'Nada encontrado.', pick: 'Toque num conjunto para ver os dois bônus com os números.', num: 'Números', src: 'Origem', cred: 'Dados da planilha Armor Set Bonuses (We Chosen Few; créditos LowCo + Azra; números do Destiny Data Compendium). As notas são opinião da comunidade e alguns conjuntos novos ainda não foram testados.', cls: 'Classe', slot: 'Espaço', arN: 'Cada peça Tier 5 tem 30 no atributo principal e 25 no secundário do arquétipo.', main: 'principal', sec: 'secundário', wait: 'Carregando…' }
     : { t: 'Armor', sub: 'Tier list of set bonuses, exotics and archetypes', sets: 'Sets', ex: 'Exotics', arch: 'Archetypes', by: 'Rate by the', b2: '2-piece', b4: '4-piece', best: 'Best', all: 'All', raid: 'Raid', dg: 'Dungeon', dest: 'Destination', vend: 'Vendor', portal: 'Portal', other: 'Other', q: 'Search set, bonus or source', pvp: 'PvP only', none: 'Nothing found.', pick: 'Tap a set to see both bonuses with the numbers.', num: 'Numbers', src: 'Source', cred: 'Data from the Armor Set Bonuses spreadsheet (We Chosen Few; credits LowCo + Azra; numbers from Destiny Data Compendium). Ratings are community opinion and some new sets are untested.', cls: 'Class', slot: 'Slot', arN: 'Each Tier 5 piece has 30 in the archetype main stat and 25 in the secondary.', main: 'main', sec: 'secondary', wait: 'Loading…' };
   const seg = (k, opts) => `<div class="soc-seg arm-seg">${opts.map(([v, l]) => `<button type="button" data-arm="${k}:${v}" aria-pressed="${A[k] === v}">${esc(l)}</button>`).join('')}</div>`;
-  const head = `<div class="arm-h"><div><h2>${esc(T.t)} <span class="soc-beta">BETA</span></h2><small class="lbd-n">${esc(T.sub)}</small></div>${seg('v', [['sets', T.sets], ['ex', T.ex], ['arch', T.arch]])}</div>`;
+  const head = `<div class="arm-h"><div><h2>${esc(T.t)} <span class="soc-beta">BETA</span></h2><small class="lbd-n">${esc(T.sub)}</small></div>${seg('v', [['sets', T.sets], ['my', P ? 'Meus conjuntos' : 'My sets'], ['ex', T.ex], ['arch', T.arch]])}</div>`;
   const foot = `<p class="arm-cred">${esc(T.cred)}</p>`;
+  if (A.v === 'my') return armMyHTML(head, foot);
   if (!D) return `<div class="panel"><section class="armt">${head}<p class="lbd-n wait">${esc(T.wait)}</p></section></div>`;
   const q = (A.q || '').trim().toLowerCase();
   if (A.v === 'arch') {
@@ -1071,9 +1072,101 @@ function armHTML() {
     <div class="arm-f">${seg('by', [['b4', T.b4], ['b2', T.b2], ['best', T.best]])}${seg('src', srcs.map(k => [k, T[k]]))}<input type="search" class="arm-q" data-armq value="${esc(A.q || '')}" placeholder="${esc(T.q)}"></div>
     <div class="arm-main"><div class="arm-tl">${rows.length ? rows.map(([t, xs]) => `<div class="arm-row"><div class="arm-t t-${t}">${t === 'PVP' ? esc(T.pvp) : t}<small>${xs.length}</small></div><div class="arm-cards">${xs.map(card).join('')}</div></div>`).join('') : `<p class="lbd-n">${esc(T.none)}</p>`}</div>${det}</div>${foot}</section></div>`;
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-arm]'); if (!b) return; const [k, ...v] = b.dataset.arm.split(':'); ARM[k] = v.join(':'); if (k === 'sel' && ARM.sel && (document.querySelector('.armt')?.offsetWidth || 0) < 820) setTimeout(() => document.querySelector('.arm-det')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+document.addEventListener('click', e => { const b = e.target.closest('[data-arm]'); if (!b) return; const [k, ...v] = b.dataset.arm.split(':'); ARM[k] = v.join(':'); if ((k === 'sel' || k === 'my') && ARM[k] && (document.querySelector('.armt')?.offsetWidth || 0) < 820) setTimeout(() => document.querySelector('.arm-det')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   LS.set('dc-arm', ARM); render(); });
 document.addEventListener('input', e => { if (!e.target.matches?.('[data-armq]')) return; ARM.q = e.target.value; LS.set('dc-arm', ARM); clearTimeout(armHTML.t); armHTML.t = setTimeout(() => { const pos = e.target.selectionStart; render(); const i = document.querySelector('[data-armq]'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } }, 200); });
+/* Armaduras › Meus conjuntos: os conjuntos de armadura da conta por classe, contando 1 peça por espaço (personagens, cofre e equipadas).
+   Conjunto de cada peça: IDEF[h].s (busca aos poucos, guardada no navegador); nome e bônus: SETDEF (pt-br/en); nota e números: tier list (data/armor-sets.json).
+   Exóticos não entram no bônus. Peça de outra classe aparece com ⚠ e não conta. Também alimenta o selo e a busca "conjunto:" do inventário. */
+const ARMQ = { s: new Set(), tried: new Set(), t: null }, ARMS = new Set(); let ARMX = null;
+const armRerender = () => { clearTimeout(armRerender.t); armRerender.t = setTimeout(() => { ARMX = null; if (tab === 'gar' || tab === 'inv' || tab === 'vlt') render(); }, 150); };
+function armNeed(hs) {
+  let add = false; for (const h of hs) if (!IDEF[h] && !ARMQ.tried.has(h) && !ARMQ.s.has(h)) { ARMQ.s.add(h); add = true; }
+  if (add && !ARMQ.t) ARMQ.t = setTimeout(async () => { const l = [...ARMQ.s].slice(0, 40); await Promise.all(l.map(h => idef(h).catch(() => null))); l.forEach(h => { ARMQ.s.delete(h); ARMQ.tried.add(h); }); ARMQ.t = null; armRerender(); if (ARMQ.s.size) armNeed([]); }, 60);
+}
+function armSetNeed(sh) { for (const lc of lang === 'pt' ? ['en', 'pt-br'] : ['en']) { const k = sh + ':' + lc; if (SETDEF[k] || ARMS.has(k)) continue; ARMS.add(k); setDef(sh, lc).then(armRerender).catch(() => {}); } }
+const armSetName = sh => sh ? (SETDEF[sh + ':' + (lang === 'pt' ? 'pt-br' : 'en')]?.n || SETDEF[sh + ':en']?.n || '') : '';
+const armTl = sh => { const en = SETDEF[sh + ':en']?.n; if (!ARMD) armLoad(); if (!en || !ARMD) return null; const k = armSrcKey(en); return (ARMD.sets || []).find(x => armSrcKey(x.set) === k) || null; };
+const armNeeds = sh => { const p = SETDEF[sh + ':' + (lang === 'pt' ? 'pt-br' : 'en')]?.perks || SETDEF[sh + ':en']?.perks; const c = (p || []).map(x => x.c).filter(Boolean).sort((a, b) => a - b); return c.length ? [...new Set(c)] : [2, 4]; };
+const armShort = n => String(n || '').replace(/^(conjunto( de| do| da)?|the)\s+/i, '').replace(/\s+set$/i, '').split(/\s+/)[0].slice(0, 9).toUpperCase();
+// índice da conta: conjunto → classe → espaço → peças
+function armIdx() {
+  if (!profile?.profileInventory) return null;
+  const key = lang + ':' + (ARMD ? 1 : 0); // ARMX é zerado quando chega conjunto ou definição nova (armRerender)
+  if (ARMX && ARMX.p === profile && ARMX.k === key && !(ARMX.pend && !ARMQ.t && !ARMQ.s.size)) return ARMX;
+  const all = invAll();
+  const arm = all.filter(x => x.slot >= 3 && x.slot <= 7 && !x.ex), sets = {}; let pend = 0;
+  armNeed(arm.map(x => x.h));
+  for (const x of arm) { const d = IDEF[x.h]; if (!d) { if (!ARMQ.tried.has(x.h)) pend++; continue; } if (!d.s) continue;
+    const s = sets[d.s] ||= { sh: d.s, by: [{}, {}, {}] }; for (const c of x.cls === 3 ? [0, 1, 2] : [x.cls]) if (s.by[c]) (s.by[c][x.slot] ||= []).push(x); }
+  for (const sh of Object.keys(sets)) armSetNeed(sh);
+  return (ARMX = { p: profile, k: key, sets, pend, tot: arm.length });
+}
+const armSlotsFor = (sh, cls) => { const s = armIdx()?.sets[sh]; if (!s) return 0; return Math.max(...(cls === 3 ? [0, 1, 2] : [cls]).map(c => Object.keys(s.by[c] || {}).length)); };
+function armSeal(x) {
+  if (x.slot < 3 || x.ex) return ''; const d = IDEF[x.h]; if (!d) { armNeed([x.h]); return ''; } if (!d.s) return '';
+  armSetNeed(d.s); const n = armSetName(d.s); if (!n) return ''; const tl = armTl(d.s);
+  return `<i class="iv-set${tl ? ' t-' + armTier(tl.b4.rating) : ''}" title="${esc(n)}">${esc(armShort(SETDEF[d.s + ':en']?.n || n))}</i>`;
+}
+function armMyHTML(head, foot) {
+  const P = lang === 'pt', A = ARM, W = u();
+  const T = P ? { cls: ['Titã', 'Caçador', 'Arcano'], all: 'Todos', f4: 'Bônus de 4', f2: 'Bônus de 2', near: 'Falta 1 peça', rk: 'Pela nota', mp: 'Mais peças', az: 'A–Z', q: 'Buscar conjunto ou bônus…', s4: n => `${n === 1 ? 'conjunto' : 'conjuntos'} com o bônus de <b>4 peças</b> já possível`, s2: 'com o bônus de <b>2 peças</b>', sn: 'a <b>1 peça</b> do próximo bônus', ok: c => `Bônus de ${c} ✓`, miss: (k, c) => `falta ${k} para o de ${c}`, mont: 'Montar', montN: c => `Montar com ${c} peças`, slots: ['Capacete', 'Manoplas', 'Peitoral', 'Botas', 'Item de classe'], none: 'não tem', only: c => `⚠ só no ${c}`, v: 'Cofre', eq: 'Equipada', of: (n, c) => `${n} de 5 espaços (${c})`, oth: n => `+${n} em outra classe`, pos: '✓ possível', fal: k => `falta ${k}`, pc: c => `${c} peças`, need: (k, c) => `Para o bônus de ${c}, ${k === 1 ? 'falta 1 destas' : `faltam ${k} destas`}`, there: c => `você tem no ${c}, não serve aqui`, more: n => `+ ${n} ${n === 1 ? 'conjunto' : 'conjuntos'} com só 1 peça · ▾ mostrar`, less: '▴ esconder os de 1 peça', tl: 'Ver na tier list', note: c => `Conta só armadura de ${c} (personagens, cofre e equipadas). Peças repetidas no mesmo espaço contam uma vez; o “Montar” escolhe a melhor. Exóticos não entram no bônus.`, load: (a, b) => `Lendo o conjunto de cada peça… ${a} de ${b}`, empty: 'Nenhuma peça de conjunto nesta classe.', nf: 'Nada encontrado.', in: 'Entre com a sua conta para ver os seus conjuntos.', wait: 'Carregando as armaduras…', pick: 'Toque num conjunto para ver os bônus e o que falta.', num: 'Números', src: 'Onde cai' }
+    : { cls: ['Titan', 'Hunter', 'Warlock'], all: 'All', f4: '4-piece bonus', f2: '2-piece bonus', near: '1 piece away', rk: 'By rating', mp: 'Most pieces', az: 'A–Z', q: 'Search set or bonus…', s4: n => `${n === 1 ? 'set' : 'sets'} with the <b>4-piece</b> bonus ready`, s2: 'with the <b>2-piece</b> bonus', sn: '<b>1 piece</b> from the next bonus', ok: c => `${c}-piece ✓`, miss: (k, c) => `${k} short of ${c}`, mont: 'Build', montN: c => `Build with ${c} pieces`, slots: ['Helmet', 'Gauntlets', 'Chest', 'Legs', 'Class item'], none: 'missing', only: c => `⚠ only on ${c}`, v: 'Vault', eq: 'Equipped', of: (n, c) => `${n} of 5 slots (${c})`, oth: n => `+${n} on another class`, pos: '✓ ready', fal: k => `${k} short`, pc: c => `${c} pieces`, need: (k, c) => `For the ${c}-piece bonus you need ${k} of these`, there: c => `you have it on ${c}, not usable here`, more: n => `+ ${n} ${n === 1 ? 'set' : 'sets'} with only 1 piece · ▾ show`, less: '▴ hide 1-piece sets', tl: 'See in tier list', note: c => `Counts only ${c} armor (characters, vault and equipped). Duplicates in a slot count once; “Build” picks the best. Exotics don't count.`, load: (a, b) => `Reading each piece's set… ${a} of ${b}`, empty: 'No set pieces for this class.', nf: 'Nothing found.', in: 'Sign in to see your sets.', wait: 'Loading armor…', pick: 'Tap a set to see the bonuses and what is missing.', num: 'Numbers', src: 'Drops from' };
+  const wrap = body => `<div class="panel"><section class="armt">${head}${body}${foot}</section></div>`;
+  if (!member) return wrap(`<p class="lbd-n">${esc(T.in)}</p>`);
+  const I = armIdx(); if (!I) return wrap(`<p class="lbd-n wait">${esc(T.wait)}</p>`);
+  const chars = Object.entries(profile.characters?.data || {}).sort((a, b) => Date.parse(b[1].dateLastPlayed) - Date.parse(a[1].dateLastPlayed));
+  if (!['0', '1', '2'].includes(A.mc)) A.mc = String(chars[0]?.[1]?.classType ?? 2);
+  const C = +A.mc, cn = T.cls[C], seg = (k, opts) => `<div class="soc-seg arm-seg">${opts.map(([v, l]) => `<button type="button" data-arm="${k}:${v}" aria-pressed="${(A[k] || opts[0][0]) === v}">${esc(l)}</button>`).join('')}</div>`;
+  const cidOf = c => chars.find(([, x]) => x.classType === c)?.[0], where = x => x.where === 'v' ? `<span class="mcj-v">${esc(T.v)}</span>` : x.eq ? `<span class="mcj-e">${esc(T.eq)}</span>` : esc(W.classes[profile.characters.data[x.where]?.classType] || '');
+  const best = l => [...l].sort((a, b) => (b.eq - a.eq) || (b.pw || 0) - (a.pw || 0))[0];
+  const q = palNorm((A.mq || '').trim());
+  const rows = Object.values(I.sets).map(s => {
+    const by = s.by[C] || {}, n = Object.keys(by).length, oth = {}; for (const c of [0, 1, 2]) if (c !== C) for (const sl of Object.keys(s.by[c] || {})) if (!by[sl] && (s.by[c][sl] || []).some(x => x.cls !== 3)) (oth[sl] ||= []).push(c);
+    if (!n && !Object.keys(oth).length) return null;
+    const nd = armNeeds(s.sh), tl = armTl(s.sh), name = armSetName(s.sh) || '…', got = nd.filter(c => n >= c), next = nd.find(c => c > n);
+    const rk = tl ? Math.min(armRank(tl.b2.rating), armRank(tl.b4.rating)) : 99;
+    const perks = SETDEF[s.sh + ':' + (lang === 'pt' ? 'pt-br' : 'en')]?.perks || [];
+    return { ...s, by, n, oth, nd, tl, name, got, next, rk, hay: palNorm([name, SETDEF[s.sh + ':en']?.n, ...perks.map(p => p.n)].join(' ')) };
+  }).filter(r => r && r.n > 0);
+  const n4 = rows.filter(r => r.got.includes(4)).length, n2 = rows.filter(r => r.got.length && !r.got.includes(4)).length, nn = rows.filter(r => r.next && r.next - r.n === 1).length;
+  let l = rows.filter(r => (!q || r.hay.includes(q)) && (A.mf === '4' ? r.got.includes(4) : A.mf === '2' ? r.got.length && !r.got.includes(4) : A.mf === 'near' ? r.next && r.next - r.n === 1 : true));
+  l.sort(A.ms === 'n' ? (a, b) => b.n - a.n || a.rk - b.rk || a.name.localeCompare(b.name) : A.ms === 'az' ? (a, b) => a.name.localeCompare(b.name) : (a, b) => a.rk - b.rk || b.n - a.n || a.name.localeCompare(b.name));
+  // conjuntos de 1 peça: à vista só os de nota S ou A; o resto atrás de "mostrar" (na vista Todos, sem busca)
+  const fold = !q && (!A.mf || A.mf === 'all') && A.m1 !== '1', hid = fold ? l.filter(r => r.n === 1 && r.rk > armRank('A-')) : [];
+  if (fold) l = l.filter(r => !hid.includes(r));
+  const sel = rows.find(r => String(r.sh) === String(A.my)) || l[0];
+  const montOk = typeof lbAllowed === 'function' && lbAllowed() && cidOf(C), mont = (r, c) => montOk && c ? `<button type="button" class="lb-run mcj-mont" data-armmont="${r.sh}:${c}:${cidOf(C)}">${esc(T.mont)}</button>` : '';
+  const slot = (r, i) => { const sl = i + 3, ps = r.by[sl]; if (ps) { const b = best(ps), ic = INVD[b.h]?.ic; return `<div class="mcj-sl ok" title="${esc(INVD[b.h]?.n || '')}">${ic ? `<img src="${BNET}${ic}" alt="" loading="lazy">` : `<span class="mcj-ic">${esc(T.slots[i][0])}</span>`}<b>${esc(T.slots[i])}</b><small>${where(b)}${ps.length > 1 ? ` · ×${ps.length}` : ''}</small></div>`; }
+    const o = r.oth[sl]; return `<div class="mcj-sl miss"><span class="mcj-ic">${esc(T.slots[i][0])}</span><b>${esc(T.slots[i])}</b><small${o ? ' class="mcj-w"' : ''}>${esc(o ? T.only(T.cls[o[0]]) : T.none)}</small></div>`; };
+  const badges = r => [...(r.got.length ? [`<span class="mcj-bd b${r.got.includes(4) ? 4 : 2}">${esc(T.ok(r.got[r.got.length - 1]))}</span>`] : []), ...(r.next ? [`<span class="mcj-bd nx">${esc(T.miss(r.next - r.n, r.next))}</span>`] : [])].join('');
+  const tr = r => r.tl ? `<span class="arm-cr mcj-tr"><i class="t-${armTier(r.tl.b2.rating)}">2: ${esc(String(r.tl.b2.rating).trim())}</i><i class="t-${armTier(r.tl.b4.rating)}">4: ${esc(String(r.tl.b4.rating).trim())}</i></span>` : '';
+  const srcOf = r => armDropSet(r.sh)?.t || (r.tl ? r.tl.source.trim() : '');
+  const row = r => `<div class="mcj-row${sel && r.sh === sel.sh ? ' on' : ''}" data-arm="my:${r.sh}" role="button" tabindex="0"><div class="mcj-rn"><h3>${esc(r.name)}</h3>${tr(r)}<small>${esc(srcOf(r))}</small></div><div class="mcj-st">${badges(r)}${mont(r, r.got[r.got.length - 1])}</div><div class="mcj-slots">${[0, 1, 2, 3, 4].map(i => slot(r, i)).join('')}</div></div>`;
+  let det = `<aside class="arm-det arm-emp"><p>${esc(T.pick)}</p></aside>`;
+  if (sel) {
+    const perks = SETDEF[sel.sh + ':' + (lang === 'pt' ? 'pt-br' : 'en')]?.perks || [], othN = Object.keys(sel.oth).length;
+    const bon = p => { const tb = sel.tl ? (p.c >= 4 ? sel.tl.b4 : sel.tl.b2) : null, on = sel.n >= p.c, rt = tb ? String(tb.rating).trim() : '';
+      return `<div class="arm-b${on ? ' mcj-on' : ''}"><div class="arm-bh"><span class="arm-pc${on ? ' mcj-pon' : ''}">${esc(T.pc(p.c))} · ${esc(on ? T.pos : T.fal(p.c - sel.n))}</span><h4></h4>${rt ? `<span class="arm-r t-${armTier(rt)}">${esc(rt === 'PVP' ? 'PvP' : rt)}</span>` : ''}</div><h4 class="mcj-bn">${esc(p.n)}</h4><p>${esc(p.d)}</p>${tb?.num ? `<div class="arm-num"><small>${esc(T.num)}</small>${esc(tb.num)}</div>` : ''}</div>`; };
+    const miss = [0, 1, 2, 3, 4].filter(i => !sel.by[i + 3]), src = srcOf(sel);
+    det = `<aside class="arm-det mcj-det"><h3>${esc(sel.name)}</h3><small>${esc([cn, src].filter(Boolean).join(' · '))}</small>
+      <div class="mcj-prog">${[0, 1, 2, 3, 4].map(i => `<i class="${i < sel.n ? 'f' : ''}"></i>`).join('')}</div><div class="mcj-progl"><span>${esc(T.of(sel.n, cn))}</span>${othN ? `<span>${esc(T.oth(othN))}</span>` : ''}</div>
+      ${perks.length ? perks.map(bon).join('') : `<p class="lbd-n wait">…</p>`}
+      ${sel.next && miss.length ? `<div class="mcj-miss"><h5>${esc(T.need(sel.next - sel.n, sel.next))}</h5>${miss.map(i => { const o = sel.oth[i + 3]; return `<div class="mcj-mi${o ? ' o' : ''}"><b>${esc(T.slots[i])}</b><span>${esc(o ? T.there(T.cls[o[0]]) : src || '—')}</span></div>`; }).join('')}</div>` : ''}
+      <div class="mcj-acts">${montOk && sel.got.length ? `<button type="button" class="lb-run" data-armmont="${sel.sh}:${sel.got[sel.got.length - 1]}:${cidOf(C)}">${esc(T.montN(sel.got[sel.got.length - 1]))}</button>` : ''}${sel.tl ? `<button type="button" class="lbd-chip" data-armtl="${esc(sel.tl.set)}">${esc(T.tl)}</button>` : ''}</div>
+      <p class="arm-cred">${esc(T.note(cn))}</p></aside>`;
+  }
+  const loading = I.pend ? `<p class="lbd-n wait">${esc(T.load(I.tot - I.pend, I.tot))}</p>` : '';
+  return wrap(`<div class="arm-f">${seg('mc', [0, 1, 2].map(c => [String(c), T.cls[c]]))}${seg('mf', [['all', T.all], ['4', T.f4], ['2', T.f2], ['near', T.near]])}${seg('ms', [['rk', T.rk], ['n', T.mp], ['az', T.az]])}<input type="search" class="arm-q" data-armmq value="${esc(A.mq || '')}" placeholder="${esc(T.q)}"></div>
+    <div class="mcj-sum"><div class="mcj-kp mcj-g"><b>${n4}</b><span>${T.s4(n4)}</span></div><div class="mcj-kp mcj-o"><b>${n2}</b><span>${T.s2}</span></div><div class="mcj-kp mcj-y"><b>${nn}</b><span>${T.sn}</span></div></div>${loading}
+    <div class="arm-main"><div class="mcj-list">${l.length ? l.map(row).join('') : `<p class="lbd-n">${esc(rows.length ? T.nf : I.pend ? '' : T.empty)}</p>`}${hid.length ? `<button type="button" class="linkb mcj-more" data-arm="m1:1">${esc(T.more(hid.length))}</button>` : A.m1 === '1' && rows.some(r => r.n === 1) ? `<button type="button" class="linkb mcj-more" data-arm="m1:">${esc(T.less)}</button>` : ''}</div>${det}</div>`);
+}
+document.addEventListener('click', e => {
+  const m = e.target.closest('[data-armmont]'); if (m) { e.stopPropagation(); const [sh, need, cid] = m.dataset.armmont.split(':'); lbFresh(); LB.cid = cid; LB.set = sh; LB.need = +need || 2; LBCFG[cid] = { set: sh, need: LB.need }; try { LS.set('dc-lb-cfg', LBCFG); } catch {} lbOpen('opt'); return; }
+  const t = e.target.closest('[data-armtl]'); if (t) { ARM.v = 'sets'; ARM.sel = t.dataset.armtl; ARM.q = ''; LS.set('dc-arm', ARM); render(); }
+}, true);
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.mcj-row[data-arm]')) { e.preventDefault(); e.target.click(); } });
+document.addEventListener('input', e => { if (!e.target.matches?.('[data-armmq]')) return; ARM.mq = e.target.value; clearTimeout(ARM.mqt); ARM.mqt = setTimeout(() => { LS.set('dc-arm', { ...ARM, mqt: undefined }); render(); const i = document.querySelector('[data-armmq]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); });
 /* Modo encontros: tela cheia só com os encontros, um cartão por encontro (tipo por cor), faixa de etapas e texto ajustável */
 const GFS = { z: LS.get('dc-gfs-z', 0), r: LS.get('dc-gfs-r', 1) };
 function gfsOpen(k) {
@@ -5400,8 +5493,9 @@ const ivMatch = x => {
   if ((f === 'rg' || f === 'rp' || f === 'rn') && (x.slot > 2 || rlGrade(x.iid, x.h) !== f[1]) || f === 'w' && x.slot > 2 || f === 'a' && x.slot < 3 || f === 'dup' && !x.dup || f === 'fav' && t !== 'fav' || f === 'junk' && t !== 'junk') return false;
   if (!q) return true;
   if (x.slot < 3 && !PKN.done) pkLoad();
+  const sq = q.match(/^(conjunto|set)\s*:\s*(.*)$/); if (sq) { if (x.slot < 3 || x.ex) return false; const s = IDEF[x.h]?.s; if (!s) { if (!IDEF[x.h]) armNeed([x.h]); return false; } const v = sq[2].trim(), n = armSlotsFor(s, x.cls), nx = armNeeds(s).find(c => c > n); if (!v) return true; if (v === '4') return n >= 4; if (v === '2') return n >= 2; if (v === 'falta' || v === 'missing') return !!nx && nx - n === 1; return palNorm(armSetName(s) + ' ' + (SETDEF[s + ':en']?.n || '')).includes(v); }
   const pq = q.match(/^(perk|vantagem|vant)\s*:\s*(.+)$/); if (pq) return x.slot < 3 && pq[2].split(/\s+/).every(w => palNorm(pkNames(x)).includes(w));
-  const hay = palNorm([d.n, d.tl, x.slot < 3 ? pkNames(x) : '', x.ex ? 'exotico exotic' : '', x.dup ? 'repetidas repetida dupe dupes' : '', t === 'junk' ? 'lixo junk' : t === 'fav' ? 'favorito favorite' : t === 'keep' ? 'manter keep' : t === 'inf' ? 'infundir infuse' : '', ivt().slots[x.slot], ELEMENTS[x.el] || '', LS.get('dc-notes', {})[x.iid] || ''].join(' '));
+  const hay = palNorm([d.n, d.tl, x.slot < 3 ? pkNames(x) : armSetName(IDEF[x.h]?.s), x.ex ? 'exotico exotic' : '', x.dup ? 'repetidas repetida dupe dupes' : '', t === 'junk' ? 'lixo junk' : t === 'fav' ? 'favorito favorite' : t === 'keep' ? 'manter keep' : t === 'inf' ? 'infundir infuse' : '', ivt().slots[x.slot], ELEMENTS[x.el] || '', LS.get('dc-notes', {})[x.iid] || ''].join(' '));
   return q.split(/\s+/).every(w => hay.includes(w));
 };
 /* Lista de desejos no inventário: arma com todas as colunas do roll desejado = selo ☆ e aviso no topo quando chega uma nova */
@@ -5412,7 +5506,7 @@ function wishFull(x) {
   if (!PKN.done) pkLoad();
   return cols.every(c => c.some(o => hs.includes(o.h) || (o.ic && ics.includes(o.ic))));
 }
-const ivTile = (x, big) => { const d = INVD[x.h] || {}, t = tagOf(x.iid), m = ivMatch(x), gx = tab === 'vlt' ? GMX : null, up = gx && AP.on && gx.up.get(x.iid); return `<button type="button" class="iv-t${big ? ' big' : ''}${x.ex ? ' ex' : ''}${m ? '' : ' dim'}${INV.picked.has(x.iid) ? ' pk' : ''}${gx && x.eq ? ' gm-eq' : ''}${gx && AP.on && gx.jk.has(x.iid) ? ' gm-j' : ''}" data-iv="${x.iid}" draggable="true" title="${esc([d.n, x.pw ? '✦ ' + x.pw : '', d.tl].filter(Boolean).join(' · '))}" aria-label="${esc(d.n || '')}">${d.ic ? `<img src="${BNET}${d.ic}" alt="" loading="lazy" draggable="false">` : ''}${x.pw ? `<b>${x.pw}</b>` : ''}${t ? `<i class="iv-tg t-${t}">${{ fav: '★', keep: '✓', junk: '✕', inf: '⇪' }[t]}</i>` : ''}${x.el && ELEMENTS[x.el] && x.slot < 3 ? `<s class="el-${ELEMENTS[x.el]}"></s>` : ''}${x.slot < 3 ? tierBadge(up ? up[0] : tierOf(x)) : ''}${up ? `<i class="iv-up" title="${lang === 'pt' ? `ativando vantagens que já tem vira ${up[1]}` : `becomes ${up[1]} by activating perks it has`}">→${up[1]}</i>` : ''}${gx && x.where !== 'v' ? gmCls(x) : ''}${x.slot < 3 && wishFull(x) ? `<i class="iv-wf" title="${lang === 'pt' ? 'Roll desejado' : 'Wished roll'}">☆</i>` : ''}${x.lk ? '<u class="iv-lk" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10" fill="currentColor"><path d="M3.5 5V3.6a2.5 2.5 0 0 1 5 0V5h.7c.4 0 .8.4.8.8v4.4c0 .4-.4.8-.8.8H2.8a.8.8 0 0 1-.8-.8V5.8c0-.4.4-.8.8-.8zm1.2 0h2.6V3.6a1.3 1.3 0 0 0-2.6 0z"/></svg></u>' : ''}</button>`; };
+const ivTile = (x, big) => { const d = INVD[x.h] || {}, t = tagOf(x.iid), m = ivMatch(x), gx = tab === 'vlt' ? GMX : null, up = gx && AP.on && gx.up.get(x.iid); return `<button type="button" class="iv-t${big ? ' big' : ''}${x.ex ? ' ex' : ''}${m ? '' : ' dim'}${INV.picked.has(x.iid) ? ' pk' : ''}${gx && x.eq ? ' gm-eq' : ''}${gx && AP.on && gx.jk.has(x.iid) ? ' gm-j' : ''}" data-iv="${x.iid}" draggable="true" title="${esc([d.n, x.pw ? '✦ ' + x.pw : '', d.tl].filter(Boolean).join(' · '))}" aria-label="${esc(d.n || '')}">${d.ic ? `<img src="${BNET}${d.ic}" alt="" loading="lazy" draggable="false">` : ''}${x.pw ? `<b>${x.pw}</b>` : ''}${t ? `<i class="iv-tg t-${t}">${{ fav: '★', keep: '✓', junk: '✕', inf: '⇪' }[t]}</i>` : ''}${x.el && ELEMENTS[x.el] && x.slot < 3 ? `<s class="el-${ELEMENTS[x.el]}"></s>` : ''}${x.slot < 3 ? tierBadge(up ? up[0] : tierOf(x)) : ''}${up ? `<i class="iv-up" title="${lang === 'pt' ? `ativando vantagens que já tem vira ${up[1]}` : `becomes ${up[1]} by activating perks it has`}">→${up[1]}</i>` : ''}${gx && x.where !== 'v' ? gmCls(x) : ''}${x.slot > 2 ? armSeal(x) : ''}${x.slot < 3 && wishFull(x) ? `<i class="iv-wf" title="${lang === 'pt' ? 'Roll desejado' : 'Wished roll'}">☆</i>` : ''}${x.lk ? '<u class="iv-lk" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10" fill="currentColor"><path d="M3.5 5V3.6a2.5 2.5 0 0 1 5 0V5h.7c.4 0 .8.4.8.8v4.4c0 .4-.4.8-.8.8H2.8a.8.8 0 0 1-.8-.8V5.8c0-.4.4-.8.8-.8zm1.2 0h2.6V3.6a1.3 1.3 0 0 0-2.6 0z"/></svg></u>' : ''}</button>`; };
 function ivBar() {
   const T = ivt(), chip = (k, t) => `<button type="button" class="lbd-chip${INV.f === k ? ' on' : ''}" data-ivf="${k}">${esc(t)}</button>`;
   return `<div class="iv-bar"><label class="iv-q"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg><input type="search" id="ivq" value="${esc(INV.q)}" placeholder="${esc(T.q)}" aria-label="${esc(T.q)}" autocomplete="off"></label>${ivPkSug()}<div class="lbd-chips">${chip('all', T.all)}${chip('w', T.w)}${chip('a', T.a)}${chip('dup', T.dup)}${chip('fav', T.fav)}${chip('wish', lang === 'pt' ? '☆ Desejados' : '☆ Wished')}${chip('junk', T.junk)}</div><small class="iv-tip">${esc(T.tip)}<span class="kb-h"> · ${lang === 'pt' ? 'atalhos' : 'shortcuts'}: <kbd>?</kbd></span></small></div>${ivMsgH()}${ivBulkH(invAll().filter(ivMatch))}`;
