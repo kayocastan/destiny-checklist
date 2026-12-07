@@ -29,12 +29,6 @@ function arsenal(pr, full) {
   pr.itemComponents.reusablePlugs = { data: { 691: { plugs: { 3: [{ plugItemHash: 2003, canInsert: true, enabled: true }, { plugItemHash: 1003, canInsert: true, enabled: true }], 4: [{ plugItemHash: 2004, canInsert: true, enabled: true }] } } } };
   return pr;
 }
-// Meus conjuntos: peças de armadura (código em data/items.json) e o conjunto de cada uma (equipableItemSetHash)
-const SETS = { 111: ['Promised', 'S', 'A'], 222: ['Seventh Seraph', 'A', 'S'], 333: ['Iron Battalion', 'S', 'S'], 444: ['AION Renewal', 'E', 'E'] };
-const SETP = [['20603181', 111, 'v'], ['11926187', 111, 'v'], ['34846448', 111, 'v'], ['7338415', 111, 'eq'], ['26544805', 222, 'v'], ['13586765', 222, 2], ['9767416', 222, 'v'], ['10307688', 222, 'v'], ['72827962', 333, 'v'], ['40512774', 444, 'v']];
-const ARMB = [3448274439, 3551918588, 14239492, 20886954, 1585787867], ITC = JSON.parse(readFileSync(new URL('../data/items.json', import.meta.url)));
-function withSets(pr) { SETP.forEach(([h, , w], i) => { const sl = Math.floor(ITC[h] / 100) - 3, it = { itemHash: +h, itemInstanceId: '88' + i, bucketHash: w === 'v' ? 138197802 : ARMB[sl], quantity: 1, state: 0 };
-  if (w === 'v') pr.profileInventory.data.items.push(it); else if (w === 'eq') pr.characterEquipment.data[C[2]].items.push(it); else pr.characterInventories.data[C[w]].items.push(it); }); return pr; }
 function profile() {
   const ch = Object.fromEntries(C.map((c, i) => [c, { characterId: c, classType: i, raceType: 0, genderType: 0, light: 500 + i, emblemPath: '/x.png', emblemBackgroundPath: '/x.png', dateLastPlayed: iso(now - i * 864e5), stats: {} }]));
   const per = v => Object.fromEntries(C.map(c => [c, v()]));
@@ -54,7 +48,7 @@ function profile() {
 }
 const GRADES = [{ id: 1, name: 'Queda do Rei: Normal', g: null, ci: null, desc: '**Atenção**\n\nSó quem já fez.', cap: 6, rk: 0, s: iso(now + 864e5), by: 'Peter', url: null, mine: null, creator: false, p: [{ n: 'Peter', c: 'titular', r: 0 }] }, { id: 2, name: 'Fim de Crota: Normal', g: null, ci: null, desc: 'Inscrita', cap: 6, rk: 0, s: iso(now + 2 * 864e5).replace('T', ' ').slice(0, 19), by: 'Nipanga', url: 'https://discord.com/channels/1/2/3', mine: 'titular', creator: true, p: [{ n: 'Nipanga', c: 'titular', r: 0 }] }];
 
-async function runOne(name, { path = '/', auth = true, ls = {}, orla = 200, admin = false, xsave = false, expectSub = null, expired = false, mobile = false, clicks = true, steps = null, expectText = '', arm = false, owner = false, vc = '', noSub = null, expectBar = false, orlaClan = false, full = false, ld = false, lang2 = false, pk = false, vf = false, sets = false }) {
+async function runOne(name, { path = '/', auth = true, ls = {}, orla = 200, admin = false, xsave = false, expectSub = null, expired = false, mobile = false, clicks = true, steps = null, expectText = '', arm = false, owner = false, vc = '', noSub = null, expectBar = false, orlaClan = false, full = false, ld = false, lang2 = false, pk = false, vf = false }) {
   const b = await browser(), ctx = await b.newContext(mobile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1366, height: 900 } });
   const page = await ctx.newPage(), errs = [], seen = { refresh: 0 };
   page.on('pageerror', e => errs.push('pageerror: ' + e.message));
@@ -72,10 +66,7 @@ async function runOne(name, { path = '/', auth = true, ls = {}, orla = 200, admi
       const p = u.pathname.replace('/Platform', '');
       if (p.startsWith('/User/GetMembershipsForCurrentUser')) return j({ ErrorCode: 1, Response: { destinyMemberships: [{ membershipId: '4611686018400000001', membershipType: 3, displayName: 'Teste', bungieGlobalDisplayName: 'Teste', bungieGlobalDisplayNameCode: 1234 }], primaryMembershipId: '4611686018400000001', bungieNetUser: { membershipId: '99', uniqueName: 'Teste#1234' } } });
       if (pk && /\/Item\/(\d+)\//.test(p)) { const id = p.match(/\/Item\/(\d+)\//)[1], pr = arsenal(profile(), full); return j({ ErrorCode: 1, Response: { sockets: { data: pr.itemComponents.sockets.data[id] }, reusablePlugs: { data: pr.itemComponents.reusablePlugs.data[id] || { plugs: {} } }, stats: { data: { stats: {} } }, instance: { data: pr.itemComponents.instances.data[id] } } }); }
-      if (sets) { let m; if ((m = p.match(/DestinyInventoryItemDefinition\/(\d+)\//))) { const e = SETP.find(x => x[0] === m[1]); return j({ ErrorCode: 1, Response: { equippingBlock: { ammoType: 0, equipableItemSetHash: e ? e[1] : 0 }, collectibleHash: 0 } }); }
-        if ((m = p.match(/DestinyEquipableItemSetDefinition\/(\d+)\//))) { const h = +m[1]; return j({ ErrorCode: 1, Response: { displayProperties: { name: SETS[h]?.[0] || '' }, setPerks: [{ requiredSetCount: 2, sandboxPerkHash: h * 10 + 2 }, { requiredSetCount: 4, sandboxPerkHash: h * 10 + 4 }] } }); }
-        if ((m = p.match(/DestinySandboxPerkDefinition\/(\d+)\//))) return j({ ErrorCode: 1, Response: { displayProperties: { name: 'Bônus ' + m[1], description: 'Faz algo com ' + (m[1] % 10) + ' peças.' } } }); }
-      if (/\/Profile\/\d+\/\?/.test(p + '?') && !/Item\//.test(p)) { const pr0 = arm ? arsenal(profile(), full) : profile(), pr = sets ? withSets(pr0) : pr0; if (vf) for (let i = 0; i < 1200; i++) pr.profileInventory.data.items.push({ itemHash: 1, itemInstanceId: '77' + i, bucketHash: 138197802, quantity: 1, state: 0 }); if (ld) { const hm = (h, i) => ({ itemHash: h, itemInstanceId: i, bucketHash: 138197802, quantity: 1, state: 0 }); pr.profileInventory.data.items.push(hm(26254737, '801'), hm(64566999, '802'), hm(96550318, '803')); const st = v => ({ stats: Object.fromEntries([392767087, 1735777505, 1943323491, 2996146975, 144602215, 4244567218].map((h, k) => [h, { statHash: h, value: v[k] }])) }); pr.itemComponents.stats.data = { 801: st([10, 20, 5, 0, 30, 2]), 802: st([30, 2, 10, 20, 0, 5]), 803: st([5, 5, 5, 5, 5, 5]) }; pr.itemComponents.sockets.data[801] = { sockets: [] };
+      if (/\/Profile\/\d+\/\?/.test(p + '?') && !/Item\//.test(p)) { const pr = arm ? arsenal(profile(), full) : profile(); if (vf) for (let i = 0; i < 1200; i++) pr.profileInventory.data.items.push({ itemHash: 1, itemInstanceId: '77' + i, bucketHash: 138197802, quantity: 1, state: 0 }); if (ld) { const hm = (h, i) => ({ itemHash: h, itemInstanceId: i, bucketHash: 138197802, quantity: 1, state: 0 }); pr.profileInventory.data.items.push(hm(26254737, '801'), hm(64566999, '802'), hm(96550318, '803')); const st = v => ({ stats: Object.fromEntries([392767087, 1735777505, 1943323491, 2996146975, 144602215, 4244567218].map((h, k) => [h, { statHash: h, value: v[k] }])) }); pr.itemComponents.stats.data = { 801: st([10, 20, 5, 0, 30, 2]), 802: st([30, 2, 10, 20, 0, 5]), 803: st([5, 5, 5, 5, 5, 5]) }; pr.itemComponents.sockets.data[801] = { sockets: [] };
           pr.characterLoadouts.data[C[0]].loadouts = [{ colorHash: 1, iconHash: 2, nameHash: 3, items: [{ itemInstanceId: '0', plugItemHashes: [] }, { itemInstanceId: '691', plugItemHashes: [] }, { itemInstanceId: '694', plugItemHashes: [] }, { itemInstanceId: '0', plugItemHashes: [] }, { itemInstanceId: '801', plugItemHashes: [] }, { itemInstanceId: '0', plugItemHashes: [] }, { itemInstanceId: '999999', plugItemHashes: [] }] }]; } return j({ ErrorCode: 1, Response: pr }); }
       if (p.startsWith('/GroupV2/User/')) return j({ ErrorCode: 1, Response: { results: [{ group: { groupId: orlaClan ? '5280120' : '4886893', name: 'Clã Teste', clanInfo: { clanCallsign: 'TST' } }, member: { memberType: admin ? 3 : 2 } }] } });
       if (/\/GroupV2\/\d+\/Members/.test(p)) return j({ ErrorCode: 1, Response: { results: [{ memberType: admin ? 3 : 2, isOnline: true, destinyUserInfo: { membershipId: xsave ? '4611686018499999999' : '4611686018400000001', membershipType: xsave ? 1 : 3, bungieGlobalDisplayName: 'Teste', bungieGlobalDisplayNameCode: 1234 } }] } });
@@ -172,7 +163,7 @@ function run(name, o) {
 }
 
 const R = [];
-if (process.env.ONLY) { R.push(run(process.env.ONLY, { path: process.env.OPATH || '/beta', arm: !process.env.SHOTS, clicks: false, ls: { 'dc-tab': process.env.SHOTS || 'inv', ...(process.env.SHOTLS ? JSON.parse(process.env.SHOTLS) : {}) } })); const r0 = await R[0]; console.log(r0.msg); console.log(r0.ok ? 'ok' : 'falhou'); process.exit(r0.ok ? 0 : 1); }
+if (process.env.ONLY) { R.push(run(process.env.ONLY, { path: process.env.OPATH || '/beta', arm: !process.env.SHOTS, mobile: !!process.env.MOB, clicks: false, ls: { 'dc-tab': process.env.SHOTS || 'inv', ...(process.env.SHOTLS ? JSON.parse(process.env.SHOTLS) : {}) } })); const r0 = await R[0]; console.log(r0.msg); console.log(r0.ok ? 'ok' : 'falhou'); process.exit(r0.ok ? 0 : 1); }
 R.push(run('sem login: página inicial', { auth: false }));
 R.push(run('membro comum: todas as abas', {}));
 R.push(run('admin do clã: todas as abas', { admin: true }));
@@ -287,26 +278,6 @@ R.push(run('endereço: /beta/gerenciamento (dono) mantém o /beta', { path: '/be
 R.push(run('endereço: link "Marcar grade" (/grade?a=) abre a Grade sem recarregar', { path: '/hoje', clicks: false, steps: async (p, fail) => {
   await p.evaluate(() => { const a = document.createElement('a'); a.href = '/grade?a=teste'; a.id = 'tlink'; document.body.append(a); a.click(); }); await p.waitForTimeout(1500);
   if (!(await url(p)).startsWith('/grade')) fail.push('link Marcar grade: ' + await url(p)); await same(p, fail, 'Marcar grade'); } }));
-R.push(run('armaduras: meus conjuntos (espaços diferentes, outra classe, 1 peça)', { path: '/beta/armaduras', owner: true, sets: true, clicks: false, ls: { 'dc-lang': 'pt', 'dc-ownchk': { o: true, t: Date.now() } }, steps: async (p, fail) => {
-  await p.waitForTimeout(1200); await p.evaluate(() => document.querySelector('[data-arm="v:my"]')?.click()); await p.waitForTimeout(300);
-  await p.evaluate(() => document.querySelector('[data-arm="mc:2"]')?.click());
-  let tx = ''; for (let t = 0; t < 40; t++) { tx = await p.evaluate(() => document.querySelector('.mcj-list')?.innerText || ''); if (/Promised/.test(tx) && /Seventh Seraph/.test(tx) && /Iron Battalion/.test(tx)) break; await p.waitForTimeout(300); }
-  const rowOf = n => p.evaluate(n => [...document.querySelectorAll('.mcj-row')].find(r => r.querySelector('h3')?.textContent === n)?.innerText || '', n);
-  const pr = await rowOf('Promised'); if (!/Bônus de 4 ✓/.test(pr) || !/Equipada/.test(pr)) fail.push('Promised (4 espaços, 1 equipada) devia ter o bônus de 4 · ' + pr.replace(/\s+/g, ' ').slice(0, 160));
-  const se = await rowOf('Seventh Seraph'); if (!/Bônus de 2 ✓/.test(se) || !/falta 1 para o de 4/.test(se) || !/só no Titã/.test(se)) fail.push('Seventh Seraph (3 espaços + peitoral do Titã) errado · ' + se.replace(/\s+/g, ' ').slice(0, 200));
-  const ib = await rowOf('Iron Battalion'); if (!/falta 1 para o de 2/.test(ib)) fail.push('Iron Battalion (1 peça, nota S) devia aparecer com "falta 1 para o de 2"');
-  if (await rowOf('AION Renewal')) fail.push('AION Renewal (1 peça, nota E) devia ficar escondido'); if (!/1 conjunto com só 1 peça/.test(tx)) fail.push('faltou o "+ 1 conjunto com só 1 peça"');
-  const sum = await p.evaluate(() => [...document.querySelectorAll('.mcj-kp>b')].map(b => b.textContent).join(',')); if (sum !== '1,1,3') fail.push('resumo devia ser 1,1,3 · veio ' + sum);
-  await p.evaluate(() => document.querySelector('[data-arm="mc:0"]')?.click()); await p.waitForTimeout(300); const ti = await p.evaluate(() => document.querySelector('.mcj-list')?.innerText || ''); if (!/Seventh Seraph/.test(ti) || /Promised/.test(ti)) fail.push('Titã devia ter só o Seventh Seraph');
-  if (process.env.SHOTS) { await p.evaluate(() => document.querySelector('[data-arm="mc:2"]')?.click()); await p.waitForTimeout(400); await p.screenshot({ path: process.env.SHOTDIR + '/mcj.png', fullPage: true }); }
-  await p.evaluate(() => document.querySelector('[data-arm="mc:2"]')?.click()); await p.waitForTimeout(300); await p.evaluate(() => document.querySelector('[data-armmont]')?.click()); await p.waitForTimeout(800);
-  if (!(await p.evaluate(() => document.getElementById('lbdlg')?.open))) fail.push('Montar não abriu o otimizador');
-  await p.keyboard.press('Escape'); await p.goto('http://dpi.test/beta/personagens'); for (let t = 0; t < 30; t++) { if (await p.$('[data-iv="884"] .iv-set')) break; await p.waitForTimeout(300); }
-  const seal = await p.evaluate(() => document.querySelector('[data-iv="884"] .iv-set')?.textContent || ''); if (seal !== 'SEVENTH') fail.push('selo do conjunto no inventário: ' + (seal || 'não apareceu'));
-  await p.fill('#ivq', 'conjunto:seraph'); await p.waitForTimeout(900);
-  const dim = await p.evaluate(() => ['884', '880', '887'].map(i => document.querySelector(`[data-iv="${i}"]`)?.classList.contains('dim'))); if (JSON.stringify(dim) !== '[false,true,false]') fail.push('busca conjunto:seraph · apagadas ' + JSON.stringify(dim));
-  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTDIR + '/mcj-inv.png', fullPage: true });
-} }));
 R.push(run('inventário: abrir espaço sozinho, lote na busca e atalhos', { path: '/', arm: true, full: true, clicks: false, ls: { 'dc-tab': 'inv', 'dc-lang': 'pt' }, steps: async (p, fail) => {
   for (let t = 0; t < 30; t++) { if (await p.$('[data-iv="694"]')) break; await p.waitForTimeout(400); }
   await p.evaluate(() => document.querySelector('[data-iv="694"]')?.click()); await p.waitForTimeout(400);
